@@ -1,4 +1,5 @@
 "use client";
+import { useSession } from "next-auth/react";
 import { imageProfileFn } from "@/app/(protected)/dashboard/gestion-trabajadores/api/getInfoRac";
 import { EmployeeData } from "@/app/types/types";
 import { Badge } from "@/components/ui/badge";
@@ -45,6 +46,9 @@ interface Props {
   employee: EmployeeData;
 }
 export default function DetailInfoEmployee({ employee }: Props) {
+  // El rol RECEPCIONISTA sólo consulta: se ocultan los accesos a edición.
+  const { data: session } = useSession();
+  const soloLectura = session?.user?.role?.nombre_rol === "RECEPCIONISTA";
   const { mutate } = useSWRConfig();
   const { data: profileBlob } = useSWR(
     employee.cedulaidentidad ? ["profile", employee.cedulaidentidad] : null,
@@ -80,6 +84,7 @@ export default function DetailInfoEmployee({ employee }: Props) {
                 {employee.nombres} {employee.apellidos}
               </h2>
               <Dialog>
+                {!soloLectura && (
                 <DialogTrigger asChild>
                   <Button
                     type="button"
@@ -88,6 +93,7 @@ export default function DetailInfoEmployee({ employee }: Props) {
                     Actualizar Información Basica
                   </Button>
                 </DialogTrigger>
+                )}
                 <DialogContent>
                   <DialogTitle className="sr-only">Actualizar Información Básica</DialogTitle>
                   <FormBasicUpdateInfo
@@ -96,10 +102,10 @@ export default function DetailInfoEmployee({ employee }: Props) {
                     cedulaidentidad={employee.cedulaidentidad}
                     defaultValues={{
                       apellidos: employee.apellidos,
-                      estadoCivil: employee.estadoCivil.id,
+                      estadoCivil: employee.estadoCivil?.id ?? 0,
                       fecha_nacimiento: new Date(employee.fecha_nacimiento),
                       nombres: employee.nombres,
-                      sexoid: employee.sexo.id,
+                      sexoid: employee.sexo?.id ?? 0,
                       file: undefined,
                     }}
                   />
@@ -216,7 +222,11 @@ export default function DetailInfoEmployee({ employee }: Props) {
                         ))}
                       <TableRow>
                         <TableCell colSpan={3} className="text-right font-bold">
-                          Total años: {employee.anos_apn}
+                          {/* El total se calcula en el backend (calcular_total_apn,
+                              año comercial 30E/360), no con anos_apn (campo obsoleto). */}
+                          {employee.antecedentes && employee.antecedentes.length > 0
+                            ? `Total: ${employee.total_apn?.years ?? 0} años, ${employee.total_apn?.months ?? 0} meses, ${employee.total_apn?.days ?? 0} días`
+                            : "Total: N/A"}
                         </TableCell>
                       </TableRow>
                     </TableBody>
@@ -225,6 +235,7 @@ export default function DetailInfoEmployee({ employee }: Props) {
               </Card>
             ) : (
               <Dialog>
+                {!soloLectura && (
                 <DialogTrigger asChild>
                   <Button
                     type="button"
@@ -234,6 +245,7 @@ export default function DetailInfoEmployee({ employee }: Props) {
                     Valida Para Este Caso)
                   </Button>
                 </DialogTrigger>
+                )}
                 <DialogContent>
                   <DialogTitle className="sr-only">Agregar Antecedentes</DialogTitle>
                   <FormUpdateBackground
@@ -264,6 +276,7 @@ export default function DetailInfoEmployee({ employee }: Props) {
                     Datos De Vivienda <House />
                   </div>
                   <Dialog>
+                    {!soloLectura && (
                     <DialogTrigger asChild>
                       <Button
                         type="button"
@@ -272,6 +285,7 @@ export default function DetailInfoEmployee({ employee }: Props) {
                         Actualizar
                       </Button>
                     </DialogTrigger>
+                    )}
                     <DialogContent>
                       <DialogTitle className="sr-only">Actualizar Datos de Vivienda</DialogTitle>
                       <FormUpdateDwelling
@@ -316,6 +330,7 @@ export default function DetailInfoEmployee({ employee }: Props) {
                     Formaciones Academicas <GraduationCap />{" "}
                   </div>
                   <Dialog>
+                    {!soloLectura && (
                     <DialogTrigger asChild>
                       <Button
                         type="button"
@@ -324,6 +339,7 @@ export default function DetailInfoEmployee({ employee }: Props) {
                         Actualizar
                       </Button>
                     </DialogTrigger>
+                    )}
                     <DialogContent>
                       <DialogTitle className="sr-only">Actualizar Formación Académica</DialogTitle>
                       <FormUpdateAcademyLevel
@@ -394,6 +410,7 @@ export default function DetailInfoEmployee({ employee }: Props) {
                     Información De Vestimenta <Shirt />
                   </div>
                   <Dialog>
+                    {!soloLectura && (
                     <DialogTrigger asChild>
                       <Button
                         type="button"
@@ -402,6 +419,7 @@ export default function DetailInfoEmployee({ employee }: Props) {
                         Actualizar
                       </Button>
                     </DialogTrigger>
+                    )}
                     <DialogContent>
                       <DialogTitle className="sr-only">Actualizar Información de Vestimenta</DialogTitle>
                       <FormUpdatePhysical
@@ -456,6 +474,7 @@ export default function DetailInfoEmployee({ employee }: Props) {
                     <Ambulance />
                   </div>
                   <Dialog>
+                    {!soloLectura && (
                     <DialogTrigger asChild>
                       <Button
                         type="button"
@@ -464,6 +483,7 @@ export default function DetailInfoEmployee({ employee }: Props) {
                         Actualizar
                       </Button>
                     </DialogTrigger>
+                    )}
                     <DialogContent>
                       <DialogTitle className="sr-only">Actualizar Información de Salud</DialogTitle>
                       <FormUpdateHealth
