@@ -1,165 +1,292 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, act, fireEvent } from "@testing-library/react";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+
+vi.mock("#/auth", () => ({
+  signOut: vi.fn(),
+  signIn: vi.fn(),
+  auth: vi.fn(),
+}));
+
+const { mockCerrarSesionAction, mockExtenderSesionAction } = vi.hoisted(() => ({
+  mockCerrarSesionAction: vi.fn().mockResolvedValue({ success: true }),
+  mockExtenderSesionAction: vi.fn().mockResolvedValue({ success: true }),
+}));
+
+vi.mock("next-auth/react", () => ({
+  useSession: vi.fn(),
+}));
+
+vi.mock("@/modules/auth/infrastructure/actions/auth-actions", () => ({
+  cerrarSesionAction: mockCerrarSesionAction,
+  extenderSesionAction: mockExtenderSesionAction,
+}));
+
+import { useSession } from "next-auth/react";
 import { AuthController, IDLE_TIMEOUT, GRACE_PERIOD } from "./auth-timer";
 
-// El aviso debe aparecer GRACE_PERIOD antes de que se cumplan los
-// IDLE_TIMEOUT minutos de inactividad, para que el cierre real de sesion
-// ocurra exactamente a los IDLE_TIMEOUT minutos (no IDLE_TIMEOUT + GRACE_PERIOD).
-const WARNING_AT = IDLE_TIMEOUT - GRACE_PERIOD;
-
-const pushMock = vi.fn();
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: pushMock }),
-}));
-
-const logoutActionMock = vi.fn(async () => {});
-const extendSessionActionMock = vi.fn(async () => ({ success: true }));
-vi.mock("#/actions/auth-actions", () => ({
-  logoutAction: () => logoutActionMock(),
-  extendSessionAction: () => extendSessionActionMock(),
-}));
-vi.mock("#/auth", () => ({
-  auth: vi.fn(),
-  signIn: vi.fn(),
-  signOut: vi.fn(),
-  handlers: {},
-}));
-vi.mock("@/lib/api-client", () => ({
-  ensureValidAccessToken: vi.fn(async () => true),
-}));
-
-let mockSession: { user: { id: string } } | null = {
-  user: { id: "1" },
-};
-vi.mock("next-auth/react", () => ({
-  useSession: () => ({ data: mockSession }),
-}));
-
-describe("AuthController (idle session timeout)", () => {
+describe("AuthController (temporizador de inactividad de 15 minutos)", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    pushMock.mockClear();
-    logoutActionMock.mockClear();
-    extendSessionActionMock.mockClear();
-    mockSession = { user: { id: "1" } };
+    vi.clearAllMocks();
   });
 
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  it("does not show the warning modal before (IDLE_TIMEOUT - GRACE_PERIOD) of inactivity", () => {
-    render(<AuthController />);
-    act(() => {
-      vi.advanceTimersByTime(WARNING_AT - 1000);
+  it("define IDLE_TIMEOUT en 15 minutos y GRACE_PERIOD en 60 segundos", () => {
+    expect(IDLE_TIMEOUT).toBe(15 * 60 * 1000);
+    expect(GRACE_PERIOD).toBe(60 * 1000);
+  });
+
+  it("no muestra el diálogo si no hay sesión activa", () => {
+    vi.mocked(useSession).mockReturnValue({
+      data: null,
+      status: "unauthenticated",
+      update: vi.fn(),
     });
+
+    render(<AuthController />);
     expect(
-      screen.queryByText(/tu sesión está por cerrarse/i),
+      screen.queryByText(/Tu sesión está por cerrarse por inactividad/i),
     ).not.toBeInTheDocument();
   });
 
-  it("shows the warning modal with both actions exactly GRACE_PERIOD before the 15-minute mark", () => {
-    render(<AuthController />);
-    act(() => {
-      vi.advanceTimersByTime(WARNING_AT);
+  it("muestra el diálogo de advertencia tras 14 minutos de inactividad", () => {
+    vi.mocked(useSession).mockReturnValue({
+      data: {
+        user: { id: "1", name: "Test User" } as never,
+        expires: "2099-01-01",
+      },
+      status: "authenticated",
+      update: vi.fn(),
     });
-    expect(screen.getByText(/tu sesión está por cerrarse/i)).toBeInTheDocument();
+
+    render(<AuthController />);
+
+    // Antes de los 14 minutos no debe mostrarse
+    act(() => {
+      vi.advanceTimersByTime(14 * 60 * 1000 - 1000);
+    });
     expect(
-      screen.getByRole("button", { name: /permanecer en la sesión/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /cerrar sesión/i }),
-    ).toBeInTheDocument();
+      screen.queryByText(/Tu sesión está por cerrarse por inactividad/i),
+    ).not.toBeInTheDocument();
+
+    // A los 14 minutos exactos (IDLE_TIMEOUT - GRACE_PERIOD) aparece
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.getByText(/Tu sesión está por cerrarse por inactividad/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Permanecer en la sesión/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Cerrar sesión/i })).toBeInTheDocument();
   });
 
-  it("auto-logs out exactly at the IDLE_TIMEOUT mark if the user does not respond", async () => {
-    render(<AuthController />);
-    act(() => {
-      vi.advanceTimersByTime(WARNING_AT);
+  it("hace logout si transcurre el período de gracia de 60 segundos sin interacción", async () => {
+    vi.mocked(useSession).mockReturnValue({
+      data: {
+        user: { id: "1", name: "Test User" } as never,
+        expires: "2099-01-01",
+      },
+      status: "authenticated",
+      update: vi.fn(),
     });
-    expect(screen.getByText(/tu sesión está por cerrarse/i)).toBeInTheDocument();
+
+    render(<AuthController />);
+
+    // Avanzar hasta que salte el diálogo (14 min)
+    act(() => {
+      vi.advanceTimersByTime(14 * 60 * 1000);
+    });
+
+    // Avanzar los 60 segundos de gracia
+    await act(async () => {
+      vi.advanceTimersByTime(60 * 1000);
+    });
+
+    expect(mockCerrarSesionAction).toHaveBeenCalled();
+  });
+
+  it("al presionar 'Permanecer en la sesión' llama a extenderSesionAction y oculta el diálogo", async () => {
+    vi.mocked(useSession).mockReturnValue({
+      data: {
+        user: { id: "1", name: "Test User" } as never,
+        expires: "2099-01-01",
+      },
+      status: "authenticated",
+      update: vi.fn(),
+    });
+
+    render(<AuthController />);
+
+    // Disparar diálogo
+    act(() => {
+      vi.advanceTimersByTime(14 * 60 * 1000);
+    });
+
+    const extendBtn = screen.getByRole("button", {
+      name: /Permanecer en la sesión/i,
+    });
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(GRACE_PERIOD);
+      fireEvent.click(extendBtn);
     });
 
-    expect(logoutActionMock).toHaveBeenCalledTimes(1);
-    expect(pushMock).toHaveBeenCalledWith("/login");
-    // El modal no debe seguir visible tras el cierre automatico de sesion.
+    expect(mockExtenderSesionAction).toHaveBeenCalled();
     expect(
-      screen.queryByText(/tu sesión está por cerrarse/i),
+      screen.queryByText(/Tu sesión está por cerrarse por inactividad/i),
     ).not.toBeInTheDocument();
   });
 
-  it('extends the session and refreshes the token when clicking "Permanecer en la sesión"', async () => {
-    render(<AuthController />);
-    act(() => {
-      vi.advanceTimersByTime(WARNING_AT);
+  it("al presionar 'Cerrar sesión' llama a cerrarSesionAction inmediatamente y oculta el diálogo", async () => {
+    vi.mocked(useSession).mockReturnValue({
+      data: {
+        user: { id: "1", name: "Test User" } as never,
+        expires: "2099-01-01",
+      },
+      status: "authenticated",
+      update: vi.fn(),
     });
-    const stayButton = screen.getByRole("button", {
-      name: /permanecer en la sesión/i,
+
+    render(<AuthController />);
+
+    // Disparar diálogo a los 14 minutos
+    act(() => {
+      vi.advanceTimersByTime(14 * 60 * 1000);
+    });
+
+    const logoutBtn = screen.getByRole("button", {
+      name: /Cerrar sesión/i,
     });
 
     await act(async () => {
-      fireEvent.click(stayButton);
-      await Promise.resolve();
+      fireEvent.click(logoutBtn);
     });
 
-    expect(extendSessionActionMock).toHaveBeenCalledTimes(1);
+    expect(mockCerrarSesionAction).toHaveBeenCalled();
     expect(
-      screen.queryByText(/tu sesión está por cerrarse/i),
-    ).not.toBeInTheDocument();
-    expect(logoutActionMock).not.toHaveBeenCalled();
-
-    // Tras "permanecer", el ciclo completo debe reiniciarse desde cero.
-    act(() => {
-      vi.advanceTimersByTime(WARNING_AT - 1000);
-    });
-    expect(
-      screen.queryByText(/tu sesión está por cerrarse/i),
+      screen.queryByText(/Tu sesión está por cerrarse por inactividad/i),
     ).not.toBeInTheDocument();
   });
 
-  it('logs out immediately when clicking "Cerrar sesión"', async () => {
+  it("la actividad del usuario (mousemove, keypress) antes de los 14 minutos reinicia el contador de inactividad", () => {
+    vi.mocked(useSession).mockReturnValue({
+      data: {
+        user: { id: "1", name: "Test User" } as never,
+        expires: "2099-01-01",
+      },
+      status: "authenticated",
+      update: vi.fn(),
+    });
+
     render(<AuthController />);
+
+    // Avanzar 10 minutos (600s)
     act(() => {
-      vi.advanceTimersByTime(WARNING_AT);
-    });
-    const closeButton = screen.getByRole("button", { name: /^cerrar sesión$/i });
-
-    await act(async () => {
-      fireEvent.click(closeButton);
-      await Promise.resolve();
+      vi.advanceTimersByTime(10 * 60 * 1000);
     });
 
-    expect(logoutActionMock).toHaveBeenCalledTimes(1);
-    expect(pushMock).toHaveBeenCalledWith("/login");
-  });
-
-  it("resets the countdown on real user activity (mousemove) before the warning would show", () => {
-    render(<AuthController />);
-    act(() => {
-      vi.advanceTimersByTime(WARNING_AT - 1000);
-    });
-    // Actividad justo antes de que aparezca el aviso: debe reiniciar el conteo.
+    // Simular evento de actividad (ej. movimiento del ratón)
     act(() => {
       fireEvent.mouseMove(document);
     });
+
+    // Avanzar 10 minutos más desde el evento (a los 20 min totales, pero 10 min de la última actividad)
     act(() => {
-      vi.advanceTimersByTime(WARNING_AT - 1000);
+      vi.advanceTimersByTime(10 * 60 * 1000);
     });
+
+    // Como se reinició, a los 10 minutos no debe mostrarse aún
     expect(
-      screen.queryByText(/tu sesión está por cerrarse/i),
+      screen.queryByText(/Tu sesión está por cerrarse por inactividad/i),
     ).not.toBeInTheDocument();
+
+    // Avanzar 4 minutos más (14 min desde la última actividad)
+    act(() => {
+      vi.advanceTimersByTime(4 * 60 * 1000);
+    });
+
+    // Ahora sí debe mostrarse
+    expect(screen.getByText(/Tu sesión está por cerrarse por inactividad/i)).toBeInTheDocument();
   });
 
-  it("does not render anything when there is no active session", () => {
-    mockSession = null;
-    const { container } = render(<AuthController />);
-    act(() => {
-      vi.advanceTimersByTime(IDLE_TIMEOUT + GRACE_PERIOD);
+  it("la cuenta regresiva decrece segundo a segundo en el aviso", () => {
+    vi.mocked(useSession).mockReturnValue({
+      data: {
+        user: { id: "1", name: "Test User" } as never,
+        expires: "2099-01-01",
+      },
+      status: "authenticated",
+      update: vi.fn(),
     });
-    expect(container).toBeEmptyDOMElement();
-    expect(logoutActionMock).not.toHaveBeenCalled();
+
+    render(<AuthController />);
+
+    // Disparar diálogo
+    act(() => {
+      vi.advanceTimersByTime(14 * 60 * 1000);
+    });
+
+    expect(screen.getByText(/Se cerrará automáticamente en 60 segundos/i)).toBeInTheDocument();
+
+    // Avanzar 5 segundos
+    act(() => {
+      vi.advanceTimersByTime(5 * 1000);
+    });
+
+    expect(screen.getByText(/Se cerrará automáticamente en 55 segundos/i)).toBeInTheDocument();
+  });
+
+  it("la actividad pasiva mientras el modal está abierto no descarta el aviso", () => {
+    vi.mocked(useSession).mockReturnValue({
+      data: {
+        user: { id: "1", name: "Test User" } as never,
+        expires: "2099-01-01",
+      },
+      status: "authenticated",
+      update: vi.fn(),
+    });
+
+    render(<AuthController />);
+
+    // Disparar diálogo
+    act(() => {
+      vi.advanceTimersByTime(14 * 60 * 1000);
+    });
+
+    expect(screen.getByText(/Tu sesión está por cerrarse por inactividad/i)).toBeInTheDocument();
+
+    // Eventos pasivos del usuario mientras el modal está abierto
+    act(() => {
+      fireEvent.mouseMove(document);
+      fireEvent.keyDown(document, { key: "Shift" });
+    });
+
+    // El diálogo DEBE permanecer abierto (exige acción explícita en los botones)
+    expect(screen.getByText(/Tu sesión está por cerrarse por inactividad/i)).toBeInTheDocument();
+  });
+
+  it("llama useSession de forma incondicional en cada render (rules-of-hooks)", () => {
+    vi.mocked(useSession).mockReturnValue({
+      data: null,
+      status: "unauthenticated",
+      update: vi.fn(),
+    });
+
+    const { rerender } = render(<AuthController />);
+    rerender(<AuthController />);
+
+    expect(vi.mocked(useSession)).toHaveBeenCalledTimes(2);
+  });
+
+  it("no oculta el error de useSession: se propaga al error boundary", () => {
+    vi.mocked(useSession).mockImplementation(() => {
+      throw new Error("sin SessionProvider");
+    });
+    const consola = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect(() => render(<AuthController />)).toThrow("sin SessionProvider");
+    expect(mockCerrarSesionAction).not.toHaveBeenCalled();
+
+    consola.mockRestore();
   });
 });

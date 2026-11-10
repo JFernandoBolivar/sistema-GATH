@@ -162,6 +162,11 @@ db.sqlite3-journal
 media/
 static/
 
+# Django migrations (si quieres ignorar las migraciones)
+# **/migrations/*.py
+# **/migrations/*.pyc
+# !**/migrations/__init__.py
+
 # VS Code
 .vscode/
 
@@ -172,3 +177,8 @@ static/
 Thumbs.db
 ehthumbs.db
 Desktop.ini
+
+
+# Logs TXT de auditoria dual (D-04): se generan en runtime, no se versionan
+logs/backend/*.txt
+logs/backend/*.txt.*.gz

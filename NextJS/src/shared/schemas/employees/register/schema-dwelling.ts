@@ -1,13 +1,9 @@
+import { LIMITES_TEXTO, textoLibreRequerido } from "@/shared/validation/limites-texto";
 import { z } from "zod";
 
 export const schemaDwelling = z.object({
   datos_vivienda: z.object({
-    direccion_exacta: z
-      .string({
-        message: "Debe Ingresar Información Valida",
-        required_error: "Este Campo Es Requerido",
-      })
-      .min(10, "La Direccion Exacta Debe Tener Minimo 10 Caracteres"),
+    direccion_exacta: textoLibreRequerido("La dirección", LIMITES_TEXTO.direccion),
     estado_id: z
       .number({
         message: "Debe Ingresar Información Valida",
@@ -32,7 +28,7 @@ export const schemaDwelling = z.object({
         required_error: "Este Campo Es Requerido",
       })
       .min(1, "Debe Seleccionar Una Parroquia"),
-    codigo_postal_id: z.coerce.number().min(1, "Seleccione un código postal"),
+    codigo_postal_id: z.coerce.number().min(1, "Seleccione un código postal").optional(),
   }),
 });
 export type DwellingType = z.infer<typeof schemaDwelling>;
