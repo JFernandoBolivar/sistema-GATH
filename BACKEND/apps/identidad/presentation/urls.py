@@ -34,6 +34,16 @@ from apps.identidad.presentation.views.rol_catalogo_views import (
     RolEliminarView,
     RolListCrearView,
 )
+from apps.identidad.presentation.views.restablecer_acceso_bloque_views import (
+    RestablecerAccesoBloqueEjecutarView,
+    RestablecerAccesoBloqueEstadoView,
+    RestablecerAccesoBloquePreviewView,
+)
+
+from apps.identidad.presentation.views.corregir_cedula_views import (
+    CorregirCedulaPreviewView,
+    CorregirCedulaView,
+)
 
 app_name = 'identidad'
 
@@ -74,6 +84,30 @@ urlpatterns = [
         UsuarioRestablecerAccesoView.as_view(),
         name='usuarios-restablecer-acceso',
     ),
+
+    # U2: restablecimiento de acceso en bloque (solo superadministrador)
+    path(
+        'usuarios/restablecer-acceso-bloque/preview/',
+        RestablecerAccesoBloquePreviewView.as_view(),
+        name='restablecer-acceso-bloque-preview',
+    ),
+    path(
+        'usuarios/restablecer-acceso-bloque/',
+        RestablecerAccesoBloqueEjecutarView.as_view(),
+        name='restablecer-acceso-bloque-ejecutar',
+    ),
+    path(
+        'usuarios/restablecer-acceso-bloque/<str:task_id>/',
+        RestablecerAccesoBloqueEstadoView.as_view(),
+        name='restablecer-acceso-bloque-estado',
+    ),
+    # Corregir la cédula de un trabajador (solo superadministrador)
+    path(
+        'usuarios/corregir-cedula/preview/',
+        CorregirCedulaPreviewView.as_view(),
+        name='corregir-cedula-preview',
+    ),
+    path('usuarios/corregir-cedula/', CorregirCedulaView.as_view(), name='corregir-cedula'),
     path('cuentas/<str:cedula>/correo-acceso/', CorreoAccesoView.as_view(), name='cuentas-correo-acceso'),
 
     # ─── Catálogo de roles (CRIT-12) ───
