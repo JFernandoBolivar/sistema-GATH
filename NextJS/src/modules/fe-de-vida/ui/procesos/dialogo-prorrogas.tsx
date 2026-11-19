@@ -28,7 +28,16 @@ import { formatearFechaHora } from "../comun/formato";
 import { prorrogaSchema, type ProrrogaValores } from "../schema/schema-fe-de-vida";
 
 /** Prórroga individual (con cédula) o general (sin cédula) y su historial por proceso. */
-export function DialogoProrrogas({ proceso, onCerrar }: { proceso: ProcesoDTO; onCerrar: () => void }) {
+export function DialogoProrrogas({
+  proceso,
+  onCerrar,
+  onCambio,
+}: {
+  proceso: ProcesoDTO;
+  onCerrar: () => void;
+  /** Avisa a la ficha del proceso para refrescar el resumen de prórrogas. */
+  onCambio?: () => void;
+}) {
   const [pendiente, iniciar] = useTransition();
   const historial = useSWR(["fe-de-vida-prorrogas", proceso.id], async () => {
     const res = await listarProrrogasAction(proceso.id);
@@ -67,6 +76,7 @@ export function DialogoProrrogas({ proceso, onCerrar }: { proceso: ProcesoDTO; o
       toast.success(res.mensaje);
       reset();
       void historial.mutate();
+      onCambio?.();
     });
   }
 
@@ -92,7 +102,7 @@ export function DialogoProrrogas({ proceso, onCerrar }: { proceso: ProcesoDTO; o
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="pr-motivo" className="text-base font-medium">Motivo</label>
-            <Textarea id="pr-motivo" rows={3} maxLength={LIMITES_TEXTO.motivo.max} className="resize-none" aria-invalid={errors.motivo ? true : undefined} {...register("motivo")} />
+            <Textarea id="pr-motivo" rows={3} maxLength={LIMITES_TEXTO.motivo.max} mostrarContador={false} className="resize-none" aria-invalid={errors.motivo ? true : undefined} {...register("motivo")} />
             <ContadorCampo control={form.control} name="motivo" max={LIMITES_TEXTO.motivo.max} />
             {errors.motivo ? <p role="alert" className="text-sm font-medium text-danger">{errors.motivo.message}</p> : null}
           </div>
