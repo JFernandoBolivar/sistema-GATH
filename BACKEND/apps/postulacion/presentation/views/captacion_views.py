@@ -140,6 +140,7 @@ class AltaPostulanteView(ErroresConCodigoMixin, APIView):
         alta = alta_postulante_con_credencial(
             RepoPostulacionORM(), BuscadorEmpleadosORM(), configuracion(), HasheadorDjango(),
             cedula=datos['cedula'], nombres=datos['nombres'], apellidos=datos['apellidos'],
+            nacionalidad=datos.get('nacionalidad', 'V'),
             correo=datos.get('correo', ''), telefono_movil=datos.get('telefono_movil', ''),
             creado_por=_cedula_del_analista(request), ahora=ahora(), entrega=datos['entrega'],
             notificador=obtener_notificador() if datos['entrega'] == 'correo' else None,

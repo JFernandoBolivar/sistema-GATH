@@ -22,7 +22,7 @@ tallas, estado/municipio/parroquia), de modo que la promoción los copia sin tra
       "sin_familiares": true | false             (declaración expresa de que no tiene carga familiar)
       "vivienda": {
         "condicion_vivienda_id": id              (obligatorio: tipo y tenencia, p. ej. propia, alquilada)
-        "estado_id", "municipio_id", "parroquia_id": ids   (obligatorios; la jerarquía debe encajar)
+        "estado_id", "municipio_id", "parroquia_id", "codigo_postal_id": ids   (obligatorios; la jerarquía debe encajar)
         "direccion_exacta": texto <= 300         (obligatorio)
         "ciudad_region": texto <= 120
       },
@@ -85,7 +85,8 @@ _CLAVES_FAMILIAR = frozenset({
     'parentesco_id', 'sexo_id', 'fecha_nacimiento', 'depende_economicamente',
 })
 _CLAVES_VIVIENDA = frozenset({
-    'condicion_vivienda_id', 'estado_id', 'municipio_id', 'parroquia_id', 'direccion_exacta', 'ciudad_region',
+    'condicion_vivienda_id', 'estado_id', 'municipio_id', 'parroquia_id', 'codigo_postal_id',
+    'direccion_exacta', 'ciudad_region',
 })
 _CLAVES_SALUD = frozenset({'grupo_sanguineo_id', 'alergias', 'patologias_cronicas', 'discapacidades'})
 _CLAVES_TALLAS = frozenset({'talla_camisa_id', 'talla_pantalon_id', 'talla_zapatos_id', 'talla_chaqueta_id'})
@@ -95,7 +96,7 @@ _CLAVES_ANTECEDENTE = frozenset({'organismo_id', 'fecha_ingreso', 'fecha_egreso'
 _CLAVES_IDIOMA = frozenset({'idioma_id', 'otro_idioma', 'nivel'})
 
 OBLIGATORIOS_FAMILIAR = ('primer_nombre', 'primer_apellido', 'parentesco_id', 'sexo_id', 'fecha_nacimiento')
-OBLIGATORIOS_VIVIENDA = ('condicion_vivienda_id', 'estado_id', 'municipio_id', 'parroquia_id', 'direccion_exacta')
+OBLIGATORIOS_VIVIENDA = ('condicion_vivienda_id', 'estado_id', 'municipio_id', 'parroquia_id', 'codigo_postal_id', 'direccion_exacta')
 OBLIGATORIOS_SALUD = ('grupo_sanguineo_id',)
 OBLIGATORIOS_TALLAS = ('talla_camisa_id', 'talla_pantalon_id', 'talla_zapatos_id')
 OBLIGATORIOS_ESTUDIO = ('nivel_academico_id',)
@@ -106,7 +107,8 @@ ETIQUETAS = {
     'primer_nombre': 'el primer nombre', 'primer_apellido': 'el primer apellido', 'parentesco_id': 'el parentesco',
     'sexo_id': 'el sexo', 'fecha_nacimiento': 'la fecha de nacimiento',
     'condicion_vivienda_id': 'el tipo y tenencia de la vivienda', 'estado_id': 'el estado',
-    'municipio_id': 'el municipio', 'parroquia_id': 'la parroquia', 'direccion_exacta': 'la dirección exacta',
+    'municipio_id': 'el municipio', 'parroquia_id': 'la parroquia', 'codigo_postal_id': 'el código postal',
+    'direccion_exacta': 'la dirección exacta',
     'grupo_sanguineo_id': 'el grupo sanguíneo', 'talla_camisa_id': 'la talla de camisa',
     'talla_pantalon_id': 'la talla de pantalón', 'talla_zapatos_id': 'la talla de calzado',
     'nivel_academico_id': 'el nivel académico', 'capacitacion_id': 'el curso', 'institucion_id': 'la institución',
@@ -380,6 +382,7 @@ def ids_de_catalogo(datos: dict) -> dict[str, list]:
         'parentesco': [f['parentesco_id'] for f in familiares if f.get('parentesco_id')],
         'sexo': [f['sexo_id'] for f in familiares if f.get('sexo_id')],
         'condicion_vivienda': [v['condicion_vivienda_id']] if v.get('condicion_vivienda_id') else [],
+        'codigo_postal': [v['codigo_postal_id']] if v.get('codigo_postal_id') else [],
         'grupo_sanguineo': [s['grupo_sanguineo_id']] if s.get('grupo_sanguineo_id') else [],
         'alergia': list(s.get('alergias') or []),
         'patologia_cronica': list(s.get('patologias_cronicas') or []),

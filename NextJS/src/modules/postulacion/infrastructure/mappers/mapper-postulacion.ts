@@ -109,6 +109,7 @@ export function mapearCatalogosVentana2(crudo: unknown): CatalogosVentana2 {
     estados: opciones(d.estados),
     municipios: opciones(d.municipios),
     parroquias: opciones(d.parroquias),
+    codigosPostales: opciones(d.codigos_postales),
     gruposSanguineos: opciones(d.grupos_sanguineos),
     alergias: opciones(d.alergias),
     patologiasCronicas: opciones(d.patologias_cronicas),

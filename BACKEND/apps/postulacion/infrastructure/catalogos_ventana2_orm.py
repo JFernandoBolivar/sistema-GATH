@@ -19,6 +19,7 @@ from apps.personal.infrastructure.models.catalogos_soporte_models import (
     AlergiaModel,
     CapacitacionModel,
     CarreraModel,
+    CodigoPostalModel,
     CondicionViviendaModel,
     DiscapacidadModel,
     GrupoSanguineoModel,
@@ -70,7 +71,7 @@ class CatalogosVentana2ORM:
             'sexos': _opciones(SexoModel.objects.order_by('sexo'), 'sexo'),
             'condiciones_vivienda': _opciones(CondicionViviendaModel.objects.order_by('condicion'), 'condicion'),
             'estados': _opciones(EstadoModel.objects.order_by('estado'), 'estado'),
-            'municipios': [], 'parroquias': [],
+            'municipios': [], 'parroquias': [], 'codigos_postales': [],
             'grupos_sanguineos': _opciones(GrupoSanguineoModel.objects.order_by('GrupoSanguineo'), 'GrupoSanguineo'),
             'alergias': _opciones(AlergiaModel.objects.order_by('alergia'), 'alergia'),
             'patologias_cronicas': _opciones(PatologiaCronicaModel.objects.order_by('patologia'), 'patologia'),
@@ -94,6 +95,9 @@ class CatalogosVentana2ORM:
         }
         if estado_id is not None:
             datos['municipios'] = _opciones(MunicipioModel.objects.filter(estadoid_id=estado_id).order_by('municipio'), 'municipio')
+            datos['codigos_postales'] = _opciones(
+                CodigoPostalModel.objects.filter(estado_id=estado_id).order_by('codigo'), 'codigo',
+            )
         if municipio_id is not None:
             datos['parroquias'] = _opciones(ParroquiaModel.objects.filter(municipioid_id=municipio_id).order_by('parroquia'), 'parroquia')
         return datos
@@ -207,6 +211,12 @@ class CatalogosVentana2ORM:
             errores['vivienda.parroquia_id'] = "La parroquia indicada no existe."
         elif fila_parroquia is not None and municipio and fila_parroquia.municipioid_id != municipio:
             errores['vivienda.parroquia_id'] = "La parroquia no pertenece al municipio indicado."
+        codigo_postal = v.get('codigo_postal_id')
+        fila_postal = CodigoPostalModel.objects.filter(pk=codigo_postal).first() if codigo_postal else None
+        if codigo_postal and fila_postal is None:
+            errores['vivienda.codigo_postal_id'] = "El código postal indicado no existe."
+        elif fila_postal is not None and estado and fila_postal.estado_id_id != estado:
+            errores['vivienda.codigo_postal_id'] = "El código postal no pertenece al estado indicado."
 
     @staticmethod
     def _errores_de_tallas(t: dict, errores: dict) -> None:
@@ -283,6 +293,7 @@ class CatalogosVentana2ORM:
         estado = EstadoModel.objects.filter(pk=v.get('estado_id')).values_list('estado', flat=True).first() if v.get('estado_id') else None
         municipio = MunicipioModel.objects.filter(pk=v.get('municipio_id')).values_list('municipio', flat=True).first() if v.get('municipio_id') else None
         parroquia = ParroquiaModel.objects.filter(pk=v.get('parroquia_id')).values_list('parroquia', flat=True).first() if v.get('parroquia_id') else None
+        codigo_postal = CodigoPostalModel.objects.filter(pk=v.get('codigo_postal_id')).values_list('codigo', flat=True).first() if v.get('codigo_postal_id') else None
         tallas_por_id = {
             f.pk: f for f in TallaModel.objects.select_related('region').filter(pk__in=ids['talla'])
         } if ids['talla'] else {}
@@ -342,6 +353,7 @@ class CatalogosVentana2ORM:
                 'estado': {'id': v.get('estado_id'), 'nombre': estado or ''},
                 'municipio': {'id': v.get('municipio_id'), 'nombre': municipio or ''},
                 'parroquia': {'id': v.get('parroquia_id'), 'nombre': parroquia or ''},
+                'codigo_postal': {'id': v.get('codigo_postal_id'), 'nombre': codigo_postal or ''},
             } if v else {},
             'salud': {
                 'grupo_sanguineo': {'id': s.get('grupo_sanguineo_id'), 'nombre': grupos.get(s.get('grupo_sanguineo_id'), '')},

@@ -60,12 +60,12 @@ describe("esquema de familiares", () => {
 
 describe("esquemas de vivienda, salud y tallas", () => {
   it("la vivienda exige todo en modo estricto pero no al guardar avance", () => {
-    const vacio = { condicionViviendaId: "", estadoId: "", municipioId: "", parroquiaId: "", direccionExacta: "", ciudadRegion: "" };
+    const vacio = { condicionViviendaId: "", estadoId: "", municipioId: "", parroquiaId: "", codigoPostalId: "", direccionExacta: "", ciudadRegion: "" };
     expect(crearEsquemaVivienda({ estricto: false }).safeParse(vacio).success).toBe(true);
-    expect(mensajes(crearEsquemaVivienda({ estricto: true }).safeParse(vacio))).toHaveLength(5);
+    expect(mensajes(crearEsquemaVivienda({ estricto: true }).safeParse(vacio))).toHaveLength(6);
   });
   it("la dirección tiene un máximo de 300 caracteres", () => {
-    const v = { condicionViviendaId: "1", estadoId: "1", municipioId: "1", parroquiaId: "1", direccionExacta: "x".repeat(301), ciudadRegion: "" };
+    const v = { condicionViviendaId: "1", estadoId: "1", municipioId: "1", parroquiaId: "1", codigoPostalId: "1", direccionExacta: "x".repeat(301), ciudadRegion: "" };
     expect(mensajes(crearEsquemaVivienda({ estricto: false }).safeParse(v)).join("|")).toMatch(/Máximo 300/);
   });
   it("salud exige el grupo sanguíneo y tallas las tres prendas obligatorias", () => {

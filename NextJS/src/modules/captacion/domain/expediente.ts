@@ -264,6 +264,7 @@ export interface DatosAltaPostulante {
   cedula: string;
   nombres: string;
   apellidos: string;
+  nacionalidad?: "V" | "E";
   correo?: string;
   telefonoMovil?: string;
   entrega?: TipoEntrega;

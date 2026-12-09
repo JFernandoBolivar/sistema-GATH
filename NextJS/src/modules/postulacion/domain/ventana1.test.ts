@@ -49,23 +49,20 @@ describe("cuerpo del borrador", () => {
       ...completo,
       nombres: "  Ana   María ",
       contactoEmergencia: { nombre: "Luis  Pérez", telefono: "", parentesco: "Padre" },
-      direccionHabitacion: "Av.  Principal  1",
     });
     expect(c.nombres).toBe("Ana María");
     expect(c.datos_ventana1.contacto_emergencia).toEqual({ nombre: "Luis Pérez", parentesco: "Padre" });
-    expect(c.datos_ventana1.direccion_habitacion).toBe("Av. Principal 1");
   });
 
   it("solo usa claves que acepta el backend", () => {
     const permitidas = new Set([
-      "fecha_nacimiento", "sexo", "nacionalidad", "estado_civil", "direccion_habitacion",
+      "fecha_nacimiento", "sexo", "nacionalidad", "estado_civil",
       "telefono_alterno", "contacto_emergencia",
     ]);
     const c = construirCuerpoBorrador({
       ...completo,
       nacionalidad: "V",
       estadoCivil: "Soltero(a)",
-      direccionHabitacion: "x",
       telefonoAlterno: "+584121234567",
       contactoEmergencia: { nombre: "A", telefono: "+584121234567", parentesco: "B" },
     });

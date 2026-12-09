@@ -85,6 +85,9 @@ class AltaPostulanteSerializer(serializers.Serializer):
     cedula = serializers.CharField(max_length=15)
     nombres = serializers.CharField(max_length=150)
     apellidos = serializers.CharField(max_length=150)
+    nacionalidad = serializers.ChoiceField(
+        choices=[('V', 'Venezolana'), ('E', 'Extranjera')], required=False, default='V',
+    )
     correo = serializers.EmailField(max_length=254, required=False, allow_blank=True, default='')
     telefono_movil = serializers.CharField(max_length=30, required=False, allow_blank=True, default='')
     entrega = serializers.ChoiceField(

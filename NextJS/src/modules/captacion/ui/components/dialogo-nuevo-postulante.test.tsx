@@ -42,13 +42,28 @@ async function llenar() {
 }
 
 describe("<DialogoNuevoPostulante />", () => {
-  it("no envía con datos inválidos y marca los errores", async () => {
+  it("filtra caracteres no válidos en cédula y nombres", async () => {
     const { crear } = montar();
-    await userEvent.type(screen.getByLabelText(/nombres/i), "Juan3");
+    const cedula = screen.getByLabelText(/cédula de identidad/i) as HTMLInputElement;
+    const nombres = screen.getByLabelText(/nombres/i) as HTMLInputElement;
+
+    await userEvent.type(cedula, "AB12-34x");
+    await userEvent.type(nombres, "Juan3#");
+    expect(cedula.value).toBe("1234");
+    expect(nombres.value).toBe("Juan");
+
     await userEvent.click(screen.getByRole("button", { name: /crear postulante/i }));
-    expect(await screen.findByText(/indique la cédula/i)).toBeInTheDocument();
-    expect(screen.getByText(/solo se admiten letras y espacios/i)).toBeInTheDocument();
+    expect(await screen.findByText(/cédula solo admite números/i)).toBeInTheDocument();
     expect(crear).not.toHaveBeenCalled();
+  });
+
+  it("muestra la nacionalidad y permite cambiarla", async () => {
+    montar();
+    const nacionalidad = screen.getByLabelText(/nacionalidad/i);
+    expect(nacionalidad).toHaveTextContent("V - Venezolana");
+    await userEvent.click(nacionalidad);
+    await userEvent.click(await screen.findByRole("option", { name: /E - Extranjera/i }));
+    expect(nacionalidad).toHaveTextContent("E - Extranjera");
   });
 
   it("al crear muestra la credencial con la advertencia de una sola vez", async () => {

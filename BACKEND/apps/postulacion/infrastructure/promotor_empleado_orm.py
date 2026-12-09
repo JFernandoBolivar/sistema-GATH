@@ -216,7 +216,8 @@ class PromotorEmpleadoORM:
         v = v2.get('vivienda') or {}
         if v:
             datos['datos_vivienda'] = {k: v[k] for k in (
-                'condicion_vivienda_id', 'estado_id', 'municipio_id', 'parroquia_id', 'direccion_exacta', 'ciudad_region',
+                'condicion_vivienda_id', 'estado_id', 'municipio_id', 'parroquia_id', 'codigo_postal_id',
+                'direccion_exacta', 'ciudad_region',
             ) if v.get(k)}
         salud = v2.get('salud') or {}
         if salud:

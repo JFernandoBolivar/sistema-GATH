@@ -15,6 +15,13 @@ import {
 } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/components/select";
 import { CampoTelefono } from "@/shared/ui/components/campo-telefono";
 import { aplicarErroresServidor } from "@/shared/ui/forms/aplicar-errores-servidor";
 import type { AltaPostulanteResultado, ResultadoAccion } from "../../domain/expediente";
@@ -28,6 +35,17 @@ import { ENTREGA_CORREO, ENTREGA_PERSONA, entregaEfectiva, type TipoEntrega } fr
 import { PanelCredencial } from "./panel-credencial";
 import { SelectorEntrega } from "./selector-entrega";
 
+const CARACTERES_NOMBRE = /[^a-zA-ZáéíóúüñàèìòùÁÉÍÓÚÜÑÀÈÌÒÙ\s'’`]/g;
+
+/** Misma política que el alta de trabajador: solo letras, espacios y apóstrofo. */
+function soloLetras(valor: string): string {
+  return valor.replace(CARACTERES_NOMBRE, "").replace(/\s{2,}/g, " ");
+}
+
+function soloDigitos(valor: string): string {
+  return valor.replace(/\D/g, "").slice(0, 10);
+}
+
 interface Props {
   abierto: boolean;
   onCerrar: () => void;
@@ -37,6 +55,7 @@ interface Props {
     cedula: string;
     nombres: string;
     apellidos: string;
+    nacionalidad?: "V" | "E";
     correo?: string;
     telefonoMovil?: string;
     entrega?: TipoEntrega;
@@ -75,6 +94,7 @@ export function DialogoNuevoPostulante({ abierto, onCerrar, onCreado, crear }: P
         cedula: valores.cedula.trim(),
         nombres: valores.nombres.trim(),
         apellidos: valores.apellidos.trim(),
+        nacionalidad: valores.nacionalidad,
         correo: valores.correo.trim() || undefined,
         telefonoMovil: valores.telefonoMovil?.trim() || undefined,
         entrega: entregaEfectiva(entrega, valores.correo),
@@ -124,19 +144,50 @@ export function DialogoNuevoPostulante({ abierto, onCerrar, onCreado, crear }: P
             <Form {...form}>
               <form onSubmit={form.handleSubmit(enviar)} className="flex flex-col gap-4" noValidate>
                 <div className="flex flex-col gap-4">
-                <FormField
-                  control={form.control}
-                  name="cedula"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Cédula de identidad *</FormLabel>
-                      <FormControl>
-                        <Input {...field} inputMode="numeric" autoComplete="off" maxLength={10} placeholder="Solo números" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <div className="grid grid-cols-[9rem_1fr] items-start gap-2 sm:grid-cols-[10rem_1fr] sm:gap-4">
+                  <FormField
+                    control={form.control}
+                    name="nacionalidad"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Nacionalidad *</FormLabel>
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <FormControl>
+                            <SelectTrigger className="h-11 w-full">
+                              <SelectValue placeholder="Seleccione" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="V">V - Venezolana</SelectItem>
+                            <SelectItem value="E">E - Extranjera</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="cedula"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Cédula de identidad *</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            autoComplete="off"
+                            maxLength={10}
+                            placeholder="Solo números"
+                            onChange={(e) => field.onChange(soloDigitos(e.target.value))}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <FormField
                     control={form.control}
@@ -145,7 +196,12 @@ export function DialogoNuevoPostulante({ abierto, onCerrar, onCreado, crear }: P
                       <FormItem>
                         <FormLabel>Nombres *</FormLabel>
                         <FormControl>
-                          <Input {...field} autoComplete="off" maxLength={LIMITES_POSTULANTE.nombres} />
+                          <Input
+                            {...field}
+                            autoComplete="off"
+                            maxLength={LIMITES_POSTULANTE.nombres}
+                            onChange={(e) => field.onChange(soloLetras(e.target.value))}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -158,7 +214,12 @@ export function DialogoNuevoPostulante({ abierto, onCerrar, onCreado, crear }: P
                       <FormItem>
                         <FormLabel>Apellidos *</FormLabel>
                         <FormControl>
-                          <Input {...field} autoComplete="off" maxLength={LIMITES_POSTULANTE.apellidos} />
+                          <Input
+                            {...field}
+                            autoComplete="off"
+                            maxLength={LIMITES_POSTULANTE.apellidos}
+                            onChange={(e) => field.onChange(soloLetras(e.target.value))}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>

@@ -45,6 +45,7 @@ export function SeccionVivienda({ datos, catalogos, guardar, cargarGeografia, on
   async function alCambiarEstado(valor: string) {
     form.setValue("municipioId", "");
     form.setValue("parroquiaId", "");
+    form.setValue("codigoPostalId", "");
     setCargandoGeo(true);
     const ok = await cargarGeografia(Number(valor), undefined);
     setCargandoGeo(false);
@@ -117,6 +118,15 @@ export function SeccionVivienda({ datos, catalogos, guardar, cargarGeografia, on
             deshabilitado={!municipioElegido || cargandoGeo}
             placeholder={municipioElegido ? "Elige la parroquia" : "Elige primero el municipio"}
             opciones={aOpciones(catalogos.parroquias)}
+          />
+          <CampoSelect
+            control={form.control}
+            name="codigoPostalId"
+            etiqueta="Código postal"
+            requerido
+            deshabilitado={!estadoElegido || cargandoGeo}
+            placeholder={estadoElegido ? "Elige el código postal" : "Elige primero el estado"}
+            opciones={aOpciones(catalogos.codigosPostales)}
           />
           <FormField
             control={form.control}

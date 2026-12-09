@@ -57,6 +57,7 @@ def test_catalogos_traen_los_mismos_catalogos_del_expediente_y_la_cascada_geogra
     assert {e['nombre'] for e in d['estados']} == {'MIRANDA', 'ZULIA'} and d['municipios'] == [] and d['parroquias'] == []
     d = datos(c.get(f'{BASE}/ventana2/catalogos/', {'estado_id': m2.cat['estado'].pk, 'municipio_id': m2.cat['municipio'].pk}))
     assert [m['nombre'] for m in d['municipios']] == ['BARUTA'] and [p['nombre'] for p in d['parroquias']] == ['NUESTRA SENORA DEL ROSARIO']
+    assert [p['nombre'] for p in d['codigos_postales']] == ['1080']
 
 
 def test_catalogos_exigen_la_sesion_del_postulante(m2, post):
@@ -80,8 +81,8 @@ def test_borrador_vacio_lista_todo_lo_que_falta_incluida_la_foto(post):
     assert d['expediente']['estado'] == 'CONSOLIDANDO' and d['expediente']['ventana'] == 2
     assert d['datos_ventana2'] == {} and d['completa'] is False and d['foto'] == {'tiene': False, 'subida_el': None, 'tamano': 0}
     campos = {f['campo'] for f in d['faltantes']}
-    assert {'familiares', 'vivienda.condicion_vivienda_id', 'vivienda.direccion_exacta', 'salud.grupo_sanguineo_id',
-            'tallas.talla_camisa_id', 'tallas.talla_zapatos_id', 'foto'} <= campos
+    assert {'familiares', 'vivienda.condicion_vivienda_id', 'vivienda.direccion_exacta', 'vivienda.codigo_postal_id',
+            'salud.grupo_sanguineo_id', 'tallas.talla_camisa_id', 'tallas.talla_zapatos_id', 'foto'} <= campos
 
 
 def test_guardar_borrador_reemplaza_la_seccion_enviada_y_conserva_las_omitidas(m2, post):

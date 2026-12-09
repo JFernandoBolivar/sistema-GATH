@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { esquemaNuevoPostulante } from "./postulante-schema";
 
-const valido = { cedula: "18123456", nombres: "María José", apellidos: "Pérez D'Amico", correo: "", telefonoMovil: "" };
+const valido = { nacionalidad: "V", cedula: "18123456", nombres: "María José", apellidos: "Pérez D'Amico", correo: "", telefonoMovil: "" };
 
 function mensajes(entrada: Record<string, string>): Record<string, string> {
   const r = esquemaNuevoPostulante.safeParse({ ...valido, ...entrada });
@@ -20,6 +20,12 @@ describe("validación de «Nuevo postulante»", () => {
     expect(mensajes({ cedula: "" }).cedula).toBeTruthy();
     expect(mensajes({ cedula: "V18123456" }).cedula).toBeTruthy();
     expect(mensajes({ cedula: "123" }).cedula).toBeTruthy();
+  });
+
+  it("exige nacionalidad V o E", () => {
+    expect(mensajes({ nacionalidad: "" }).nacionalidad).toBeTruthy();
+    expect(mensajes({ nacionalidad: "X" }).nacionalidad).toBeTruthy();
+    expect(mensajes({ nacionalidad: "E" }).nacionalidad).toBeUndefined();
   });
 
   it("nombres y apellidos solo admiten letras y espacios", () => {

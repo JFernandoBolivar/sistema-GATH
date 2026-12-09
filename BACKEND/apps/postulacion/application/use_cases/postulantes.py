@@ -27,7 +27,7 @@ from core.domain.validacion_personas import validar_cedula
 def crear_postulante_con_expediente(
     repo: RepoPostulacion, empleados: BuscadorEmpleados, config: LectorConfiguracion, *,
     cedula: str, nombres: str, apellidos: str, creado_por: str, correo: str = '', telefono_movil: str = '',
-    ahora: datetime | None = None,
+    nacionalidad: str = 'V', ahora: datetime | None = None,
 ) -> tuple[Postulante, ExpedientePostulacion, bool]:
     """Devuelve `(postulante, expediente, es_reingreso)`. El expediente nace PRE_REGISTRADO con la Ventana 1."""
     try:
@@ -36,6 +36,9 @@ def crear_postulante_con_expediente(
         raise ValidationError(str(e), campo='cedula') from e
     if not cedula:
         raise ValidationError("La cédula es obligatoria.", campo='cedula')
+    nacionalidad = (nacionalidad or 'V').strip().upper()
+    if nacionalidad not in ('V', 'E'):
+        raise ValidationError("La nacionalidad debe ser V o E.", campo='nacionalidad')
     nombres = _texto(nombres, "Los nombres", maximo=150)
     apellidos = _texto(apellidos, "Los apellidos", maximo=150)
     correo = _texto(correo, "El correo", maximo=254, obligatorio=False)
@@ -74,7 +77,7 @@ def crear_postulante_con_expediente(
         expediente = repo.crear_expediente(ExpedientePostulacion(
             id='', numero='', postulante_id=postulante.id, estado=EstadoExpediente.PRE_REGISTRADO,
             creado_por=creado_por, ventana=1, ventana_vence_el=vencimiento_ventana1(ahora, vigencias),
-            fecha_apertura=ahora, **flujo_vigente(config),
+            fecha_apertura=ahora, datos_ventana1={'nacionalidad': nacionalidad}, **flujo_vigente(config),
         ))
         repo.registrar_transicion(TransicionRegistrada(
             id='', expediente_id=expediente.id, estado_origen='', estado_destino=expediente.estado.value,

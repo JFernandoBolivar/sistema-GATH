@@ -132,6 +132,19 @@ def test_alta_valida_la_entrada_y_rechaza_un_segundo_expediente_abierto(captacio
     assert r.status_code == 409
 
 
+def test_alta_guarda_la_nacionalidad_elegida_en_la_ventana_1(captacion):
+    datos = alta(captacion, '12345678', nacionalidad='E')
+    expediente = ExpedientePostulacionModel.objects.get(id=datos['expediente']['id'])
+    assert expediente.datos_ventana1['nacionalidad'] == 'E'
+
+    r = captacion.post(
+        f'{BASE}/postulantes/',
+        {'cedula': '12345679', 'nombres': 'Ana', 'apellidos': 'Pérez', 'nacionalidad': 'X'},
+        format='json',
+    )
+    assert r.status_code == 400
+
+
 def test_reponer_con_permiso_invalida_la_clave_anterior_y_la_sesion_abierta(anonimo, captacion):
     cliente, datos, token = invitado(anonimo, captacion, cambiar=False)
     exp_id = datos['expediente']['id']

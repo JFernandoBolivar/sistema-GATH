@@ -29,7 +29,8 @@ VIG = Vigencias(ventana1_dias=15, ventana2_dias=10, reserva_puesto_dias=30, espe
 COMPLETO = {
     'familiares': [{'primer_nombre': 'Luis', 'primer_apellido': 'Gómez', 'parentesco_id': 1, 'sexo_id': 2,
                     'fecha_nacimiento': '1988-02-10', 'depende_economicamente': False}],
-    'vivienda': {'condicion_vivienda_id': 1, 'estado_id': 1, 'municipio_id': 1, 'parroquia_id': 1, 'direccion_exacta': 'Calle 1'},
+    'vivienda': {'condicion_vivienda_id': 1, 'estado_id': 1, 'municipio_id': 1, 'parroquia_id': 1,
+                 'codigo_postal_id': 1, 'direccion_exacta': 'Calle 1'},
     'salud': {'grupo_sanguineo_id': 1},
     'tallas': {'talla_camisa_id': 1, 'talla_pantalon_id': 2, 'talla_zapatos_id': 3},
     'estudios': [{'nivel_academico_id': 4}],
@@ -99,7 +100,7 @@ def test_vacia_lista_cada_campo_obligatorio_de_cada_seccion_con_su_ruta():
     campos = {f['campo'] for f in faltan}
     assert campos == {
         'familiares', 'vivienda.condicion_vivienda_id', 'vivienda.estado_id', 'vivienda.municipio_id', 'vivienda.parroquia_id',
-        'vivienda.direccion_exacta', 'salud.grupo_sanguineo_id', 'tallas.talla_camisa_id', 'tallas.talla_pantalon_id',
+        'vivienda.codigo_postal_id', 'vivienda.direccion_exacta', 'salud.grupo_sanguineo_id', 'tallas.talla_camisa_id', 'tallas.talla_pantalon_id',
         'tallas.talla_zapatos_id', 'estudios', 'foto',
     }
     assert all({'seccion', 'campo', 'mensaje'} == set(f) and f['mensaje'] for f in faltan)
@@ -283,7 +284,8 @@ def test_las_declaraciones_de_no_tengo_no_se_mezclan_con_registros():
     datos = {**COMPLETO, 'cursos': [{'capacitacion_id': 1, 'institucion_id': 1}], 'sin_cursos': True,
              'antecedentes': [{'organismo_id': 1, 'fecha_ingreso': '2010-01-01', 'fecha_egreso': '2011-01-01'}], 'sin_antecedentes': True,
              'idiomas': [{'idioma_id': 1, 'nivel': 'BIEN'}], 'sin_idiomas': True}
-    assert {f['campo'] for f in faltantes_ventana2(datos, True)} == {'sin_cursos', 'sin_antecedentes', 'sin_idiomas'}
+    assert {f['campo'] for f in faltantes_ventana2(datos, True)} == {
+        'sin_cursos', 'sin_antecedentes', 'sin_idiomas'}
     solo_declaraciones = {**COMPLETO, 'sin_cursos': True, 'sin_antecedentes': True, 'sin_idiomas': True}
     assert faltantes_ventana2(solo_declaraciones, True) == []
 

@@ -143,6 +143,7 @@ export function crearEsquemaVivienda({ estricto }: OpcionesEsquema) {
     estadoId: requerido("Elige el estado"),
     municipioId: requerido("Elige el municipio"),
     parroquiaId: requerido("Elige la parroquia"),
+    codigoPostalId: requerido("Elige el código postal"),
     direccionExacta: estricto
       ? texto(LIMITES_VENTANA2.direccion).min(1, "Escribe la dirección exacta")
       : texto(LIMITES_VENTANA2.direccion),

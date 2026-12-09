@@ -107,6 +107,7 @@ export interface CatalogosVentana2 {
   estados: OpcionCatalogo[];
   municipios: OpcionCatalogo[];
   parroquias: OpcionCatalogo[];
+  codigosPostales: OpcionCatalogo[];
   gruposSanguineos: OpcionCatalogo[];
   alergias: OpcionCatalogo[];
   patologiasCronicas: OpcionCatalogo[];
@@ -128,6 +129,7 @@ export const CATALOGOS_VACIOS: CatalogosVentana2 = {
   estados: [],
   municipios: [],
   parroquias: [],
+  codigosPostales: [],
   gruposSanguineos: [],
   alergias: [],
   patologiasCronicas: [],
@@ -167,6 +169,7 @@ export interface ValoresVivienda {
   estadoId: string;
   municipioId: string;
   parroquiaId: string;
+  codigoPostalId: string;
   direccionExacta: string;
   ciudadRegion: string;
 }
@@ -287,6 +290,7 @@ export function viviendaDesdeDatos(datos: Crudo): ValoresVivienda {
     estadoId: texto(v.estado_id),
     municipioId: texto(v.municipio_id),
     parroquiaId: texto(v.parroquia_id),
+    codigoPostalId: texto(v.codigo_postal_id),
     direccionExacta: texto(v.direccion_exacta),
     ciudadRegion: texto(v.ciudad_region),
   };
@@ -480,6 +484,7 @@ export function cuerpoVivienda(v: ValoresVivienda): Record<string, unknown> {
   poner("estado_id", aId(v.estadoId));
   poner("municipio_id", aId(v.municipioId));
   poner("parroquia_id", aId(v.parroquiaId));
+  poner("codigo_postal_id", aId(v.codigoPostalId));
   poner("direccion_exacta", recortado(v.direccionExacta));
   poner("ciudad_region", recortado(v.ciudadRegion));
   return salida;

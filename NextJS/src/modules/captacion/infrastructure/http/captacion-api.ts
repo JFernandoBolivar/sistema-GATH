@@ -78,6 +78,7 @@ export const captacionApi = {
       cedula: d.cedula,
       nombres: d.nombres,
       apellidos: d.apellidos,
+      ...(d.nacionalidad ? { nacionalidad: d.nacionalidad } : {}),
       ...(d.correo ? { correo: d.correo } : {}),
       ...(d.telefonoMovil ? { telefono_movil: d.telefonoMovil } : {}),
       ...(d.entrega ? { entrega: d.entrega } : {}),

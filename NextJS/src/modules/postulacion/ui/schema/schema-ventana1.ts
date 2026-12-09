@@ -46,10 +46,6 @@ export const esquemaVentana1 = z.object({
   sexo: z.enum(["", "M", "F"]),
   nacionalidad: z.enum(["", "V", "E"]),
   estadoCivil: z.string().trim().max(30, "Máximo 30 caracteres"),
-  direccionHabitacion: z
-    .string()
-    .trim()
-    .max(LIMITES_VENTANA1.direccion, `Máximo ${LIMITES_VENTANA1.direccion} caracteres`),
   telefonoAlterno: telefonoZod({ tipo: "cualquiera" }).transform(aTexto),
   contactoEmergencia: z.object({
     nombre: z

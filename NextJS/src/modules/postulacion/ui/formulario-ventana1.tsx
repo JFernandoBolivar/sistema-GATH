@@ -21,7 +21,6 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Form,
   FormControl,
@@ -324,25 +323,6 @@ export function FormularioVentana1({ inicial }: { inicial: ValoresVentana1 }) {
                   />
                 </FormControl>
                 <FormDescription>Opcional. Usa uno que revises con frecuencia.</FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="direccionHabitacion"
-            render={({ field }) => (
-              <FormItem className="sm:col-span-2">
-                <FormLabel>Dirección de habitación</FormLabel>
-                <FormControl>
-                  <Textarea
-                    {...field}
-                    rows={3}
-                    autoComplete="street-address"
-                    maxLength={LIMITES_VENTANA1.direccion}
-                    className="text-base"
-                  />
-                </FormControl>
                 <FormMessage />
               </FormItem>
             )}

@@ -109,8 +109,8 @@ def test_asignar_crea_al_trabajador_con_todo_y_cierra_el_expediente(m2, captacio
     assert empleado.foto_actualizada is not None and str(empleado.origen_expediente) == exp
     # vivienda, salud y tallas con los mismos catálogos
     v = DatosViviendaModel.objects.get(empleado=empleado)
-    assert (v.condicion_vivienda_id, v.estado_id, v.municipio_id, v.parroquia_id) == tuple(
-        m2.cat[k].pk for k in ('condicion', 'estado', 'municipio', 'parroquia'))
+    assert (v.condicion_vivienda_id, v.estado_id, v.municipio_id, v.parroquia_id, v.codigo_postal_id) == tuple(
+        m2.cat[k].pk for k in ('condicion', 'estado', 'municipio', 'parroquia', 'codigo_postal'))
     assert v.direccion_exacta.startswith('Av. Principal') and v.ciudad_region == 'Caracas'
     s = PerfilSaludModel.objects.get(empleado=empleado)
     assert s.grupo_sanguineo_id == m2.cat['sangre'].pk and [a.pk for a in s.alergias.all()] == [m2.cat['alergia'].pk]

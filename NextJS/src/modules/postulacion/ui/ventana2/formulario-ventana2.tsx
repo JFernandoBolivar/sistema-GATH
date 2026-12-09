@@ -65,6 +65,7 @@ export function FormularioVentana2({ datosIniciales, faltantesIniciales, tieneFo
       ...c,
       municipios: r.datos.municipios,
       parroquias: municipioId ? r.datos.parroquias : [],
+      codigosPostales: r.datos.codigosPostales,
     }));
     return true;
   }

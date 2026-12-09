@@ -15,7 +15,6 @@ export const LIMITES_VENTANA1 = {
   nombres: 150,
   apellidos: 150,
   correo: 254,
-  direccion: 300,
   contactoNombre: 150,
   contactoParentesco: 40,
 } as const;
@@ -47,7 +46,6 @@ export interface ValoresVentana1 {
   sexo: "" | "M" | "F";
   nacionalidad: "" | "V" | "E";
   estadoCivil: string;
-  direccionHabitacion: string;
   telefonoAlterno: string;
   contactoEmergencia: ContactoEmergencia;
 }
@@ -61,7 +59,6 @@ export const VALORES_VACIOS: ValoresVentana1 = {
   sexo: "",
   nacionalidad: "",
   estadoCivil: "",
-  direccionHabitacion: "",
   telefonoAlterno: "",
   contactoEmergencia: { nombre: "", telefono: "", parentesco: "" },
 };
@@ -76,7 +73,6 @@ export const CAMPO_FORMULARIO_POR_CLAVE: Record<string, string> = {
   "datos_ventana1.sexo": "sexo",
   "datos_ventana1.nacionalidad": "nacionalidad",
   "datos_ventana1.estado_civil": "estadoCivil",
-  "datos_ventana1.direccion_habitacion": "direccionHabitacion",
   "datos_ventana1.telefono_alterno": "telefonoAlterno",
   "datos_ventana1.contacto_emergencia": "contactoEmergencia.nombre",
   "datos_ventana1.contacto_emergencia.nombre": "contactoEmergencia.nombre",
@@ -117,7 +113,6 @@ export function construirCuerpoBorrador(valores: ValoresVentana1): CuerpoBorrado
   poner("sexo", valores.sexo);
   poner("nacionalidad", valores.nacionalidad);
   poner("estado_civil", recortado(valores.estadoCivil));
-  poner("direccion_habitacion", recortado(valores.direccionHabitacion));
   poner("telefono_alterno", valores.telefonoAlterno.trim());
 
   const contacto: Record<string, string> = {};
@@ -158,7 +153,6 @@ export function valoresDesdeExpediente(
     sexo: sexo === "M" || sexo === "F" ? sexo : "",
     nacionalidad: nacionalidad === "V" || nacionalidad === "E" ? nacionalidad : "",
     estadoCivil: aTexto(datos.estado_civil),
-    direccionHabitacion: aTexto(datos.direccion_habitacion),
     telefonoAlterno: aTexto(datos.telefono_alterno),
     contactoEmergencia: {
       nombre: aTexto(contacto.nombre),

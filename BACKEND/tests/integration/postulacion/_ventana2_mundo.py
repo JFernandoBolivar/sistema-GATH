@@ -25,6 +25,7 @@ from apps.personal.infrastructure.models.catalogos_soporte_models import (
     CategoriaAlergiaModel,
     CategoriaDiscapacidadModel,
     CategoriaPatologiaModel,
+    CodigoPostalModel,
     CondicionViviendaModel,
     DiscapacidadModel,
     GrupoSanguineoModel,
@@ -95,6 +96,7 @@ def crear_catalogos_v2() -> dict:
     municipio = MunicipioModel.objects.create(municipio='BARUTA', estadoid=estado)
     municipio_zulia = MunicipioModel.objects.create(municipio='MARACAIBO', estadoid=otro_estado)
     parroquia = ParroquiaModel.objects.create(parroquia='NUESTRA SENORA DEL ROSARIO', municipioid=municipio)
+    codigo_postal = CodigoPostalModel.objects.create(codigo='1080', estado_id=estado)
     sangre = GrupoSanguineoModel.objects.create(GrupoSanguineo='O+')
     alergia = AlergiaModel.objects.create(alergia='POLEN', categoria=CategoriaAlergiaModel.objects.create(nombre_categoria='AMBIENTAL'))
     patologia = PatologiaCronicaModel.objects.create(
@@ -121,7 +123,8 @@ def crear_catalogos_v2() -> dict:
         'institucion': institucion, 'capacitacion': capacitacion, 'organismo': organismo, 'ingles': ingles, 'frances': frances,
         'femenino': femenino, 'masculino': masculino, 'hijo': hijo, 'conyuge': conyuge, 'no_familiar': no_familiar,
         'condicion': condicion, 'estado': estado, 'otro_estado': otro_estado, 'municipio': municipio,
-        'municipio_zulia': municipio_zulia, 'parroquia': parroquia, 'sangre': sangre, 'alergia': alergia,
+        'municipio_zulia': municipio_zulia, 'parroquia': parroquia, 'codigo_postal': codigo_postal,
+        'sangre': sangre, 'alergia': alergia,
         'patologia': patologia, 'discapacidad': discapacidad, 'tallas': tallas,
     }
 
@@ -139,6 +142,7 @@ def datos_v2(cat: dict, **cambios) -> dict:
         'vivienda': {
             'condicion_vivienda_id': cat['condicion'].pk, 'estado_id': cat['estado'].pk,
             'municipio_id': cat['municipio'].pk, 'parroquia_id': cat['parroquia'].pk,
+            'codigo_postal_id': cat['codigo_postal'].pk,
             'direccion_exacta': 'Av. Principal, Torre B, piso 3, apto 3-C', 'ciudad_region': 'Caracas',
         },
         'salud': {

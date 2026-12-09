@@ -120,7 +120,8 @@ def emitir_credencial(
 def alta_postulante_con_credencial(
     repo: RepoPostulacion, empleados: BuscadorEmpleados, config: LectorConfiguracion, hasheador: HasheadorClaves, *,
     cedula: str, nombres: str, apellidos: str, creado_por: str, correo: str = '', telefono_movil: str = '',
-    ahora: datetime | None = None, entrega: str = 'persona', notificador: Notificador | None = None,
+    nacionalidad: str = 'V', ahora: datetime | None = None, entrega: str = 'persona',
+    notificador: Notificador | None = None,
 ) -> AltaPostulante:
     """
     Postulante + expediente + credencial en UNA transacción (si algo falla no queda nada a medias). Con `entrega='correo'`
@@ -132,7 +133,7 @@ def alta_postulante_con_credencial(
     with repo.transaccion():
         postulante, expediente, reingreso = crear_postulante_con_expediente(
             repo, empleados, config, cedula=cedula, nombres=nombres, apellidos=apellidos, creado_por=creado_por,
-            correo=correo, telefono_movil=telefono_movil, ahora=ahora,
+            correo=correo, telefono_movil=telefono_movil, nacionalidad=nacionalidad, ahora=ahora,
         )
         emision = emitir_credencial(repo, hasheador, expediente_id=expediente.id, emitida_por=creado_por, ahora=ahora)
         if entrega == ENTREGA_CORREO:
