@@ -12,9 +12,14 @@ const idOpcional = z.preprocess(
   z.coerce.number().int().positive().optional(),
 );
 
-const numeroOpcional = z.preprocess(
+const edadOpcional = z.preprocess(
   (valor) => (valor === "" || valor === null ? undefined : valor),
-  z.coerce.number().min(0).optional(),
+  z.coerce.number().int().min(18, "La edad debe estar entre 18 y 100.").max(100, "La edad debe estar entre 18 y 100.").optional(),
+);
+
+const apnOpcional = z.preprocess(
+  (valor) => (valor === "" || valor === null ? undefined : valor),
+  z.coerce.number().int().min(0, "La antigüedad debe estar entre 0 y 60 años.").max(60, "La antigüedad debe estar entre 0 y 60 años.").optional(),
 );
 
 const fechaOpcional = z.preprocess(
@@ -53,12 +58,46 @@ export const filtrosGraficoSchema = z.object({
   parroquia_id: idOpcional,
   condicion_vivienda_id: idOpcional,
   pais_id: idOpcional,
-  edad_min: numeroOpcional,
-  edad_max: numeroOpcional,
-  apn_min: numeroOpcional,
-  apn_max: numeroOpcional,
+  edad_min: edadOpcional,
+  edad_max: edadOpcional,
+  apn_min: apnOpcional,
+  apn_max: apnOpcional,
   fecha_ingreso_Desde: fechaOpcional,
   fecha_ingreso_Hasta: fechaOpcional,
+}).superRefine((filtros, ctx) => {
+  if (
+    filtros.edad_min !== undefined &&
+    filtros.edad_max !== undefined &&
+    filtros.edad_min > filtros.edad_max
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["edad_min"],
+      message: "La edad mínima no puede superar la máxima.",
+    });
+  }
+  if (
+    filtros.apn_min !== undefined &&
+    filtros.apn_max !== undefined &&
+    filtros.apn_min > filtros.apn_max
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["apn_min"],
+      message: "La antigüedad mínima no puede superar la máxima.",
+    });
+  }
+  if (
+    filtros.fecha_ingreso_Desde &&
+    filtros.fecha_ingreso_Hasta &&
+    filtros.fecha_ingreso_Desde > filtros.fecha_ingreso_Hasta
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["fecha_ingreso_Desde"],
+      message: "La fecha inicial no puede ser posterior a la final.",
+    });
+  }
 });
 
 export type FiltrosGraficoTipo = z.infer<typeof filtrosGraficoSchema>;

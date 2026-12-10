@@ -385,14 +385,19 @@ export const getParent = async () => {
   );
 };
 
+/** Estados que describen a una persona; el resto son estados de un cargo. */
+const ESTATUS_DE_PERSONA = new Set(["ACTIVO", "PASIVO", "EGRESADO", "SUSPENDIDO"]);
+
 export const getStatusReport = async () => {
   const items = await getEstatusCargoAction();
   return wrap(
-    items.map((s) => ({
-      id: s.id,
-      estatus: s.nombre,
-      nombre: s.nombre,
-    })),
+    items
+      .filter((s) => ESTATUS_DE_PERSONA.has(s.nombre.trim().toUpperCase()))
+      .map((s) => ({
+        id: s.id,
+        estatus: s.nombre,
+        nombre: s.nombre,
+      })),
   );
 };
 

@@ -6,6 +6,7 @@ import useSWR from "swr";
 
 import { BarraFiltros, type FiltroActivoChip } from "@/shared/ui/components/barra-filtros";
 import { Button } from "@/shared/ui/components/button";
+import { CampoFecha as CampoFechaCalendario } from "@/shared/ui/components/campo-fecha";
 import { Combobox } from "@/shared/ui/components/combobox";
 import { Field } from "@/shared/ui/components/field";
 import { Input } from "@/shared/ui/components/input";
@@ -184,29 +185,81 @@ function CampoNumero({
   etiqueta,
   valor,
   placeholder,
+  min,
+  max,
+  ayuda,
   onCambiar,
 }: {
   id: string;
   etiqueta: string;
   valor: number | undefined;
   placeholder?: string;
+  min: number;
+  max: number;
+  ayuda?: string;
   onCambiar: (valor: number | undefined) => void;
 }) {
+  const [texto, setTexto] = useState(valor !== undefined ? String(valor) : "");
+  const [valorPrevio, setValorPrevio] = useState(valor);
+
+  // Sincroniza el texto cuando el valor cambia desde fuera (Limpiar filtros).
+  if (valor !== valorPrevio) {
+    setValorPrevio(valor);
+    setTexto(valor !== undefined ? String(valor) : "");
+  }
+
+  const numero = texto === "" ? undefined : Number(texto);
+  const fueraDeRango =
+    numero !== undefined && (!Number.isFinite(numero) || numero < min || numero > max);
+
+  const confirmar = () => {
+    if (texto.trim() === "") {
+      onCambiar(undefined);
+      return;
+    }
+    const actual = Number(texto);
+    if (!Number.isFinite(actual)) {
+      setTexto(valor !== undefined ? String(valor) : "");
+      return;
+    }
+    const ajustado = Math.min(max, Math.max(min, Math.round(actual)));
+    setTexto(String(ajustado));
+    onCambiar(ajustado);
+  };
+
   return (
-    <Field>
+    <Field data-invalid={fueraDeRango || undefined}>
       <Label htmlFor={id}>{etiqueta}</Label>
       <Input
         id={id}
         type="number"
-        min={0}
         inputMode="numeric"
-        value={valor ?? ""}
+        min={min}
+        max={max}
+        step={1}
+        value={texto}
         placeholder={placeholder}
-        onChange={(evento) => {
-          const texto = evento.target.value;
-          onCambiar(texto === "" ? undefined : Number(texto));
+        aria-invalid={fueraDeRango || undefined}
+        aria-describedby={ayuda ? `${id}-ayuda` : undefined}
+        onChange={(evento) => setTexto(evento.target.value.replace(/[^\d]/g, ""))}
+        onBlur={confirmar}
+        onKeyDown={(evento) => {
+          if (evento.key === "Enter") {
+            evento.preventDefault();
+            confirmar();
+          }
         }}
       />
+      {ayuda ? (
+        <p id={`${id}-ayuda`} className="text-xs text-muted-foreground">
+          {ayuda}
+        </p>
+      ) : null}
+      {fueraDeRango ? (
+        <p role="alert" className="text-xs text-destructive">
+          Debe estar entre {min} y {max}.
+        </p>
+      ) : null}
     </Field>
   );
 }
@@ -215,21 +268,27 @@ function CampoFecha({
   id,
   etiqueta,
   valor,
+  min,
+  max,
   onCambiar,
 }: {
   id: string;
   etiqueta: string;
   valor: string | undefined;
+  min?: string;
+  max?: string;
   onCambiar: (valor: string | undefined) => void;
 }) {
   return (
     <Field>
       <Label htmlFor={id}>{etiqueta}</Label>
-      <Input
+      <CampoFechaCalendario
         id={id}
-        type="date"
-        value={valor ?? ""}
-        onChange={(evento) => onCambiar(evento.target.value || undefined)}
+        valor={valor ?? ""}
+        min={min}
+        max={max}
+        placeholder="Cualquier fecha"
+        onCambiar={(nuevo) => onCambiar(nuevo || undefined)}
       />
     </Field>
   );
@@ -295,8 +354,9 @@ export function FiltrosPanel({
   const { data: sexos } = useSWR("rg:sexos", getSex);
 
   // Catálogos secundarios: solo se piden cuando el usuario abre «Más filtros».
-  const { data: grados } = useSWR(mostrarMas ? "rg:grados" : null, getGrado);
-  const { data: estatus } = useSWR(mostrarMas ? "rg:estatus" : null, getStatusReport);
+  // Grado y Estatus están en los filtros visibles: se cargan siempre.
+  const { data: grados } = useSWR("rg:grados", getGrado);
+  const { data: estatus } = useSWR("rg:estatus", getStatusReport);
   const { data: niveles } = useSWR(mostrarMas ? "rg:niveles" : null, getAcademyLevel);
   const { data: carreras } = useSWR(mostrarMas ? "rg:carreras" : null, () => getCarrera());
   const { data: regiones } = useSWR(mostrarMas ? "rg:regiones" : null, getRegion);
@@ -381,6 +441,7 @@ export function FiltrosPanel({
     setMostrarMas(false);
     onLimpiar();
   };
+  const hoy = new Date().toISOString().slice(0, 10);
 
   return (
     <BarraFiltros
@@ -459,6 +520,7 @@ export function FiltrosPanel({
         lista={opciones(coordinaciones)}
         onCambiar={(valor) => onCambiar(asignar(filtros, "coordinacion_id", valor))}
       />
+
       <CampoSelect
         id="filtro-nomina"
         etiqueta="Tipo de nómina"
@@ -472,6 +534,27 @@ export function FiltrosPanel({
         valor={filtros.cargo_id}
         lista={opciones(cargos)}
         onCambiar={(valor) => onCambiar(asignar(filtros, "cargo_id", valor))}
+      />
+      <CampoSelect
+        id="filtro-grado"
+        etiqueta="Grado"
+        valor={filtros.grado_id}
+        lista={opciones(grados)}
+        onCambiar={(valor) => onCambiar(asignar(filtros, "grado_id", valor))}
+      />
+      <CampoSelect
+        id="filtro-estatus"
+        etiqueta="Estatus"
+        valor={filtros.estatus_id}
+        lista={opciones(estatus)}
+        onCambiar={(valor) => onCambiar(asignar(filtros, "estatus_id", valor))}
+      />
+      <CampoSelect
+        id="filtro-organismo"
+        etiqueta="Organismo adscrito"
+        valor={filtros.OrganismoAdscrito_id}
+        lista={opciones(organismos)}
+        onCambiar={(valor) => onCambiar(asignar(filtros, "OrganismoAdscrito_id", valor))}
       />
       <CampoSelect
         id="filtro-sexo"
@@ -489,57 +572,94 @@ export function FiltrosPanel({
             etiqueta="Edad mínima"
             valor={filtros.edad_min}
             placeholder="Ej. 25"
-            onCambiar={(valor) => onCambiar(asignar(filtros, "edad_min", valor))}
+            min={18}
+            max={100}
+            ayuda="18 a 100 años"
+            onCambiar={(valor) => {
+              let siguiente = asignar(filtros, "edad_min", valor);
+              if (valor !== undefined && filtros.edad_max !== undefined && valor > filtros.edad_max) {
+                siguiente = asignar(siguiente, "edad_max", undefined);
+              }
+              onCambiar(siguiente);
+            }}
           />
           <CampoNumero
             id="filtro-edad-max"
             etiqueta="Edad máxima"
             valor={filtros.edad_max}
             placeholder="Ej. 45"
-            onCambiar={(valor) => onCambiar(asignar(filtros, "edad_max", valor))}
+            min={18}
+            max={100}
+            ayuda="18 a 100 años"
+            onCambiar={(valor) => {
+              let siguiente = asignar(filtros, "edad_max", valor);
+              if (valor !== undefined && filtros.edad_min !== undefined && valor < filtros.edad_min) {
+                siguiente = asignar(siguiente, "edad_min", undefined);
+              }
+              onCambiar(siguiente);
+            }}
           />
           <CampoNumero
             id="filtro-apn-min"
-            etiqueta="Años APN mínimo"
+            etiqueta="Años de servicio (APN) mínimo"
             valor={filtros.apn_min}
             placeholder="Ej. 1"
-            onCambiar={(valor) => onCambiar(asignar(filtros, "apn_min", valor))}
+            min={0}
+            max={60}
+            ayuda="0 a 60 años"
+            onCambiar={(valor) => {
+              let siguiente = asignar(filtros, "apn_min", valor);
+              if (valor !== undefined && filtros.apn_max !== undefined && valor > filtros.apn_max) {
+                siguiente = asignar(siguiente, "apn_max", undefined);
+              }
+              onCambiar(siguiente);
+            }}
           />
           <CampoNumero
             id="filtro-apn-max"
-            etiqueta="Años APN máximo"
+            etiqueta="Años de servicio (APN) máximo"
             valor={filtros.apn_max}
             placeholder="Ej. 20"
-            onCambiar={(valor) => onCambiar(asignar(filtros, "apn_max", valor))}
+            min={0}
+            max={60}
+            ayuda="0 a 60 años"
+            onCambiar={(valor) => {
+              let siguiente = asignar(filtros, "apn_max", valor);
+              if (valor !== undefined && filtros.apn_min !== undefined && valor < filtros.apn_min) {
+                siguiente = asignar(siguiente, "apn_min", undefined);
+              }
+              onCambiar(siguiente);
+            }}
           />
           <CampoFecha
             id="filtro-ingreso-desde"
             etiqueta="Ingreso desde"
             valor={filtros.fecha_ingreso_Desde}
-            onCambiar={(valor) => onCambiar(asignar(filtros, "fecha_ingreso_Desde", valor))}
+            max={filtros.fecha_ingreso_Hasta ?? hoy}
+            onCambiar={(valor) => {
+              let siguiente = asignar(filtros, "fecha_ingreso_Desde", valor);
+              if (valor && filtros.fecha_ingreso_Hasta && valor > filtros.fecha_ingreso_Hasta) {
+                siguiente = asignar(siguiente, "fecha_ingreso_Hasta", undefined);
+              }
+              onCambiar(siguiente);
+            }}
           />
           <CampoFecha
             id="filtro-ingreso-hasta"
             etiqueta="Ingreso hasta"
             valor={filtros.fecha_ingreso_Hasta}
-            onCambiar={(valor) => onCambiar(asignar(filtros, "fecha_ingreso_Hasta", valor))}
+            min={filtros.fecha_ingreso_Desde}
+            max={hoy}
+            onCambiar={(valor) => {
+              let siguiente = asignar(filtros, "fecha_ingreso_Hasta", valor);
+              if (valor && filtros.fecha_ingreso_Desde && valor < filtros.fecha_ingreso_Desde) {
+                siguiente = asignar(siguiente, "fecha_ingreso_Desde", undefined);
+              }
+              onCambiar(siguiente);
+            }}
           />
 
-          <Separador>Cargo y formación</Separador>
-          <CampoSelect
-            id="filtro-grado"
-            etiqueta="Grado"
-            valor={filtros.grado_id}
-            lista={opciones(grados)}
-            onCambiar={(valor) => onCambiar(asignar(filtros, "grado_id", valor))}
-          />
-          <CampoSelect
-            id="filtro-estatus"
-            etiqueta="Estatus"
-            valor={filtros.estatus_id}
-            lista={opciones(estatus)}
-            onCambiar={(valor) => onCambiar(asignar(filtros, "estatus_id", valor))}
-          />
+          <Separador>Formación</Separador>
           <CampoSelect
             id="filtro-nivel-academico"
             etiqueta="Nivel académico"
@@ -555,7 +675,14 @@ export function FiltrosPanel({
             onCambiar={(valor) => onCambiar(asignar(filtros, "carrera_id", valor))}
           />
 
-          <Separador>Vivienda y ubicación</Separador>
+          <Separador>Ubicación</Separador>
+          <CampoSelect
+            id="filtro-pais"
+            etiqueta="País"
+            valor={filtros.pais_id}
+            lista={opciones(paises)}
+            onCambiar={(valor) => onCambiar(asignar(filtros, "pais_id", valor))}
+          />
           <CampoSelect
             id="filtro-region"
             etiqueta="Región"
@@ -583,6 +710,8 @@ export function FiltrosPanel({
             lista={opciones(municipios)}
             onCambiar={(valor) => onCambiar(asignar(filtros, "municipio_id", valor))}
           />
+
+          <Separador>Vivienda</Separador>
           <CampoSelect
             id="filtro-condicion-vivienda"
             etiqueta="Condición de vivienda"
@@ -592,15 +721,8 @@ export function FiltrosPanel({
               onCambiar(asignar(filtros, "condicion_vivienda_id", valor))
             }
           />
-          <CampoSelect
-            id="filtro-pais"
-            etiqueta="País"
-            valor={filtros.pais_id}
-            lista={opciones(paises)}
-            onCambiar={(valor) => onCambiar(asignar(filtros, "pais_id", valor))}
-          />
 
-          <Separador>Salud y organismo</Separador>
+          <Separador>Salud</Separador>
           <CampoSelect
             id="filtro-discapacidad"
             etiqueta="Discapacidad"
@@ -621,13 +743,6 @@ export function FiltrosPanel({
             valor={filtros.patologia_id}
             lista={opciones(patologias)}
             onCambiar={(valor) => onCambiar(asignar(filtros, "patologia_id", valor))}
-          />
-          <CampoSelect
-            id="filtro-organismo"
-            etiqueta="Organismo adscrito"
-            valor={filtros.OrganismoAdscrito_id}
-            lista={opciones(organismos)}
-            onCambiar={(valor) => onCambiar(asignar(filtros, "OrganismoAdscrito_id", valor))}
           />
         </>
       ) : null}
