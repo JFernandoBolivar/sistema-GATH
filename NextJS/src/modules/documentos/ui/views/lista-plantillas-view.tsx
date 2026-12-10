@@ -511,7 +511,11 @@ export function ListaPlantillasView({ filtrosIniciales, crearAbiertoInicial, pro
                                 <p className="font-medium leading-5 text-foreground">{p.nombre}</p>
                                 <p className="font-mono text-xs text-muted-foreground">{p.codigo}</p>
                                 {p.descripcion ? (
-                                  <p className="mt-1 line-clamp-1 max-w-[42ch] text-xs text-muted-foreground">
+                                  /* Resumen secundario: solo en pantallas anchas para aligerar la tabla. */
+                                  <p
+                                    className="mt-1 hidden max-w-[42ch] truncate text-xs text-muted-foreground xl:block"
+                                    title={p.descripcion}
+                                  >
                                     {p.descripcion}
                                   </p>
                                 ) : null}
