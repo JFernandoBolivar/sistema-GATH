@@ -3,6 +3,11 @@ Serializers de Presentación de Organización.
 """
 from rest_framework import serializers
 
+from core.presentation.serializers.campos_texto import (
+    CodigoTextoField,
+    TextoInstitucionalField,
+)
+
 
 class DependenciaSerializer(serializers.Serializer):
     id = serializers.IntegerField(read_only=True)
@@ -38,28 +43,28 @@ class OrganismoAdscritoSerializer(serializers.Serializer):
 
 
 class DependenciaWriteSerializer(serializers.Serializer):
-    codigo = serializers.CharField(min_length=1, max_length=20, required=True)
-    nombre = serializers.CharField(min_length=2, max_length=200, required=True)
+    codigo = CodigoTextoField(min_length=1, max_length=20, required=True, etiqueta="El código")
+    nombre = TextoInstitucionalField(min_length=2, max_length=200, required=True, etiqueta="El nombre")
 
 
 class DireccionGeneralWriteSerializer(serializers.Serializer):
-    codigo = serializers.CharField(min_length=1, max_length=20, required=True)
-    nombre = serializers.CharField(min_length=2, max_length=200, required=True)
+    codigo = CodigoTextoField(min_length=1, max_length=20, required=True, etiqueta="El código")
+    nombre = TextoInstitucionalField(min_length=2, max_length=200, required=True, etiqueta="El nombre")
     dependencia_id = serializers.IntegerField(required=False, allow_null=True)
 
 
 class DireccionLineaWriteSerializer(serializers.Serializer):
-    codigo = serializers.CharField(min_length=1, max_length=20, required=True)
-    nombre = serializers.CharField(min_length=2, max_length=200, required=True)
+    codigo = CodigoTextoField(min_length=1, max_length=20, required=True, etiqueta="El código")
+    nombre = TextoInstitucionalField(min_length=2, max_length=200, required=True, etiqueta="El nombre")
     direccion_general_id = serializers.IntegerField(required=False, allow_null=True)
 
 
 class CoordinacionWriteSerializer(serializers.Serializer):
-    codigo = serializers.CharField(min_length=1, max_length=20, required=True)
-    nombre = serializers.CharField(min_length=2, max_length=200, required=True)
+    codigo = CodigoTextoField(min_length=1, max_length=20, required=True, etiqueta="El código")
+    nombre = TextoInstitucionalField(min_length=2, max_length=200, required=True, etiqueta="El nombre")
     direccion_linea_id = serializers.IntegerField(required=False, allow_null=True)
 
 
 class OrganismoAdscritoWriteSerializer(serializers.Serializer):
-    nombre = serializers.CharField(min_length=2, max_length=50, required=True)
+    nombre = TextoInstitucionalField(min_length=2, max_length=50, required=True, etiqueta="El nombre")
     parent_id = serializers.IntegerField(required=False, allow_null=True)

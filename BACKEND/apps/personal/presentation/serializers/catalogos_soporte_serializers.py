@@ -11,6 +11,12 @@ para que el frontend las consuma igual.
 from rest_framework import serializers
 from drf_spectacular.utils import extend_schema_field
 
+from core.presentation.serializers.campos_texto import (
+    CodigoTextoField,
+    TextoInstitucionalField,
+    TextoMedicoField,
+)
+
 
 class PaisSerializer(serializers.Serializer):
     id = serializers.IntegerField(read_only=True)
@@ -83,7 +89,7 @@ class CodigoPostalSerializer(CatalogoItemSerializer):
 # ----------------------------------------------------------------------
 
 class CategoriaWriteSerializer(serializers.Serializer):
-    nombre_categoria = serializers.CharField(min_length=2, max_length=100)
+    nombre_categoria = TextoInstitucionalField(min_length=2, max_length=100, etiqueta="La categoría")
 
 
 class CategoriaDetalleSerializer(serializers.Serializer):
@@ -95,7 +101,7 @@ class CategoriaDetalleSerializer(serializers.Serializer):
 
 
 class AlergiaWriteSerializer(serializers.Serializer):
-    alergia = serializers.CharField(min_length=2, max_length=100)
+    alergia = TextoMedicoField(min_length=2, max_length=100, etiqueta="La alergia")
     categoria_id = serializers.IntegerField(required=False, allow_null=True)
     categoriaId = serializers.IntegerField(required=False, allow_null=True)
 
@@ -115,7 +121,7 @@ class AlergiaDetalleSerializer(serializers.Serializer):
 
 
 class PatologiaWriteSerializer(serializers.Serializer):
-    patologia = serializers.CharField(min_length=2, max_length=100)
+    patologia = TextoMedicoField(min_length=2, max_length=100, etiqueta="La patología")
     categoria_id = serializers.IntegerField(required=False, allow_null=True)
     categoriaId = serializers.IntegerField(required=False, allow_null=True)
 
@@ -135,7 +141,7 @@ class PatologiaDetalleSerializer(serializers.Serializer):
 
 
 class DiscapacidadWriteSerializer(serializers.Serializer):
-    discapacidad = serializers.CharField(min_length=2, max_length=100)
+    discapacidad = TextoMedicoField(min_length=2, max_length=100, etiqueta="La discapacidad")
     categoria_id = serializers.IntegerField(required=False, allow_null=True)
     categoriaId = serializers.IntegerField(required=False, allow_null=True)
 
@@ -155,7 +161,7 @@ class DiscapacidadDetalleSerializer(serializers.Serializer):
 
 
 class TallaWriteSerializer(serializers.Serializer):
-    valor = serializers.CharField(min_length=1, max_length=50)
+    valor = CodigoTextoField(min_length=1, max_length=50, etiqueta="La talla")
     region_id = serializers.IntegerField(required=False, allow_null=True)
     region = serializers.IntegerField(required=False, allow_null=True)
     tipo_prenda_id = serializers.IntegerField(required=False, allow_null=True)
@@ -183,7 +189,7 @@ class TallaDetalleSerializer(serializers.Serializer):
 
 
 class RegionTallaWriteSerializer(serializers.Serializer):
-    codigo = serializers.CharField(max_length=10)
+    codigo = CodigoTextoField(max_length=10, etiqueta="La región")
     descripcion = serializers.CharField(max_length=100, required=False, allow_blank=True, allow_null=True)
 
 
@@ -194,7 +200,7 @@ class RegionTallaDetalleSerializer(serializers.Serializer):
 
 
 class TipoPrendaWriteSerializer(serializers.Serializer):
-    categoria = serializers.CharField(max_length=50)
+    categoria = TextoInstitucionalField(max_length=50, etiqueta="El tipo de prenda")
 
 
 class TipoPrendaDetalleSerializer(serializers.Serializer):
@@ -207,7 +213,7 @@ class TipoPrendaDetalleSerializer(serializers.Serializer):
 # ----------------------------------------------------------------------
 
 class CarreraWriteSerializer(serializers.Serializer):
-    nombre = serializers.CharField(max_length=200)
+    nombre = TextoInstitucionalField(max_length=200, etiqueta="El nombre")
     nivel_academico_id = serializers.IntegerField(min_value=1)
 
 
@@ -218,7 +224,7 @@ class CarreraDetalleSerializer(serializers.Serializer):
 
 
 class MencionWriteSerializer(serializers.Serializer):
-    nombre = serializers.CharField(max_length=200)
+    nombre = TextoInstitucionalField(max_length=200, etiqueta="El nombre")
     carrera_id = serializers.IntegerField(min_value=1)
 
 
@@ -229,7 +235,7 @@ class MencionDetalleSerializer(serializers.Serializer):
 
 
 class InstitucionWriteSerializer(serializers.Serializer):
-    nombre = serializers.CharField(max_length=200)
+    nombre = TextoInstitucionalField(max_length=200, etiqueta="El nombre")
 
 
 class InstitucionDetalleSerializer(serializers.Serializer):
@@ -238,7 +244,7 @@ class InstitucionDetalleSerializer(serializers.Serializer):
 
 
 class CapacitacionWriteSerializer(serializers.Serializer):
-    nombre = serializers.CharField(max_length=200)
+    nombre = TextoInstitucionalField(max_length=200, etiqueta="El nombre")
 
 
 class CapacitacionDetalleSerializer(serializers.Serializer):
