@@ -1,11 +1,12 @@
 "use client";
 
 import { Filter, Loader2, SlidersHorizontal } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import useSWR from "swr";
 
 import { BarraFiltros, type FiltroActivoChip } from "@/shared/ui/components/barra-filtros";
 import { Button } from "@/shared/ui/components/button";
+import { Combobox } from "@/shared/ui/components/combobox";
 import { Field } from "@/shared/ui/components/field";
 import { Input } from "@/shared/ui/components/input";
 import { Label } from "@/shared/ui/components/label";
@@ -97,6 +98,15 @@ function asignar(
   return siguiente;
 }
 
+/** Serializa los filtros con claves ordenadas para comparar borrador y aplicados. */
+function serializarFiltros(filtros: FiltrosGraficoTipo): string {
+  return JSON.stringify(
+    Object.entries(filtros)
+      .filter(([, valor]) => valor !== undefined && valor !== "")
+      .sort(([a], [b]) => a.localeCompare(b)),
+  );
+}
+
 function limpiarClaves(
   base: FiltrosGraficoTipo,
   claves: Array<keyof FiltrosGraficoTipo>,
@@ -105,6 +115,9 @@ function limpiarClaves(
   for (const clave of claves) delete siguiente[clave];
   return siguiente;
 }
+
+/** A partir de este tamaño el selector pasa a buscador (regla de catálogos largos). */
+const UMBRAL_BUSQUEDA = 12;
 
 function CampoSelect({
   id,
@@ -121,6 +134,26 @@ function CampoSelect({
   onCambiar: (valor: number | undefined) => void;
   placeholder?: string;
 }) {
+  if (lista.length > UMBRAL_BUSQUEDA) {
+    return (
+      <Field>
+        <Label htmlFor={id}>{etiqueta}</Label>
+        <Combobox
+          id={id}
+          options={[
+            { value: "todos", label: placeholder },
+            ...lista.map((opcion) => ({ value: String(opcion.id), label: opcion.nombre })),
+          ]}
+          value={valor !== undefined ? String(valor) : "todos"}
+          onChange={(seleccion) => onCambiar(seleccion === "todos" ? undefined : Number(seleccion))}
+          placeholder={placeholder}
+          searchPlaceholder={`Buscar ${etiqueta.toLowerCase()}…`}
+          emptyText="Sin coincidencias."
+        />
+      </Field>
+    );
+  }
+
   return (
     <Field>
       <Label htmlFor={id}>{etiqueta}</Label>
@@ -215,6 +248,8 @@ function Separador({ children }: { children: React.ReactNode }) {
 export function FiltrosPanel({
   condicion,
   filtros,
+  filtrosAplicados,
+  onResumen,
   onCambiar,
   onLimpiar,
   onAplicar,
@@ -223,6 +258,10 @@ export function FiltrosPanel({
 }: {
   condicion: "activo" | "pasivo";
   filtros: FiltrosGraficoTipo;
+  /** Filtros vigentes (los que alimentan los gráficos y el PDF). */
+  filtrosAplicados?: FiltrosGraficoTipo;
+  /** Entrega el resumen legible para el PDF. */
+  onResumen?: (resumen: { etiqueta: string; valor: string }[]) => void;
   onCambiar: (filtros: FiltrosGraficoTipo) => void;
   onLimpiar: () => void;
   onAplicar: () => void;
@@ -317,6 +356,24 @@ export function FiltrosPanel({
       onRemover: () => onCambiar(asignar(filtros, clave, undefined)),
     }));
 
+  // Resumen legible de los filtros aplicados (no del borrador) para el PDF.
+  const resumen = (Object.keys(filtrosAplicados ?? {}) as Array<keyof FiltrosGraficoTipo>)
+    .filter(
+      (clave) =>
+        filtrosAplicados?.[clave] !== undefined &&
+        filtrosAplicados?.[clave] !== "",
+    )
+    .map((clave) => ({
+      etiqueta: ETIQUETAS[clave] ?? String(clave),
+      valor: valorLegible(clave, filtrosAplicados?.[clave] as number | string),
+    }));
+  const resumenClave = JSON.stringify(resumen);
+  const hayCambiosSinAplicar =
+    serializarFiltros(filtros) !== serializarFiltros(filtrosAplicados ?? {});
+  useEffect(() => {
+    onResumen?.(JSON.parse(resumenClave) as { etiqueta: string; valor: string }[]);
+  }, [resumenClave, onResumen]);
+
   const limpiarTodo = () => {
     setMostrarMas(false);
     onLimpiar();
@@ -335,14 +392,19 @@ export function FiltrosPanel({
       chipsActivos={chips}
       columnasEscritorio={4}
       accionesSuperiores={
-        <Button type="button" onClick={onAplicar} disabled={cargando}>
-          {cargando ? (
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <Filter className="size-4" aria-hidden="true" />
-          )}
-          Aplicar filtros
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {hayCambiosSinAplicar ? (
+            <span className="text-xs font-medium text-warning">Cambios sin aplicar</span>
+          ) : null}
+          <Button type="button" onClick={onAplicar} disabled={cargando}>
+            {cargando ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Filter className="size-4" aria-hidden="true" />
+            )}
+            Aplicar filtros
+          </Button>
+        </div>
       }
     >
       <CampoSelect

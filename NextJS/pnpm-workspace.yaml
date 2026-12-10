@@ -1,4 +1,6 @@
 allowBuilds:
+  # core-js solo imprime un mensaje de financiación; no se necesita su script.
+  core-js: false
   '@prisma/client': true
   '@prisma/engines': true
   '@tailwindcss/oxide': true

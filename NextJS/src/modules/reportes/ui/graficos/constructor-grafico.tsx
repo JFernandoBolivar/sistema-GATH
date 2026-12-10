@@ -9,6 +9,7 @@ import {
   type TipoGrafico,
 } from "../../application/catalogos/dimensiones-reporte";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/components/card";
+import { Combobox, type ComboboxGrupo } from "@/shared/ui/components/combobox";
 import { Field } from "@/shared/ui/components/field";
 import { Label } from "@/shared/ui/components/label";
 import {
@@ -31,6 +32,16 @@ const DIMENSIONES_ORDENADAS = [...DIMENSIONES_REPORTE].sort((a, b) => {
   const grupo = a.grupo.localeCompare(b.grupo, "es");
   return grupo !== 0 ? grupo : a.etiqueta.localeCompare(b.etiqueta, "es");
 });
+
+/** Opciones agrupadas por área para el buscador de dimensiones. */
+const GRUPOS_DIMENSIONES: ComboboxGrupo[] = Object.entries(ETIQUETAS_GRUPO)
+  .map(([grupo, etiqueta]) => ({
+    etiqueta,
+    opciones: DIMENSIONES_ORDENADAS.filter((dimension) => dimension.grupo === grupo).map(
+      (dimension) => ({ value: dimension.clave, label: dimension.etiqueta }),
+    ),
+  }))
+  .filter((grupo) => grupo.opciones.length > 0);
 
 export function ConstructorGrafico({
   dimension,
@@ -59,18 +70,16 @@ export function ConstructorGrafico({
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field>
             <Label htmlFor="dimension-grafico">Ver por</Label>
-            <Select value={dimension} onValueChange={(valor) => onDimensionChange(valor as ClaveDimension)}>
-              <SelectTrigger id="dimension-grafico" className="w-full">
-                <SelectValue placeholder="Seleccione una dimensión" />
-              </SelectTrigger>
-              <SelectContent>
-                {DIMENSIONES_ORDENADAS.map((item) => (
-                  <SelectItem key={item.clave} value={item.clave}>
-                    {item.etiqueta} · {ETIQUETAS_GRUPO[item.grupo]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Combobox
+              id="dimension-grafico"
+              options={[]}
+              grupos={GRUPOS_DIMENSIONES}
+              value={dimension}
+              onChange={(valor) => onDimensionChange(valor as ClaveDimension)}
+              placeholder="Seleccione una dimensión"
+              searchPlaceholder="Buscar dimensión…"
+              emptyText="No hay dimensiones con ese texto."
+            />
           </Field>
 
           <Field>

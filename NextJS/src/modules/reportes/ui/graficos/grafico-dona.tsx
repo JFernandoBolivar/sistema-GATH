@@ -8,15 +8,16 @@ import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from "recha
 
 import { formatearNumero, type ConteoDatum } from "./chart-data";
 
+/** Paleta institucional CONATEL: azules, dorado y rojo, con apoyos neutros. */
 const COLORES = [
   "var(--chart-1)",
   "var(--chart-2)",
   "var(--chart-3)",
   "var(--chart-4)",
   "var(--chart-5)",
-  "#0ea5e9",
-  "#a855f7",
-  "#64748b",
+  "#5b9bdd",
+  "#d99a00",
+  "#94a3b8",
 ];
 
 export function GraficoDona({

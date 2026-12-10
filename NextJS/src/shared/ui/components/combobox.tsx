@@ -26,8 +26,15 @@ export interface ComboboxOption {
   label: string;
 }
 
+export interface ComboboxGrupo {
+  etiqueta: string;
+  opciones: ComboboxOption[];
+}
+
 interface ComboboxProps {
   options: ComboboxOption[];
+  /** Opciones agrupadas (se muestran después de `options`). */
+  grupos?: ComboboxGrupo[];
   value?: string;
   onChange: (value: string) => void;
   placeholder?: string;
@@ -43,6 +50,7 @@ interface ComboboxProps {
 
 export function Combobox({
   options,
+  grupos,
   value,
   onChange,
   placeholder = "Seleccione una opción",
@@ -55,7 +63,11 @@ export function Combobox({
   describedBy,
 }: ComboboxProps) {
   const [open, setOpen] = React.useState(false);
-  const selected = options.find((o) => o.value === value);
+  const todas = React.useMemo(
+    () => [...options, ...(grupos?.flatMap((grupo) => grupo.opciones) ?? [])],
+    [options, grupos],
+  );
+  const selected = todas.find((o) => o.value === value);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -86,26 +98,50 @@ export function Combobox({
           <CommandInput placeholder={searchPlaceholder} />
           <CommandList>
             <CommandEmpty>{emptyText}</CommandEmpty>
-            <CommandGroup>
-              {options.map((option) => (
-                <CommandItem
-                  key={option.value}
-                  value={option.label}
-                  onSelect={() => {
-                    onChange(option.value);
-                    setOpen(false);
-                  }}
-                >
-                  <Check
-                    className={cn(
-                      "mr-2 size-4",
-                      option.value === value ? "opacity-100" : "opacity-0",
-                    )}
-                  />
-                  <span className="truncate">{option.label}</span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
+            {options.length > 0 ? (
+              <CommandGroup>
+                {options.map((option) => (
+                  <CommandItem
+                    key={option.value}
+                    value={option.label}
+                    onSelect={() => {
+                      onChange(option.value);
+                      setOpen(false);
+                    }}
+                  >
+                    <Check
+                      className={cn(
+                        "mr-2 size-4",
+                        option.value === value ? "opacity-100" : "opacity-0",
+                      )}
+                    />
+                    <span className="truncate">{option.label}</span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            ) : null}
+            {grupos?.map((grupo) => (
+              <CommandGroup key={grupo.etiqueta} heading={grupo.etiqueta}>
+                {grupo.opciones.map((option) => (
+                  <CommandItem
+                    key={option.value}
+                    value={option.label}
+                    onSelect={() => {
+                      onChange(option.value);
+                      setOpen(false);
+                    }}
+                  >
+                    <Check
+                      className={cn(
+                        "mr-2 size-4",
+                        option.value === value ? "opacity-100" : "opacity-0",
+                      )}
+                    />
+                    <span className="truncate">{option.label}</span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            ))}
           </CommandList>
         </Command>
       </PopoverContent>

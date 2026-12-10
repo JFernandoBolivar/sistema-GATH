@@ -15,7 +15,7 @@ export function KpiReporte({
 }) {
   return (
     <Card className="border-border/60 shadow-sm">
-      <CardContent className="flex items-start gap-3 p-4">
+      <CardContent className="flex items-start gap-2.5 p-3 sm:gap-3 sm:p-4">
         <span
           className="grid size-9 shrink-0 place-items-center rounded-lg border border-primary/15 bg-primary/10 text-primary"
           aria-hidden="true"
@@ -26,7 +26,7 @@ export function KpiReporte({
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             {titulo}
           </p>
-          <p className="truncate text-2xl font-semibold tabular-nums text-foreground">{valor}</p>
+          <p className="truncate text-xl font-semibold tabular-nums text-foreground sm:text-2xl">{valor}</p>
           {detalle ? (
             <p className="truncate text-xs text-muted-foreground" title={detalle}>
               {detalle}

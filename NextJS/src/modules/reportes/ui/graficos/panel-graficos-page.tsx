@@ -8,12 +8,14 @@
  * por sexo y la tabla exacta. Toda la agregación ocurre en el servidor; esta
  * capa solo deriva Top N, porcentajes y formato.
  */
-import { BarChart3, Layers, Loader2, TrendingUp, UserRound, Users } from "lucide-react";
+import { BarChart3, Download, Layers, Loader2, TrendingUp, UserRound, Users } from "lucide-react";
+import { toast } from "sonner";
 import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 import { PERMISO_REPORTES } from "../../domain/value-objects/permisos-reportes";
 import { tienePermiso } from "@/shared/lib/evaluador-iam";
+import { Button } from "@/shared/ui/components/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/components/card";
 import { Skeleton } from "@/shared/ui/components/skeleton";
 
@@ -35,6 +37,7 @@ import { FiltrosPanel } from "./filtros-panel";
 import { GraficoBarras } from "./grafico-barras";
 import { GraficoDona } from "./grafico-dona";
 import { KpiReporte } from "./kpi-reporte";
+import { descargarReporteGraficosPdf } from "./reporte-pdf";
 import { TablaDetalleGrafico } from "./tabla-detalle-grafico";
 
 const TOP_INICIAL = 15;
@@ -58,6 +61,8 @@ export function PanelGraficosPage({
   const [datos, setDatos] = useState<ReporteGraficoDTO | null>(null);
   const [datosSexo, setDatosSexo] = useState<ReporteGraficoDTO | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [resumenFiltros, setResumenFiltros] = useState<{ etiqueta: string; valor: string }[]>([]);
+  const [generandoPdf, setGenerandoPdf] = useState(false);
   const [isPending, startTransition] = useTransition();
   const peticionRef = useRef(0);
 
@@ -162,23 +167,83 @@ export function PanelGraficosPage({
       ? "Explore el personal pasivo por estructura, nómina, sexo, formación y vivienda."
       : "Explore el personal activo por estructura, cargo, nómina, sexo, formación y vivienda.";
 
+  const descargarPdf = async () => {
+    setGenerandoPdf(true);
+    try {
+      await descargarReporteGraficosPdf({
+        titulo,
+        subtitulo: descripcion,
+        generadoEn: new Date(),
+        filtros: resumenFiltros,
+        kpis: [
+          { etiqueta: "Total de personas", valor: formatearNumero(datos?.total ?? 0) },
+          {
+            etiqueta: "Mujeres",
+            valor: formatearPorcentaje(porcentajeMujeres),
+            detalle: `${formatearNumero(femenino?.total ?? 0)} personas`,
+          },
+          {
+            etiqueta: "Categorías",
+            valor: formatearNumero(graficoPrincipal.totalCategorias),
+            detalle: etiquetaDimension,
+          },
+          {
+            etiqueta: "Mayor grupo",
+            valor: graficoPrincipal.mayor
+              ? formatearNumero(graficoPrincipal.mayor.total)
+              : "—",
+            detalle: graficoPrincipal.mayor?.etiqueta ?? "Sin datos",
+          },
+        ],
+        dimension: etiquetaDimension,
+        tipoGrafico,
+        datos: graficoDetalle.datos,
+        sexo: graficoSexo.datos,
+        total: datos?.total ?? 0,
+      });
+    } catch (excepcion) {
+      toast.error(
+        excepcion instanceof Error ? excepcion.message : "No fue posible generar el PDF.",
+      );
+    } finally {
+      setGenerandoPdf(false);
+    }
+  };
+
   if (status === "loading") {
     return <PanelCargando />;
   }
 
   return (
     <section className="flex flex-col gap-4 px-6 py-4">
-      <header className="flex items-start gap-3">
-        <span
-          className="grid size-10 shrink-0 place-items-center rounded-lg border border-primary/15 bg-primary/10 text-primary"
-          aria-hidden="true"
-        >
-          <BarChart3 className="size-5" />
-        </span>
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight">{titulo}</h1>
-          <p className="text-sm text-muted-foreground">{descripcion}</p>
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex items-start gap-3">
+          <span
+            className="grid size-10 shrink-0 place-items-center rounded-lg border border-primary/15 bg-primary/10 text-primary"
+            aria-hidden="true"
+          >
+            <BarChart3 className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-xl font-semibold tracking-tight">{titulo}</h1>
+            <p className="max-w-[70ch] text-sm text-muted-foreground">{descripcion}</p>
+          </div>
         </div>
+        {puedeVer && puedeEstadisticas ? (
+          <Button
+            type="button"
+            onClick={() => void descargarPdf()}
+            disabled={generandoPdf || !datos}
+            className="min-h-11 shrink-0"
+          >
+            {generandoPdf ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Download className="size-4" aria-hidden="true" />
+            )}
+            {generandoPdf ? "Generando PDF…" : "Descargar PDF"}
+          </Button>
+        ) : null}
       </header>
 
       {!puedeVer ? (
@@ -205,6 +270,8 @@ export function PanelGraficosPage({
           <FiltrosPanel
             condicion={condicion}
             filtros={filtros}
+            filtrosAplicados={filtrosAplicados}
+            onResumen={setResumenFiltros}
             onCambiar={setFiltros}
             onLimpiar={limpiar}
             onAplicar={aplicar}
@@ -218,11 +285,11 @@ export function PanelGraficosPage({
             </p>
           ) : null}
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <KpiReporte
               titulo="Total de personas"
               valor={isPending && !datos ? "—" : formatearNumero(datos?.total ?? 0)}
-              detalle="Según los filtros aplicados"
+              detalle="Según filtros"
               icono={Users}
             />
             <KpiReporte
@@ -239,12 +306,10 @@ export function PanelGraficosPage({
             />
             <KpiReporte
               titulo="Mayor grupo"
-              valor={graficoPrincipal.mayor?.etiqueta ?? "—"}
-              detalle={
-                graficoPrincipal.mayor
-                  ? `${formatearNumero(graficoPrincipal.mayor.total)} personas`
-                  : "Sin datos"
+              valor={
+                graficoPrincipal.mayor ? formatearNumero(graficoPrincipal.mayor.total) : "—"
               }
+              detalle={graficoPrincipal.mayor?.etiqueta ?? "Sin datos"}
               icono={TrendingUp}
             />
           </div>
