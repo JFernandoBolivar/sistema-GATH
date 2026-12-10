@@ -37,6 +37,7 @@ import { FiltrosPanel } from "./filtros-panel";
 import { GraficoBarras } from "./grafico-barras";
 import { GraficoDona } from "./grafico-dona";
 import { KpiReporte } from "./kpi-reporte";
+import { cargarMarcaPdf } from "./marca-pdf";
 import { descargarReporteGraficosPdf } from "./reporte-pdf";
 import { TablaDetalleGrafico } from "./tabla-detalle-grafico";
 
@@ -170,7 +171,9 @@ export function PanelGraficosPage({
   const descargarPdf = async () => {
     setGenerandoPdf(true);
     try {
+      const marca = await cargarMarcaPdf();
       await descargarReporteGraficosPdf({
+        marca,
         titulo,
         subtitulo: descripcion,
         generadoEn: new Date(),

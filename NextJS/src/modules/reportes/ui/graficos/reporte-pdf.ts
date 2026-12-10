@@ -4,6 +4,7 @@
  * (vectorial), sin capturas, para que el archivo sea nítido y liviano.
  */
 import type { ConteoDatum } from "./chart-data";
+import type { MarcaPdf } from "./marca-pdf";
 
 const A4 = { ancho: 210, alto: 297 } as const;
 const MARGEN = 14;
@@ -22,6 +23,8 @@ const COLOR = {
 };
 
 export interface ReportePdfDatos {
+  /** Identidad visual configurada en el sistema (logos y cintillo). */
+  marca: MarcaPdf;
   titulo: string;
   subtitulo: string;
   generadoEn: Date;
@@ -38,14 +41,125 @@ function fechaLarga(fecha: Date): string {
   return fecha.toLocaleString("es-VE", { dateStyle: "long", timeStyle: "short" });
 }
 
+type Caja = { ancho: number; alto: number };
+
+function formatoImagen(dataUrl: string): "PNG" | "JPEG" {
+  return dataUrl.startsWith("data:image/jpeg") || dataUrl.startsWith("data:image/jpg")
+    ? "JPEG"
+    : "PNG";
+}
+
+async function medirImagen(dataUrl: string): Promise<Caja | null> {
+  return new Promise((resolver) => {
+    const imagen = new Image();
+    imagen.onload = () =>
+      resolver({ ancho: imagen.naturalWidth, alto: imagen.naturalHeight });
+    imagen.onerror = () => resolver(null);
+    imagen.src = dataUrl;
+  });
+}
+
+function encajar(medidas: Caja, maxAncho: number, maxAlto: number): Caja {
+  const escala = Math.min(maxAncho / medidas.ancho, maxAlto / medidas.alto);
+  return { ancho: medidas.ancho * escala, alto: medidas.alto * escala };
+}
+
+function colorHex(
+  valor: string | null | undefined,
+  porDefecto: [number, number, number],
+): [number, number, number] {
+  if (!valor) return porDefecto;
+  const limpio = valor.replace("#", "").slice(0, 6);
+  if (!/^[0-9a-f]{6}$/i.test(limpio)) return porDefecto;
+  return [
+    Number.parseInt(limpio.slice(0, 2), 16),
+    Number.parseInt(limpio.slice(2, 4), 16),
+    Number.parseInt(limpio.slice(4, 6), 16),
+  ];
+}
+
 export async function descargarReporteGraficosPdf(datos: ReportePdfDatos): Promise<void> {
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
 
   let y = 0;
 
+  const medidasLogoPrincipal = datos.marca.logoPrincipal
+    ? await medirImagen(datos.marca.logoPrincipal)
+    : null;
+  const medidasLogoSecundario = datos.marca.logoSecundario
+    ? await medirImagen(datos.marca.logoSecundario)
+    : null;
+  const usaIdentidadConfigurada =
+    datos.marca.tipoCintillo === "FIJO" && Boolean(medidasLogoPrincipal || medidasLogoSecundario);
+  const colorBanda = colorHex(datos.marca.colorFondo, COLOR.navy);
+
   const encabezado = () => {
-    doc.setFillColor(...COLOR.navy);
+    if (usaIdentidadConfigurada) {
+      // Membrete institucional: logos configurados, nombre, título y línea dorada.
+      if (datos.marca.logoPrincipal && medidasLogoPrincipal) {
+        const caja = encajar(medidasLogoPrincipal, 52, 15);
+        try {
+          doc.addImage(
+            datos.marca.logoPrincipal,
+            formatoImagen(datos.marca.logoPrincipal),
+            MARGEN,
+            9,
+            caja.ancho,
+            caja.alto,
+          );
+        } catch {
+          // Imagen ilegible: se omite sin bloquear el reporte.
+        }
+      }
+      if (datos.marca.logoSecundario && medidasLogoSecundario) {
+        const caja = encajar(medidasLogoSecundario, 28, 16);
+        try {
+          doc.addImage(
+            datos.marca.logoSecundario,
+            formatoImagen(datos.marca.logoSecundario),
+            A4.ancho - MARGEN - caja.ancho,
+            8,
+            caja.ancho,
+            caja.alto,
+          );
+        } catch {
+          // Imagen ilegible: se omite sin bloquear el reporte.
+        }
+      }
+
+      const nombre = (datos.marca.nombreEmpresa ?? "").toUpperCase();
+      if (nombre) {
+        doc.setTextColor(...COLOR.navy);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7.5);
+        const lineas = doc.splitTextToSize(nombre, ANCHO_UTIL - 120) as string[];
+        doc.text(lineas, A4.ancho / 2, 12, { align: "center" });
+      }
+
+      doc.setTextColor(...COLOR.navy);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(16);
+      doc.text(datos.titulo, MARGEN, 32);
+
+      doc.setTextColor(...COLOR.gris);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.text(fechaLarga(datos.generadoEn), A4.ancho - MARGEN, 32, { align: "right" });
+
+      doc.setFillColor(...COLOR.dorado);
+      doc.rect(0, 37, A4.ancho, 1.4, "F");
+
+      doc.setFontSize(8.5);
+      doc.text(datos.subtitulo, MARGEN, 43);
+
+      doc.setTextColor(...COLOR.texto);
+      y = 49;
+      return;
+    }
+
+    // Sin identidad configurada (o modo genérico): banda de color y título.
+    doc.setFillColor(...colorBanda);
     doc.rect(0, 0, A4.ancho, 30, "F");
     doc.setFillColor(...COLOR.dorado);
     doc.rect(0, 30, A4.ancho, 1.6, "F");
@@ -59,7 +173,7 @@ export async function descargarReporteGraficosPdf(datos: ReportePdfDatos): Promi
     doc.text(datos.subtitulo, MARGEN, 20);
 
     doc.setFontSize(8);
-    doc.text("GATH · CONATEL", A4.ancho - MARGEN, 11, { align: "right" });
+    doc.text(datos.marca.nombreEmpresa ?? "GATH", A4.ancho - MARGEN, 11, { align: "right" });
     doc.text(fechaLarga(datos.generadoEn), A4.ancho - MARGEN, 16, { align: "right" });
 
     doc.setTextColor(...COLOR.texto);
@@ -70,6 +184,28 @@ export async function descargarReporteGraficosPdf(datos: ReportePdfDatos): Promi
     const totalPaginas = doc.getNumberOfPages();
     for (let pagina = 1; pagina <= totalPaginas; pagina++) {
       doc.setPage(pagina);
+      if (usaIdentidadConfigurada && datos.marca.cintilloPie) {
+        try {
+          doc.addImage(
+            datos.marca.cintilloPie,
+            formatoImagen(datos.marca.cintilloPie),
+            0,
+            A4.alto - 15,
+            A4.ancho,
+            15,
+          );
+        } catch {
+          // Cintillo ilegible: queda el pie de texto.
+        }
+        doc.setTextColor(...COLOR.gris);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7.5);
+        doc.text(`Página ${pagina} de ${totalPaginas}`, A4.ancho / 2, A4.alto - 17, {
+          align: "center",
+        });
+        continue;
+      }
+
       doc.setDrawColor(...COLOR.grisClaro);
       doc.setLineWidth(0.3);
       doc.line(MARGEN, A4.alto - 12, A4.ancho - MARGEN, A4.alto - 12);
