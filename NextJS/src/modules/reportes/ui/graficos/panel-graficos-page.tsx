@@ -75,25 +75,25 @@ const TARJETAS: TarjetaPanel[] = [
     seccion: "nomina",
   },
   {
-    clave: "estatus",
-    titulo: "Estatus del personal",
-    descripcion: "Situación administrativa vigente.",
+    clave: "estado_civil",
+    titulo: "Estado civil",
+    descripcion: "Situación civil declarada.",
     tipo: "dona",
-    seccion: "estatus",
+    seccion: "estado-civil",
   },
   {
-    clave: "nivel_academico",
-    titulo: "Nivel académico",
-    descripcion: "Máximo nivel registrado.",
+    clave: "municipio",
+    titulo: "Municipios con más personal",
+    descripcion: "Quince municipios con mayor conteo.",
     tipo: "barra",
-    seccion: "academico",
+    seccion: "municipio",
   },
   {
-    clave: "estado",
-    titulo: "Ubicación del personal",
-    descripcion: "Personas por estado.",
+    clave: "region",
+    titulo: "Distribución por región",
+    descripcion: "Personas por región administrativa.",
     tipo: "barra",
-    seccion: "ubicacion",
+    seccion: "region",
   },
   {
     clave: "condicion_vivienda",
@@ -102,23 +102,20 @@ const TARJETAS: TarjetaPanel[] = [
     tipo: "dona",
     seccion: "vivienda",
   },
-  {
-    clave: "talla_camisa",
-    titulo: "Dotación: talla de camisa",
-    descripcion: "Insumo para la dotación anual.",
-    tipo: "barra",
-    seccion: "dotacion",
-  },
 ];
 
 const GRUPOS: { titulo: string; claves: string[] }[] = [
   { titulo: "Estructura y cargos", claves: ["dependencia", "cargo", "grado"] },
-  { titulo: "Personas", claves: ["sexo", "tipo_nomina", "estatus"] },
-  { titulo: "Formación y ubicación", claves: ["nivel_academico", "estado", "condicion_vivienda"] },
-  { titulo: "Dotación", claves: ["talla_camisa"] },
+  { titulo: "Personas", claves: ["sexo", "tipo_nomina", "estado_civil"] },
+  { titulo: "Ubicación y vivienda", claves: ["municipio", "region", "condicion_vivienda"] },
 ];
 
 const TARJETA_POR_CLAVE = new Map(TARJETAS.map((tarjeta) => [tarjeta.clave, tarjeta]));
+
+/** Los grados del catálogo son códigos ("2", "99"): se leen mejor con contexto. */
+const ETIQUETAS_ESPECIALES: Record<string, (valor: string) => string> = {
+  grado: (valor) => (valor === "99" ? "Sin especificar (99)" : `Grado ${valor}`),
+};
 
 type Panel = Record<string, ReporteGraficoDTO | { error: string }>;
 
@@ -188,7 +185,14 @@ export function PanelGraficosPage({ condicion }: { condicion: "activo" | "pasivo
     (clave: string, top: number) => {
       const valor = panel?.[clave];
       if (!valor || "error" in valor) return null;
-      return construirDatosGrafico(valor.items ?? [], valor.total ?? 0, top);
+      const datos = construirDatosGrafico(valor.items ?? [], valor.total ?? 0, top);
+      const formato = ETIQUETAS_ESPECIALES[clave];
+      return formato
+        ? {
+            ...datos,
+            datos: datos.datos.map((item) => ({ ...item, etiqueta: formato(item.etiqueta) })),
+          }
+        : datos;
     },
     [panel],
   );

@@ -20,6 +20,39 @@ const LOGO_PRINCIPAL_DEFECTO = "/marca/logo01.png";
 const LOGO_SECUNDARIO_DEFECTO = "/marca/logo02.png";
 const CINTILLO_DEFECTO = "/marca/cintillo2.png";
 
+/** Reduce y recomprime la imagen para que el PDF no cargue PNG de ~1 MB por página. */
+function optimizarImagen(
+  dataUrl: string,
+  maxAncho: number,
+  maxAlto: number,
+  tipo: "image/png" | "image/jpeg",
+): Promise<string | null> {
+  return new Promise((resolver) => {
+    const imagen = new Image();
+    imagen.onload = () => {
+      const escala = Math.min(1, maxAncho / imagen.naturalWidth, maxAlto / imagen.naturalHeight);
+      const ancho = Math.max(1, Math.round(imagen.naturalWidth * escala));
+      const alto = Math.max(1, Math.round(imagen.naturalHeight * escala));
+      const lienzo = document.createElement("canvas");
+      lienzo.width = ancho;
+      lienzo.height = alto;
+      const contexto = lienzo.getContext("2d");
+      if (!contexto) {
+        resolver(dataUrl);
+        return;
+      }
+      if (tipo === "image/jpeg") {
+        contexto.fillStyle = "#ffffff";
+        contexto.fillRect(0, 0, ancho, alto);
+      }
+      contexto.drawImage(imagen, 0, 0, ancho, alto);
+      resolver(lienzo.toDataURL(tipo, 0.85));
+    };
+    imagen.onerror = () => resolver(null);
+    imagen.src = dataUrl;
+  });
+}
+
 async function aDataUrl(url: string | null | undefined): Promise<string | null> {
   if (!url) return null;
   try {
@@ -54,10 +87,15 @@ export async function cargarMarcaPdf(): Promise<MarcaPdf> {
 
   // Sin configuración legible se usan los mismos assets institucionales que
   // `core/infrastructure/pdf/pdf_components.py`.
-  const [logoPrincipal, logoSecundario, cintilloPie] = await Promise.all([
+  const [principalBruto, secundarioBruto, cintilloBruto] = await Promise.all([
     aDataUrl(config?.logoPrincipalUrl ?? LOGO_PRINCIPAL_DEFECTO),
     aDataUrl(config?.logoSecundarioUrl ?? LOGO_SECUNDARIO_DEFECTO),
     aDataUrl(config?.cintilloPieUrl ?? CINTILLO_DEFECTO),
+  ]);
+  const [logoPrincipal, logoSecundario, cintilloPie] = await Promise.all([
+    principalBruto ? optimizarImagen(principalBruto, 600, 240, "image/jpeg") : null,
+    secundarioBruto ? optimizarImagen(secundarioBruto, 320, 240, "image/jpeg") : null,
+    cintilloBruto ? optimizarImagen(cintilloBruto, 1400, 320, "image/jpeg") : null,
   ]);
 
   return {
