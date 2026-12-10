@@ -6,10 +6,15 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.cargos.infrastructure.models.cargo_models import AsigTrabajoModel
+from apps.catalogos.infrastructure.models.catalogo_models import EstadoCivilModel
 from apps.familiares.infrastructure.models.familiar_models import EmployeefamilyModel
 from apps.identidad.infrastructure.models.cuenta_models import CuentaModel
-from apps.identidad.infrastructure.models.desactivacion_egreso_model import DesactivacionEgresoModel
-from apps.movimientos.infrastructure.models.movimiento_models import EmployeeMovementHistoryModel
+from apps.identidad.infrastructure.models.desactivacion_egreso_model import (
+    DesactivacionEgresoModel,
+)
+from apps.movimientos.infrastructure.models.movimiento_models import (
+    EmployeeMovementHistoryModel,
+)
 from apps.personal.infrastructure.models.expediente_models import (
     AntecedenteServicioModel,
     ContactoEmergenciaModel,
@@ -21,15 +26,30 @@ from apps.personal.infrastructure.models.expediente_models import (
 )
 from apps.personal.infrastructure.models.idioma_models import EmpleadoIdiomaModel
 from apps.personal.infrastructure.models.personal_models import EmployeeModel
-from apps.postulacion.infrastructure.models.credencial_models import CredencialPostulanteModel
+from apps.postulacion.infrastructure.models.cierre_models import (
+    ExcepcionDocumentalModel,
+)
+from apps.postulacion.infrastructure.models.credencial_models import (
+    CredencialPostulanteModel,
+)
 from apps.postulacion.infrastructure.models.expediente_models import (
     ExpedientePostulacionModel,
     PostulanteModel,
     TransicionExpedienteModel,
 )
+from apps.postulacion.infrastructure.models.periodo_models import (
+    DocumentoRequeridoModel,
+    PeriodoCaptacionModel,
+)
 from apps.postulacion.infrastructure.models.presupuesto_models import ReservaPuestoModel
 from core.infrastructure.models.auditoria import AuditoriaLog
-from tests.integration.postulacion._presupuesto_mundo import BASE, Notificador, codigo, crear_expediente, datos
+from tests.integration.postulacion._presupuesto_mundo import (
+    BASE,
+    Notificador,
+    codigo,
+    crear_expediente,
+    datos,
+)
 from tests.integration.postulacion._ventana2_mundo import (
     CAPTACION,
     Mundo2,
@@ -176,7 +196,9 @@ def test_sin_correo_no_se_crea_cuenta_y_se_dice_por_que(m2, captacion, django_ca
 
 
 def test_un_correo_personal_queda_como_alternativo_y_la_cuenta_espera_al_institucional(m2, captacion, django_capture_on_commit_callbacks):
-    from apps.autogestion.infrastructure.models.actualizacion_models import DatosComplementariosTrabajadorModel
+    from apps.autogestion.infrastructure.models.actualizacion_models import (
+        DatosComplementariosTrabajadorModel,
+    )
 
     exp = listo_para_asignar(m2, correo='ana@ejemplo.invalid')
     Notificador.emitidas.clear(), Notificador.resueltas.clear()
@@ -213,15 +235,33 @@ def test_sin_foto_se_contrata_igual_y_no_se_pide_carnet(m2, captacion, django_ca
     assert {a.tipo for a in Notificador.emitidas} == {'CONTRATACION_COMPLETADA'}
 
 
-def test_el_contacto_de_emergencia_de_la_ventana_1_pasa_a_la_ficha(m2, captacion):
+def test_el_contacto_de_emergencia_de_la_ventana_2_pasa_a_la_ficha(m2, captacion):
     exp = listo_para_asignar(m2)
-    ExpedientePostulacionModel.objects.filter(pk=exp).update(datos_ventana1={
-        'fecha_nacimiento': '1990-05-17', 'sexo': 'F', 'telefono_alterno': '02125551234',
-        'contacto_emergencia': {'nombre': 'María Luisa Pérez', 'telefono': '04241234567', 'parentesco': 'Madre'}})
+    ExpedientePostulacionModel.objects.filter(pk=exp).update(
+        datos_ventana1={'fecha_nacimiento': '1990-05-17', 'sexo': 'F', 'telefono_alterno': '02125551234'},
+        datos_ventana2={
+            **(ExpedientePostulacionModel.objects.get(pk=exp).datos_ventana2),
+            'contacto_emergencia': {
+                'nombre': 'María Luisa Pérez', 'telefono': '04241234567', 'parentesco_id': m2.cat['no_familiar'].pk,
+            },
+        },
+    )
     assert asignar(captacion, exp).status_code == 200
     c = ContactoEmergenciaModel.objects.get(empleado__cedulaidentidad=CEDULA)
     assert (c.nombres, c.apellidos, c.telefono) == ('María Luisa', 'Pérez', '04241234567')
+    assert c.relacion_id == m2.cat['no_familiar'].pk
     assert EmployeeModel.objects.get(cedulaidentidad=CEDULA).telefono_habitacion == '02125551234'
+
+
+def test_el_estado_civil_se_resuelve_aunque_el_catalogo_use_otras_tildes_o_mayusculas(m2, captacion):
+    """El formulario envía «Unión estable de hecho» y el catálogo guarda «Union Estable de Hecho»."""
+    civil = EstadoCivilModel.objects.get_or_create(estadoCivil='Union Estable de Hecho')[0]
+    exp = listo_para_asignar(m2)
+    ExpedientePostulacionModel.objects.filter(pk=exp).update(datos_ventana1={
+        'fecha_nacimiento': '1990-05-17', 'sexo': 'F', 'estado_civil': 'Unión estable de hecho',
+    })
+    assert asignar(captacion, exp).status_code == 200
+    assert EmployeeModel.objects.get(cedulaidentidad=CEDULA).estadoCivil_id == civil.pk
 
 
 def test_la_formacion_los_cursos_los_antecedentes_los_idiomas_y_el_rif_pasan_a_la_ficha(m2, captacion):
@@ -508,3 +548,104 @@ def test_un_fallo_al_resolver_el_aviso_no_rompe_el_guardado_de_la_ficha(
         empleado.save()
     assert EmployeeModel.objects.get(cedulaidentidad=CEDULA).correo == 'ana.perez@conatel.gob.ve'
     assert CuentaModel.objects.filter(cedula_id=CEDULA).exists()
+
+
+# ------------------------------------------------------------------------------------------------ excepción documental (A7)
+def _periodo_con_documento_legal():
+    periodo = PeriodoCaptacionModel.objects.create(
+        nombre='Convocatoria A7', fecha_apertura=timezone.now() - timedelta(days=1),
+        fecha_cierre=timezone.now() + timedelta(days=30), estado='ABIERTO', creado_por='20000001',
+    )
+    documento = DocumentoRequeridoModel.objects.create(
+        periodo=periodo, tipo='TITULO', nombre='Título universitario', obligatorio=True,
+        etapa='VERIFICACION', requiere_juridica=True,
+    )
+    return periodo, documento
+
+
+def test_documentos_obligatorios_pendientes_bloquean_y_la_excepcion_autorizada_permite_contratar(m2):
+    from tests.integration.postulacion._ventana2_mundo import (
+        CAPTACION,
+        cliente_personal,
+    )
+
+    exp = listo_para_asignar(m2)
+    periodo, documento = _periodo_con_documento_legal()
+    ExpedientePostulacionModel.objects.filter(pk=exp).update(periodo_id=periodo.pk)
+
+    captacion = m2.captacion(*CAPTACION, 'postulacion.solicitar_excepcion_documental')
+    direccion = cliente_personal(
+        'postulacion.ver_bandeja', 'postulacion.autorizar_excepcion_documental', cedula='20000002',
+        pk=m2.cuenta.pk,
+    )
+
+    # 1. Sin excepción, la contratación se bloquea y no deja efectos.
+    r = asignar(captacion, exp)
+    assert r.status_code == 409 and codigo(r) == 'DOCUMENTOS_PENDIENTES'
+    assert 'Título universitario' in r.json()['message']
+    sin_efectos(m2, exp)
+
+    # 2. Captación solicita cubrir solo ese documento pendiente.
+    r = captacion.post(f'{BASE}/expedientes/{exp}/excepciones/', {
+        'motivo': 'La Dirección General ordenó la incorporación inmediata.',
+        'autoridad': 'Dirección General', 'referencia': 'MEMO-2026-045', 'documentos': [str(documento.pk)],
+    }, format='json')
+    assert r.status_code == 201, r.content
+    excepcion = r.json()['data']
+    assert excepcion['estado'] == 'SOLICITADA' and excepcion['documentos'] == [str(documento.pk)]
+
+    # 3. Un documento legal exige aprobación jurídica registrada.
+    r = direccion.post(f'{BASE}/excepciones/{excepcion["id"]}/autorizar/', {}, format='json')
+    assert r.status_code == 400 and 'jurídica' in r.json()['message']
+    r = direccion.post(f'{BASE}/excepciones/{excepcion["id"]}/autorizar/', {
+        'aprobacion_juridica': True, 'referencia_juridica': 'CONSULTA-2026-017',
+    }, format='json')
+    assert r.status_code == 200, r.content
+    assert r.json()['data']['estado'] == 'VIGENTE'
+    assert ExcepcionDocumentalModel.objects.get(pk=excepcion['id']).estado == 'VIGENTE'
+
+    # 4. Con la excepción vigente, la contratación procede.
+    r = asignar(captacion, exp)
+    assert r.status_code == 200, r.content
+    assert ExpedientePostulacionModel.objects.get(pk=exp).estado == 'CONTRATADO'
+    assert EmployeeModel.objects.filter(cedulaidentidad=CEDULA).exists()
+
+
+def test_excepcion_solo_cubre_lo_pendiente_y_se_puede_revocar(m2):
+    from tests.integration.postulacion._ventana2_mundo import (
+        CAPTACION,
+        cliente_personal,
+    )
+
+    exp = listo_para_asignar(m2)
+    periodo, documento = _periodo_con_documento_legal()
+    ExpedientePostulacionModel.objects.filter(pk=exp).update(periodo_id=periodo.pk)
+    captacion = m2.captacion(*CAPTACION, 'postulacion.solicitar_excepcion_documental')
+    direccion = cliente_personal(
+        'postulacion.ver_bandeja', 'postulacion.autorizar_excepcion_documental', cedula='20000002',
+        pk=m2.cuenta.pk,
+    )
+
+    # No se puede incluir un documento que no está pendiente (o que no pertenece al expediente).
+    r = captacion.post(f'{BASE}/expedientes/{exp}/excepciones/', {
+        'motivo': 'Motivo', 'autoridad': 'Dirección General', 'referencia': 'MEMO-1',
+        'documentos': ['00000000-0000-0000-0000-000000000000'],
+    }, format='json')
+    assert r.status_code == 400
+
+    r = captacion.post(f'{BASE}/expedientes/{exp}/excepciones/', {
+        'motivo': 'Motivo', 'autoridad': 'Dirección General', 'referencia': 'MEMO-1',
+        'documentos': [str(documento.pk)],
+    }, format='json')
+    excepcion = r.json()['data']
+    r = direccion.post(f'{BASE}/excepciones/{excepcion["id"]}/autorizar/', {'aprobacion_juridica': True,
+                                                                         'referencia_juridica': 'CONSULTA-1'},
+                       format='json')
+    assert r.status_code == 200, r.content
+    r = direccion.post(f'{BASE}/excepciones/{excepcion["id"]}/revocar/', {'motivo': 'Se consignó el título'},
+                       format='json')
+    assert r.status_code == 200, r.content
+    assert r.json()['data']['estado'] == 'REVOCADA'
+    # Revocada, el documento vuelve a bloquear.
+    r = asignar(captacion, exp)
+    assert r.status_code == 409 and codigo(r) == 'DOCUMENTOS_PENDIENTES'

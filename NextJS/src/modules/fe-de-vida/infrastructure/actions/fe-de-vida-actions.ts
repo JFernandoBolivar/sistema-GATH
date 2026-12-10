@@ -13,6 +13,7 @@ import type {
   InicioPresencialDTO,
   PaginaDTO,
   PasivoEstadisticaDTO,
+  ParticipanteProrrogaDTO,
   PasivoPresencialDTO,
   ProcesoDTO,
   ProrrogaDTO,
@@ -57,6 +58,7 @@ import {
   listarProrrogas,
   listarTiposPension,
   prorrogarProceso,
+  prorrogarProcesoLote,
 } from "../../application/use-cases/gestionar-procesos";
 import {
   listarPasivosEstadistica,
@@ -75,6 +77,7 @@ import type {
   CambioEntrada,
   DatosProceso,
   DatosProrroga,
+  DatosProrrogaLote,
   FiltrosBandeja,
   FiltrosCobertura,
   FiltrosEstadisticas,
@@ -83,6 +86,7 @@ import type {
   FiltrosProcesos,
 } from "../../domain/ports/repo-fe-de-vida";
 import { repoFeDeVidaApi as repo } from "../repositories/repo-fe-de-vida-api";
+import { feDeVidaApi } from "../http/fe-de-vida-api";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -343,12 +347,40 @@ export async function listarProrrogasAction(
   );
 }
 
+export async function buscarParticipantesProrrogaAction(
+  procesoId: string,
+  q = "",
+  limit = 200,
+): Promise<ResultadoAccion<ParticipanteProrrogaDTO[]>> {
+  return ejecutar(
+    "feDeVida.buscarParticipantesProrroga",
+    "",
+    "No se pudieron cargar los pasivos del proceso.",
+    async () => {
+      const res = await feDeVidaApi.participantesProrroga(idValido(procesoId), q, limit);
+      return res.data;
+    },
+  );
+}
+
 export async function prorrogarProcesoAction(
   procesoId: string,
   datos: DatosProrroga,
 ): Promise<ResultadoAccion<ProrrogaDTO>> {
   return ejecutar("feDeVida.prorrogar", "Prórroga concedida.", "No se pudo conceder la prórroga.", () =>
     prorrogarProceso(repo, idValido(procesoId), datos),
+  );
+}
+
+export async function prorrogarProcesoLoteAction(
+  procesoId: string,
+  datos: DatosProrrogaLote,
+): Promise<ResultadoAccion<ProrrogaDTO[]>> {
+  return ejecutar(
+    "feDeVida.prorrogarLote",
+    "Prórrogas concedidas.",
+    "No se pudieron conceder las prórrogas.",
+    () => prorrogarProcesoLote(repo, idValido(procesoId), datos),
   );
 }
 

@@ -9,12 +9,19 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Combobox } from "@/shared/ui/components/combobox";
+import { VALOR_VACIO } from "@/shared/ui/components/select-constantes";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/components/select";
 import { tienePermiso } from "@/shared/lib/evaluador-iam";
 import { crearParentescoAction } from "@/modules/catalogos/infrastructure/actions/catalogos-actions";
 import type { ClaveCatalogo } from "../../domain/value-objects/campos-seccion";
 import { opcionesCatalogo } from "./opciones-catalogo";
 import { cn } from "@/lib/utils";
-import type { UseFormRegisterReturn } from "react-hook-form";
 
 interface Props {
   id: string;
@@ -25,10 +32,9 @@ interface Props {
   dependeDePadre?: boolean;
   requerido?: boolean;
   error?: string;
-  registro: UseFormRegisterReturn;
-  /** Valor actual y cambio (para la lista con buscador; la nativa usa `registro`). */
-  valor?: string | number | null;
-  onCambio?: (valor: string) => void;
+  /** Valor actual y cambio controlado (shadcn Select o Combobox). */
+  valor: string | number | null | undefined;
+  onCambio: (valor: string) => void;
 }
 
 /** Con más opciones que esto la lista se muestra con buscador (código postal, parroquias…). */
@@ -55,7 +61,6 @@ export function SelectorCatalogo({
   dependeDePadre = false,
   requerido,
   error,
-  registro,
   valor,
   onCambio,
 }: Props) {
@@ -132,8 +137,7 @@ export function SelectorCatalogo({
         {etiqueta}
         {requerido ? <span aria-hidden> *</span> : null}
       </label>
-      {onCambio &&
-      (CATALOGOS_CON_BUSCADOR.has(catalogo) || (data?.length ?? 0) > OPCIONES_CON_BUSCADOR) ? (
+      {CATALOGOS_CON_BUSCADOR.has(catalogo) || (data?.length ?? 0) > OPCIONES_CON_BUSCADOR ? (
         <Combobox
           id={id}
           className={cn("min-h-11 bg-card text-base", error && "border-danger")}
@@ -163,43 +167,52 @@ export function SelectorCatalogo({
           describedBy={error ? `${id}-error` : undefined}
         />
       ) : (
-        <select
-          id={id}
-          className={cn(CLASE_CONTROL, error && "border-danger")}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
-          disabled={esperaPadre || isLoading || Boolean(fallo)}
-          {...registro}
-          {...(onCambio
-            ? { value: valor === null || valor === undefined ? "" : String(valor) }
-            : {})}
-          onChange={(e) => {
-            const elegido = e.target.value;
-            if (elegido === OPCION_OTROS) {
+        <Select
+          value={valor === null || valor === undefined || valor === "" ? VALOR_VACIO : String(valor)}
+          onValueChange={(v) => {
+            if (v === OPCION_OTROS) {
               setCreando(true);
               setNuevoTexto("");
               setErrorNuevo(null);
               return;
             }
             if (creando) cancelarCreacion();
-            registro.onChange(e);
-            onCambio?.(elegido);
+            onCambio(v === VALOR_VACIO ? "" : v);
           }}
+          disabled={esperaPadre || isLoading || Boolean(fallo)}
         >
-          <option value="">
-            {esperaPadre
-              ? "Elija primero la opción anterior"
-              : isLoading
-                ? "Cargando opciones…"
-                : "Seleccione…"}
-          </option>
-          {(data ?? []).map((o) => (
-            <option key={o.id} value={String(o.id)}>
-              {o.nombre}
-            </option>
-          ))}
-          {admiteOtros && <option value={OPCION_OTROS}>Otros…</option>}
-        </select>
+          <SelectTrigger
+            id={id}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${id}-error` : undefined}
+            className={cn("min-h-11 bg-card text-base", error && "border-danger")}
+          >
+            <SelectValue
+              placeholder={
+                esperaPadre
+                  ? "Elija primero la opción anterior"
+                  : isLoading
+                    ? "Cargando opciones…"
+                    : "Seleccione…"
+              }
+            />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={VALOR_VACIO}>
+              {esperaPadre
+                ? "Elija primero la opción anterior"
+                : isLoading
+                  ? "Cargando opciones…"
+                  : "Seleccione…"}
+            </SelectItem>
+            {(data ?? []).map((o) => (
+              <SelectItem key={o.id} value={String(o.id)}>
+                {o.nombre}
+              </SelectItem>
+            ))}
+            {admiteOtros ? <SelectItem value={OPCION_OTROS}>Otros…</SelectItem> : null}
+          </SelectContent>
+        </Select>
       )}
 
       {creando && (

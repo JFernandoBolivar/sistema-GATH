@@ -416,3 +416,20 @@ def test_estado_vacio_y_numero_de_consultas_acotado(db, django_assert_max_num_qu
     crear(TRABAJADOR, 5)
     with django_assert_max_num_queries(2):
         assert _estado(c).status_code == 200
+
+
+@pytest.mark.django_db
+def test_notificacion_guarda_grupo_y_estado_atendida_por_defecto():
+    """La bandeja exige `grupo`/`atendida` NOT NULL: el repositorio debe poblarlos."""
+    from apps.notificaciones.domain.entities.notificacion import Notificacion
+    from apps.notificaciones.infrastructure.repositories.repo_notificaciones_orm import RepoNotificacionesORM
+
+    RepoNotificacionesORM().crear_muchas([Notificacion(
+        id='', destinatario_cedula='20999999', tipo='qa.grupo', titulo='Prueba', mensaje='Prueba',
+    )])
+
+    fila = NotificacionModel.objects.get(tipo='qa.grupo')
+    assert fila.grupo == ''
+    assert fila.atendida is False
+    assert fila.atendida_por_cedula == ''
+    assert fila.fecha_atendida is None

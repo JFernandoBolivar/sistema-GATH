@@ -461,7 +461,59 @@ def test_procesos_crear_listar_prorrogar_y_cerrar(administradora, analista, pasi
     assert administradora.post(f'{BASE}/procesos/{pid}/prorrogas/', {'nueva_fecha_limite': 'ayer', 'motivo': 'x'}, format='json').status_code == 400
 
 
-def test_prorroga_unica_por_alcance_y_extension(administradora, analista, pasivo):
+def test_prorroga_en_lote_a_varios_pasivos_y_participantes_del_alcance(
+    administradora, analista, pasivo, otro_pasivo,
+):
+    pid = proceso_abierto(administradora)
+    sid_pasivo = cuerpo(pasivo.post(f'{BASE}/procesos/vigente/solicitud/'))['id']
+    sid_otro = cuerpo(otro_pasivo.post(f'{BASE}/procesos/vigente/solicitud/'))['id']
+    assert administradora.post(f'{BASE}/procesos/{pid}/cerrar/').status_code == 200
+    assert cuerpo(pasivo.get(f'{BASE}/mis-solicitudes/{sid_pasivo}/'))['solicitud']['estado'] == 'EXPIRADA'
+    assert cuerpo(otro_pasivo.get(f'{BASE}/mis-solicitudes/{sid_otro}/'))['solicitud']['estado'] == 'EXPIRADA'
+
+    participantes = administradora.get(f'{BASE}/procesos/{pid}/participantes/?q=MARIA&limit=200')
+    assert participantes.status_code == 200
+    assert [(p['cedula'], p['nombres'], p['apellidos']) for p in cuerpo(participantes)] == [
+        (PASIVO, 'MARIA', 'PEREZ'),
+    ]
+
+    ahora = timezone.now()
+    cuerpo_lote = {
+        'cedulas': [PASIVO, OTRO_PASIVO, PASIVO],
+        'nueva_fecha_limite': (ahora + timedelta(days=4)).isoformat(),
+        'motivo': 'Prórroga individual en lote',
+    }
+    assert analista.post(f'{BASE}/procesos/{pid}/prorrogas/lote/', cuerpo_lote, format='json').status_code == 403
+    lote = administradora.post(f'{BASE}/procesos/{pid}/prorrogas/lote/', cuerpo_lote, format='json')
+    assert lote.status_code == 201, lote.content
+    creadas = cuerpo(lote)
+    assert [p['cedula'] for p in creadas] == [PASIVO, OTRO_PASIVO]
+    assert all(p['general'] is False and p['estado'] == 'VIGENTE' for p in creadas)
+    assert cuerpo(pasivo.get(f'{BASE}/mis-solicitudes/{sid_pasivo}/'))['solicitud']['estado'] == 'BORRADOR'
+    assert cuerpo(otro_pasivo.get(f'{BASE}/mis-solicitudes/{sid_otro}/'))['solicitud']['estado'] == 'BORRADOR'
+    assert cuerpo(administradora.get(f'{BASE}/procesos/{pid}/prorrogas/'))['count'] == 2
+    assert AuditoriaLog.objects.filter(accion='PRORROGA_CONCEDIDA', recurso_id=pid).exists()
+
+    repetida = administradora.post(f'{BASE}/procesos/{pid}/prorrogas/lote/', cuerpo_lote, format='json')
+    assert repetida.status_code == 409
+    ajena = administradora.post(
+        f'{BASE}/procesos/{pid}/prorrogas/lote/',
+        {**cuerpo_lote, 'cedulas': ['999']}, format='json',
+    )
+    assert ajena.status_code == 400
+    assert 'no pertenecen al alcance' in ajena.json()['message']
+
+    # La prórroga individual suelta también respeta el alcance del proceso.
+    individual_ajena = administradora.post(
+        f'{BASE}/procesos/{pid}/prorrogas/', {
+            'cedula': '999', 'nueva_fecha_limite': (ahora + timedelta(days=5)).isoformat(),
+            'motivo': 'Cédula fuera del alcance',
+        }, format='json',
+    )
+    assert individual_ajena.status_code == 400
+    assert 'no pertenece al alcance' in individual_ajena.json()['message']
+
+
     pid = proceso_abierto(administradora)
     ahora = timezone.now()
     base = {'nueva_fecha_limite': (ahora + timedelta(days=3)).isoformat(), 'motivo': 'Primera prórroga'}

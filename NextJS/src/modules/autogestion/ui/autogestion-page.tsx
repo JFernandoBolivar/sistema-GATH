@@ -6,7 +6,6 @@
  * zodResolver; las acciones van envueltas en useTransition (R8) y se delegan
  * a las Server Actions del módulo (R7). Opera con DTOs (R5).
  */
-import { ContadorCaracteres } from "@/components/contador-caracteres";
 import { LIMITES_TEXTO } from "@/shared/validation/limites-texto";
 import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { ClipboardList, FileDown, Loader2, Save, Search } from "lucide-react";
@@ -24,6 +23,8 @@ import {
 import { DataTable } from "@/shared/ui/components/data-table";
 import { Field } from "@/shared/ui/components/field";
 import { Input } from "@/shared/ui/components/input";
+import { RadioGroup, RadioGroupItem } from "@/shared/ui/components/radio-group";
+import { Textarea } from "@/shared/ui/components/textarea";
 import { Label } from "@/shared/ui/components/label";
 import {
   Table,
@@ -263,32 +264,37 @@ export default function AutogestionPage() {
                   </CardHeader>
                   <CardContent>
                     {pregunta.opciones.length > 0 ? (
-                      <div className="flex flex-col gap-2">
+                      <RadioGroup
+                        value={String(respuestas[pregunta.id]?.opcionId ?? "")}
+                        onValueChange={(valor) =>
+                          setRespuesta(pregunta.id, { opcionId: Number(valor) })
+                        }
+                        className="flex flex-col gap-2"
+                      >
                         {pregunta.opciones.map((opcion) => (
-                          <label key={opcion.id} className="inline-flex items-center gap-2 text-sm">
-                            <input
-                              type="radio"
-                              name={`pregunta-${pregunta.id}`}
-                              checked={respuestas[pregunta.id]?.opcionId === opcion.id}
-                              onChange={() => setRespuesta(pregunta.id, { opcionId: opcion.id })}
-                              className="size-4"
+                          <div key={opcion.id} className="flex items-center gap-2">
+                            <RadioGroupItem
+                              value={String(opcion.id)}
+                              id={`pregunta-${pregunta.id}-${opcion.id}`}
                             />
-                            {opcion.texto}
-                          </label>
+                            <Label
+                              htmlFor={`pregunta-${pregunta.id}-${opcion.id}`}
+                              className="text-sm font-normal"
+                            >
+                              {opcion.texto}
+                            </Label>
+                          </div>
                         ))}
-                      </div>
+                      </RadioGroup>
                     ) : (
-                      <textarea
+                      <Textarea
                         rows={3}
                         maxLength={LIMITES_TEXTO.motivo.max}
-                        className="w-full resize-none rounded-md border bg-background px-3 py-2 text-sm"
+                        className="resize-none"
                         placeholder="Escriba su respuesta"
                         value={respuestas[pregunta.id]?.respuesta ?? ""}
                         onChange={(e) => setRespuesta(pregunta.id, { respuesta: e.target.value })}
                       />
-                    )}
-                    {!(pregunta.opciones?.length) && (
-                      <ContadorCaracteres valor={respuestas[pregunta.id]?.respuesta} max={LIMITES_TEXTO.motivo.max} />
                     )}
                   </CardContent>
                 </Card>

@@ -12,7 +12,6 @@ import { useMemo } from "react";
 import { useForm, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { Button } from "@/shared/ui/components/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/shared/ui/components/card";
 import { Checkbox } from "@/shared/ui/components/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -22,6 +21,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { CatalogoEmpleadoDTO, CatalogosExpedienteDTO } from "../../application/dtos/empleado-dto";
 import { pasoHealthSchema, type PasoHealthType } from "../schema/schema-registro-pasos";
 import { useErroresDelPaso, type ErroresServidor } from "./errores-registro";
+import { AccionesPaso, type AccionesBorradorPaso } from "./acciones-paso";
+import { useAutoguardadoPaso } from "./use-autoguardado-paso";
 
 type CampoLista = Extract<
   FieldPath<PasoHealthType>,
@@ -104,12 +105,14 @@ export function PasoHealth({
   catalogos,
   isLoadingCatalogos,
   erroresServidor,
+  acciones,
 }: {
   defaultValues: PasoHealthType;
   onSubmit: (values: PasoHealthType) => void;
   catalogos: CatalogosExpedienteDTO | null;
   isLoadingCatalogos: boolean;
   erroresServidor?: ErroresServidor | null;
+  acciones?: AccionesBorradorPaso;
 }) {
   const form = useForm<PasoHealthType>({
     resolver: zodResolver(pasoHealthSchema),
@@ -117,6 +120,7 @@ export function PasoHealth({
   });
 
   useErroresDelPaso(form, erroresServidor, 4);
+  useAutoguardadoPaso(form, acciones?.onCambio);
 
   return (
     <Card>
@@ -125,7 +129,7 @@ export function PasoHealth({
       </CardHeader>
 
       <CardContent>
-        <CardAction className="text-gray-500">Paso 4: Perfil De Salud</CardAction>
+        <CardAction className="text-gray-500">Paso 5: Perfil De Salud</CardAction>
         <div>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
@@ -134,13 +138,13 @@ export function PasoHealth({
                 name="perfil_salud.grupoSanguineo"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Grupo Sanguineo </FormLabel>
+                    <FormLabel>Grupo Sanguineo *</FormLabel>
                     <Select
                       value={field.value ? `${field.value}` : undefined}
                       onValueChange={(v) => field.onChange(Number.parseInt(v))}
                     >
                       <FormControl>
-                        <SelectTrigger className="w-full truncate">
+                        <SelectTrigger className="w-full truncate" aria-required>
                           <SelectValue
                             placeholder={`${isLoadingCatalogos ? "Cargando Grupos Sanguineos" : "Seleccione un Grupo Sanguineo"}`}
                           />
@@ -158,7 +162,7 @@ export function PasoHealth({
                   </FormItem>
                 )}
               />
-              <ScrollArea className="max-h-96 rounded-md border p-3">
+              <ScrollArea className="h-96 rounded-md border p-3">
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                   <ListaChequeo
                     titulo="Patologias (Opcional)"
@@ -180,7 +184,16 @@ export function PasoHealth({
                   />
                 </div>
               </ScrollArea>
-              <Button className="w-full">Siguiente</Button>
+              <AccionesPaso
+                onAtras={acciones?.onAtras ? () => acciones.onAtras?.(form.getValues()) : undefined}
+                onGuardar={acciones?.onGuardar ? () => acciones.onGuardar?.(form.getValues()) : undefined}
+                onCancelar={acciones?.onCancelar ? () => acciones.onCancelar?.(form.getValues()) : undefined}
+                esUltimo={acciones?.esUltimo}
+                guardando={acciones?.guardando}
+                puedeGuardar={acciones?.hayCambios}
+                guardadoEn={acciones?.guardadoEn}
+                errorGuardado={acciones?.errorGuardado}
+              />
             </form>
           </Form>
         </div>

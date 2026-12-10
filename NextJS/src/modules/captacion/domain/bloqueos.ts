@@ -1,7 +1,7 @@
 import type { AccionExpediente } from "./expediente";
 import { sinJerga } from "./jerga";
 
-export type PestanaDetalle = "datos" | "ventana2" | "foto" | "documentos" | "psicofisico" | "ingreso" | "historial";
+export type PestanaDetalle = "datos" | "cargos" | "ventana2" | "foto" | "documentos" | "verificacion" | "onboarding" | "psicofisico" | "ingreso" | "historial";
 
 export interface BloqueoVisible {
   accion: string;
@@ -13,9 +13,12 @@ export interface BloqueoVisible {
 
 const ETIQUETA_PESTANA: Record<PestanaDetalle, string> = {
   datos: "Datos",
+  cargos: "Cargos",
   ventana2: "Datos complementarios",
   foto: "Foto",
   documentos: "Documentos",
+  verificacion: "Verificación",
+  onboarding: "Onboarding",
   psicofisico: "Psicofísico",
   ingreso: "Puesto y Punto de Cuenta",
   historial: "Historial",

@@ -566,7 +566,7 @@ export function PasoRevisionAnalisis({
 
             <div className="space-y-1">
               <span className="text-xs font-semibold text-muted-foreground">Datos del Registro:</span>
-              <ScrollArea className="max-h-56 rounded-md border p-2.5 bg-muted/40 font-mono text-xs">
+              <ScrollArea className="h-56 rounded-md border p-2.5 bg-muted/40 font-mono text-xs">
                 {filaSeleccionada && Object.keys(filaSeleccionada.datos).length > 0 ? (
                   <div className="space-y-1.5">
                     {Object.entries(filaSeleccionada.datos).map(([clave, valor]) => (

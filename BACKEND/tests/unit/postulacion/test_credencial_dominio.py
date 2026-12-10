@@ -133,12 +133,11 @@ def test_un_estado_final_revoca_la_credencial(terminal):
 def test_datos_ventana1_normaliza_y_valida():
     datos = validar_datos_ventana1({
         'fecha_nacimiento': '1990-05-17', 'sexo': 'F', 'nacionalidad': 'V', 'estado_civil': '  soltera ',
-        'telefono_alterno': '0412-1234567', 'direccion_habitacion': 'Av.  Principal',
-        'contacto_emergencia': {'nombre': 'María  Pérez', 'telefono': '0414 7654321', 'parentesco': 'Madre'},
+        'telefono_alterno': '0412-1234567',
     }, HOY)
-    assert datos['estado_civil'] == 'soltera' and datos['direccion_habitacion'] == 'Av. Principal'
+    assert datos['estado_civil'] == 'soltera'
     assert datos['telefono_alterno'] == '+584121234567'
-    assert datos['contacto_emergencia'] == {'nombre': 'María Pérez', 'telefono': '+584147654321', 'parentesco': 'Madre'}
+    assert 'contacto_emergencia' not in datos and 'direccion_habitacion' not in datos
 
 
 @pytest.mark.parametrize('datos,campo', [
@@ -148,8 +147,9 @@ def test_datos_ventana1_normaliza_y_valida():
     ({'sexo': 'X'}, 'datos_ventana1.sexo'),
     ({'estado_civil': 'x' * 31}, 'datos_ventana1.estado_civil'),
     ({'telefono_alterno': 'abc'}, 'datos_ventana1.telefono_alterno'),
-    ({'contacto_emergencia': {'otro': 'x'}}, 'datos_ventana1.contacto_emergencia'),
-    ({'contacto_emergencia': 'x'}, 'datos_ventana1.contacto_emergencia'),
+    ({'contacto_emergencia': {'otro': 'x'}}, 'datos_ventana1'),
+    ({'contacto_emergencia': 'x'}, 'datos_ventana1'),
+    ({'direccion_habitacion': 'Av. Principal'}, 'datos_ventana1'),
 ])
 def test_datos_ventana1_rechaza_lo_invalido_indicando_el_campo(datos, campo):
     with pytest.raises(ValidationError) as e:
@@ -161,3 +161,18 @@ def test_campos_obligatorios_para_enviar_la_ventana1():
     assert campos_obligatorios_faltantes({}) == ['fecha_nacimiento', 'sexo']
     assert campos_obligatorios_faltantes({'fecha_nacimiento': '1990-05-17'}) == ['sexo']
     assert campos_obligatorios_faltantes({'fecha_nacimiento': '1990-05-17', 'sexo': 'M'}) == []
+
+
+def test_bloques_ventana1_validan_y_marcan_faltantes():
+    from apps.postulacion.domain.services.datos_ventana import faltantes_bloques
+
+    datos = validar_datos_ventana1({
+        'academico': {'nivel': 'Universitario', 'titulo': 'Ingeniería', 'institucion': 'UCV', 'anio': '2015'},
+        'idiomas': [{'idioma': 'Inglés', 'nivel': 'INTERMEDIO'}],
+        'referencias': [{'nombre': 'Ana Pérez', 'relacion': 'Jefa', 'telefono': '04141234567'}],
+    }, HOY)
+    assert datos['academico']['nivel'] == 'Universitario'
+    assert datos['idiomas'][0]['nivel'] == 'INTERMEDIO'
+    assert datos['referencias'][0]['telefono'] == '+584141234567'
+    assert faltantes_bloques({}, {'academico': 'OBLIGATORIO'}) == ['academico']
+    assert faltantes_bloques(datos, {'academico': 'OBLIGATORIO', 'idiomas': 'OBLIGATORIO'}) == []

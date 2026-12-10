@@ -17,6 +17,10 @@ from apps.autogestion.infrastructure.models.autogestion_models import (
     TipoPreguntaModel,
 )
 from apps.autogestion.infrastructure.models.guia_vista_models import GuiaVistaModel
+from apps.autogestion.infrastructure.models.proceso_actualizacion_models import (
+    ProrrogaProcesoActualizacionModel,
+    ProcesoActualizacionModel,
+)
 from apps.autogestion.infrastructure.models.soporte_config_models import (
     ChecklistSoporteSeccionModel,
     TipoSoporteDocumentoModel,
@@ -34,6 +38,8 @@ __all__ = [
     'SoporteDocumentalModel',
     'SeccionAutogestionableModel',
     'DatosComplementariosTrabajadorModel',
+    'ProcesoActualizacionModel',
+    'ProrrogaProcesoActualizacionModel',
     'GuiaVistaModel',
     'TipoSoporteDocumentoModel',
     'ChecklistSoporteSeccionModel',

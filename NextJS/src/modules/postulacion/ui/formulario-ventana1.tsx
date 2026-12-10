@@ -42,8 +42,10 @@ import { RUTA_ACCESO_POSTULANTE } from "../domain/acceso-ruta";
 import {
   camposFaltantesParaEnviar,
   CAMPO_FORMULARIO_POR_CLAVE,
+  faltantesBloques,
   LIMITES_VENTANA1,
   OPCIONES_ESTADO_CIVIL,
+  type ConfigBloquesVentana1,
   type ValoresVentana1,
 } from "../domain/ventana1";
 import {
@@ -51,6 +53,7 @@ import {
   guardarBorradorAction,
 } from "../infrastructure/actions/postulacion-actions";
 import { OpcionesRadio } from "./opciones-radio";
+import { SeccionBloquesVentana1 } from "./seccion-bloques-ventana1";
 import { esquemaVentana1 } from "./schema/schema-ventana1";
 
 const CAMPO_DE_FALTANTE: Record<string, Path<ValoresVentana1>> = {
@@ -86,7 +89,7 @@ function Seccion({ titulo, descripcion, children }: { titulo: string; descripcio
   );
 }
 
-export function FormularioVentana1({ inicial }: { inicial: ValoresVentana1 }) {
+export function FormularioVentana1({ inicial, bloquesConfig }: { inicial: ValoresVentana1; bloquesConfig?: ConfigBloquesVentana1 }) {
   const [guardando, guardar] = useTransition();
   const [enviando, enviar] = useTransition();
   const [confirmar, setConfirmar] = useState(false);
@@ -149,6 +152,11 @@ export function FormularioVentana1({ inicial }: { inicial: ValoresVentana1 }) {
     );
     if (!valido || faltan.length > 0) {
       setError("Antes de enviar completa los datos marcados con asterisco (*).");
+      return;
+    }
+    const faltanBloques = faltantesBloques(form.getValues(), bloquesConfig);
+    if (faltanBloques.length > 0) {
+      setError(`Antes de enviar completa los bloques obligatorios: ${faltanBloques.join(", ")}.`);
       return;
     }
     setConfirmar(true);
@@ -329,61 +337,7 @@ export function FormularioVentana1({ inicial }: { inicial: ValoresVentana1 }) {
           />
         </Seccion>
 
-        <Seccion
-          titulo="En caso de emergencia"
-          descripcion="Una persona de confianza a quien podamos llamar si hace falta. Es opcional."
-        >
-          <FormField
-            control={form.control}
-            name="contactoEmergencia.nombre"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Nombre completo</FormLabel>
-                <FormControl>
-                  <Input {...field} maxLength={LIMITES_VENTANA1.contactoNombre} className="h-11 text-base" />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="contactoEmergencia.parentesco"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Parentesco</FormLabel>
-                <FormControl>
-                  <Input
-                    {...field}
-                    maxLength={LIMITES_VENTANA1.contactoParentesco}
-                    placeholder="Ej. Madre, hermano, amiga"
-                    className="h-11 text-base"
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="contactoEmergencia.telefono"
-            render={({ field }) => (
-              <FormItem className="sm:col-span-2">
-                <FormLabel>Teléfono</FormLabel>
-                <FormControl>
-                  <CampoTelefono
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    tipo="cualquiera"
-                    invalido={!!form.formState.errors.contactoEmergencia?.telefono}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </Seccion>
+        <SeccionBloquesVentana1 control={form.control} config={bloquesConfig} />
 
         {error && (
           <Alert variant="destructive">

@@ -6,6 +6,13 @@ import { CalendarClock, Download, ImageDown, Inbox, Search } from "lucide-react"
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/components/select";
 import { PageHeader } from "@/shared/ui/components/page-header";
 import { FiltrosColapsables, FiltroFechasPar } from "@/shared/ui/components/filtros-movil-colapsable";
 import { TablaDesplegable } from "@/shared/ui/components/tabla-desplegable";
@@ -48,9 +55,6 @@ import {
   tituloCasilla,
 } from "./datos-graficos";
 import { GraficoDonut, GraficoEstados, GraficoTipos } from "./graficos-estadisticas";
-
-const CLASE_CONTROL =
-  "h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
 const FILTROS_VACIOS = {
   procesoId: "",
@@ -313,60 +317,84 @@ export default function EstadisticasPage() {
             >
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="e-proceso" className="text-sm sm:text-base font-medium">Proceso</label>
-                <select
-                  id="e-proceso"
-                  className={CLASE_CONTROL}
-                  value={filtros.procesoId}
-                  onChange={(e) => aplicar({ ...filtros, procesoId: e.target.value })}
+                <Select
+                  value={filtros.procesoId || "todos"}
+                  onValueChange={(valor) =>
+                    aplicar({ ...filtros, procesoId: valor === "todos" ? "" : valor })
+                  }
                 >
-                  <option value="">Proceso vigente</option>
-                  {(data?.procesos ?? []).map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.nombre} ({p.estado === "ABIERTO" ? "abierto" : p.estado === "CERRADO" ? "cerrado" : "en preparación"})
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger id="e-proceso" className="h-11 w-full text-base">
+                    <SelectValue placeholder="Proceso vigente" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todos">Proceso vigente</SelectItem>
+                    {(data?.procesos ?? []).map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.nombre} ({p.estado === "ABIERTO" ? "abierto" : p.estado === "CERRADO" ? "cerrado" : "en preparación"})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="e-tipo" className="text-sm sm:text-base font-medium">Tipo de pasivo</label>
-                <select
-                  id="e-tipo"
-                  className={CLASE_CONTROL}
-                  value={filtros.tipoNominaId}
-                  onChange={(e) => aplicar({ ...filtros, tipoNominaId: e.target.value })}
+                <Select
+                  value={filtros.tipoNominaId || "todos"}
+                  onValueChange={(valor) =>
+                    aplicar({ ...filtros, tipoNominaId: valor === "todos" ? "" : valor })
+                  }
                 >
-                  <option value="">Todos</option>
-                  {(data?.tipos ?? []).map((t) => (
-                    <option key={t.id} value={t.id}>{t.nombre}</option>
-                  ))}
-                </select>
+                  <SelectTrigger id="e-tipo" className="h-11 w-full text-base">
+                    <SelectValue placeholder="Todos" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todos">Todos</SelectItem>
+                    {(data?.tipos ?? []).map((t) => (
+                      <SelectItem key={t.id} value={String(t.id)}>
+                        {t.nombre}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="e-estado" className="text-sm sm:text-base font-medium">Estado</label>
-                <select
-                  id="e-estado"
-                  className={CLASE_CONTROL}
-                  value={filtros.estado}
-                  onChange={(e) => aplicar({ ...filtros, estado: e.target.value })}
+                <Select
+                  value={filtros.estado || "todos"}
+                  onValueChange={(valor) =>
+                    aplicar({ ...filtros, estado: valor === "todos" ? "" : valor })
+                  }
                 >
-                  <option value="">Todos</option>
-                  {ESTADOS_SOLICITUD.map((estado) => (
-                    <option key={estado} value={estado}>{ETIQUETAS_ESTADO_MATRIZ[estado]}</option>
-                  ))}
-                </select>
+                  <SelectTrigger id="e-estado" className="h-11 w-full text-base">
+                    <SelectValue placeholder="Todos" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todos">Todos</SelectItem>
+                    {ESTADOS_SOLICITUD.map((estado) => (
+                      <SelectItem key={estado} value={estado}>
+                        {ETIQUETAS_ESTADO_MATRIZ[estado]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="e-canal" className="text-sm sm:text-base font-medium">Canal</label>
-                <select
-                  id="e-canal"
-                  className={CLASE_CONTROL}
-                  value={filtros.canal}
-                  onChange={(e) => aplicar({ ...filtros, canal: e.target.value })}
+                <Select
+                  value={filtros.canal || "todos"}
+                  onValueChange={(valor) =>
+                    aplicar({ ...filtros, canal: valor === "todos" ? "" : valor })
+                  }
                 >
-                  <option value="">Todos</option>
-                  <option value="EN_LINEA">En línea</option>
-                  <option value="PRESENCIAL">Presencial</option>
-                </select>
+                  <SelectTrigger id="e-canal" className="h-11 w-full text-base">
+                    <SelectValue placeholder="Todos" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todos">Todos</SelectItem>
+                    <SelectItem value="EN_LINEA">En línea</SelectItem>
+                    <SelectItem value="PRESENCIAL">Presencial</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <FiltroFechasPar>
                 <div className="flex flex-col gap-1.5 min-w-0">

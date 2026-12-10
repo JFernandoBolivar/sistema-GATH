@@ -1,4 +1,5 @@
 import {
+  contactoEmergenciaDesdeDatos,
   cursosDesdeDatos,
   edadEnAnios,
   estudiosDesdeDatos,
@@ -32,6 +33,7 @@ export interface ResumenVentana2 {
   idiomas: { titulo: string; detalle: string }[];
   sinIdiomas: boolean;
   rif: string;
+  contactoEmergencia: { etiqueta: string; valor: string }[];
 }
 
 /** `2023-02-01` -> `01/02/2023` (sin pasar por `Date`, para no correr el día por la zona horaria). */
@@ -60,6 +62,7 @@ export function resumirVentana2(datos: Record<string, unknown>, c: CatalogosVent
   const cur = cursosDesdeDatos(datos);
   const exp = experienciaDesdeDatos(datos);
   const idi = idiomasDesdeDatos(datos);
+  const ce = contactoEmergenciaDesdeDatos(datos);
   return {
     sinFamiliares: fam.sinFamiliares,
     familiares: fam.familiares.map((f) => {
@@ -104,6 +107,11 @@ export function resumirVentana2(datos: Record<string, unknown>, c: CatalogosVent
       detalle: NIVELES_IDIOMA.find(([v]) => v === i.nivel)?.[1] ?? "",
     })),
     rif: idi.rif,
+    contactoEmergencia: [
+      { etiqueta: "Nombre", valor: ce.nombre },
+      { etiqueta: "Parentesco", valor: nombreDe(c.parentescosEmergencia, ce.parentescoId) },
+      { etiqueta: "Teléfono", valor: ce.telefono },
+    ],
     vivienda: [
       { etiqueta: "Tipo de vivienda", valor: nombreDe(c.condicionesVivienda, v.condicionViviendaId) },
       { etiqueta: "Estado", valor: nombreDe(c.estados, v.estadoId) },

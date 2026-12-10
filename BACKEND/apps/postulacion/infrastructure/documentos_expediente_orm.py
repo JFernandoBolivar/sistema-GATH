@@ -69,7 +69,7 @@ class ProveedorDatosExpedienteORM:
         v1, v2 = exp.datos_ventana1 or {}, exp.datos_ventana2 or {}
         leg = CatalogosVentana2ORM().legible(v2) if v2 else {}
         viv, salud, tallas = leg.get('vivienda') or {}, leg.get('salud') or {}, leg.get('tallas') or {}
-        emergencia = v1.get('contacto_emergencia') or {}
+        emergencia = (v2.get('contacto_emergencia') or v1.get('contacto_emergencia') or {})
         nacionalidad = v1.get('nacionalidad') or 'V'
         estudios = leg.get('estudios') or []
         mayor = estudios[0] if estudios else {}

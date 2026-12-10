@@ -3,7 +3,6 @@ Resolución de la política de solicitudes de actualización (O12) desde los
 parámetros del sistema y la condición del trabajador (calculada en servidor).
 """
 from apps.autogestion.domain.services.politica_condicion import (
-    CONDICION_ACTIVO,
     CONDICION_PASIVO,
     CONDICIONES,
     PoliticaAutogestion,

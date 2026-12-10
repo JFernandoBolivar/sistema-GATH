@@ -124,6 +124,7 @@ def _prorrogas_activas(
 def prorrogar_proceso(
     repo: RepoProcesos, repo_sol: RepoSolicitudesFeDeVida, publicador: PublicadorEventos | None = None,
     *, proceso_id: str, cedula: str | None, nueva_fecha_limite: datetime, motivo: str, actor: str, ahora: datetime,
+    alcance: LectorAlcance | None = None,
 ) -> ProrrogaProceso:
     """
     `cedula` con valor = prórroga INDIVIDUAL; vacía/None = GENERAL (todos). Un proceso en BORRADOR no se
@@ -137,6 +138,8 @@ def prorrogar_proceso(
     if nueva_fecha_limite <= ahora:
         raise ValidationError("La nueva fecha límite debe ser posterior a la fecha actual.")
     cedula = (cedula or '').strip()
+    if cedula and alcance is not None and cedula not in set(alcance.cedulas_en_alcance(proceso.tipos_nomina)):
+        raise ValidationError(f"La cédula {cedula} no pertenece al alcance del proceso.")
     activas = _prorrogas_activas(repo.listar_prorrogas(proceso.id), cedula=cedula, ahora=ahora)
     if activas:
         vigente = max(activas, key=lambda p: (p.nueva_fecha_limite, p.fecha or ahora))
@@ -158,6 +161,55 @@ def prorrogar_proceso(
         detalle={'general': prorroga.general, 'hasta': nueva_fecha_limite.isoformat(), 'motivo': prorroga.motivo},
     ))
     return prorroga
+
+
+def prorrogar_proceso_varias(
+    repo: RepoProcesos, repo_sol: RepoSolicitudesFeDeVida, alcance: LectorAlcance,
+    publicador: PublicadorEventos | None = None, *,
+    proceso_id: str, cedulas: list[str], nueva_fecha_limite: datetime, motivo: str,
+    actor: str, ahora: datetime,
+) -> list[ProrrogaProceso]:
+    """Concede una prórroga individual a varios pasivos del alcance, en una sola operación."""
+    publicador = publicador or PublicadorNulo()
+    proceso = obtener_proceso(repo, proceso_id, bloquear=True)
+    if proceso.estado is EstadoProceso.BORRADOR:
+        raise ConflictError("Un proceso en BORRADOR no se prorroga: ábralo primero.")
+    if nueva_fecha_limite <= ahora:
+        raise ValidationError("La nueva fecha límite debe ser posterior a la fecha actual.")
+    cedulas = tuple(dict.fromkeys((c or '').strip() for c in cedulas if (c or '').strip()))
+    if not cedulas:
+        raise ValidationError("Seleccione al menos un pasivo.")
+    permitidas = set(alcance.cedulas_en_alcance(proceso.tipos_nomina))
+    ajenas = sorted(set(cedulas) - permitidas)
+    if ajenas:
+        raise ValidationError(
+            f"Estas cédulas no pertenecen al alcance del proceso: {', '.join(ajenas)}."
+        )
+    prorrogas = repo.listar_prorrogas(proceso.id)
+    for cedula in cedulas:
+        activas = _prorrogas_activas(prorrogas, cedula=cedula, ahora=ahora)
+        if activas:
+            vigente = max(activas, key=lambda p: (p.nueva_fecha_limite, p.fecha or ahora))
+            raise ConflictError(
+                f"El pasivo C.I. {cedula} ya tiene una prórroga individual vigente hasta "
+                f"{vigente.nueva_fecha_limite:%d/%m/%Y %H:%M}. Extiéndala en lugar de crear otra."
+            )
+    creadas = []
+    for cedula in cedulas:
+        prorroga = repo.agregar_prorroga(ProrrogaProceso(
+            id='', proceso_id=proceso.id, nueva_fecha_limite=nueva_fecha_limite, motivo=motivo,
+            concedida_por=actor, cedula=cedula, fecha=ahora,
+        ))
+        if proceso.estado is EstadoProceso.CERRADO:
+            for s in repo_sol.listar_de_proceso(proceso.id, (EstadoSolicitud.EXPIRADA.value,)):
+                if prorroga.alcanza(s.cedula):
+                    repo_sol.guardar(s.rehabilitar(), s.version)
+        publicador.publicar(EventoFeDeVida(
+            TipoEvento.PRORROGA_CONCEDIDA, proceso.id, cedula=cedula, actor_cedula=actor,
+            detalle={'general': False, 'hasta': nueva_fecha_limite.isoformat(), 'motivo': motivo},
+        ))
+        creadas.append(prorroga)
+    return creadas
 
 
 def extender_prorroga(

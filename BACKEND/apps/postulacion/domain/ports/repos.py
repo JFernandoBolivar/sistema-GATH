@@ -231,6 +231,22 @@ class PromotorEmpleado(Protocol):
     def promover(self, solicitud: SolicitudPromocion) -> ResultadoPromocion: ...
 
 
+class TareasDeIncorporacion(Protocol):
+    """Tareas de onboarding del expediente, visibles también desde la ficha del trabajador (A7/A8)."""
+
+    def vincular_empleado(self, expediente_id: str, cedula: str) -> int:
+        """Vincula (marca) las tareas del expediente con la cédula del trabajador contratado. Idempotente."""
+        ...
+
+    def listar_empleado(self, cedula: str) -> list[dict]: ...
+
+
+class DocumentosRequeridosDelExpediente(Protocol):
+    """Documentos obligatorios pendientes y excepciones vigentes (guarda de contratación, A7)."""
+
+    def pendientes_para_contratar(self, expediente_id: str) -> list[dict]: ...
+
+
 class DocumentosDelExpediente(Protocol):
     """
     Documentos digitales (plantillas de `documentos`) de un expediente: estado, campos propios, vista previa, firma por clic,

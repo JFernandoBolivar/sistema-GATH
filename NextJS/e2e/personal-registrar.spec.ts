@@ -21,6 +21,11 @@ async function elegirOpcion(page: Page, trigger: ReturnType<Page["locator"]>) {
   await page.getByRole("option").first().click();
 }
 
+async function elegirAnioEnCalendario(page: Page, popover: ReturnType<Page["locator"]>, anio: string) {
+  await popover.getByRole("combobox", { name: /^año$/i }).click();
+  await page.getByRole("option", { name: anio, exact: true }).click();
+}
+
 test.describe("Personal - wizard de registro", () => {
   test.beforeEach(async ({ page }) => {
     await login(page);
@@ -37,11 +42,11 @@ test.describe("Personal - wizard de registro", () => {
 
   test("opción \"Otra\" en carrera e institución revela el input y exige el nombre", async ({ page }) => {
     await page.getByLabel("Cedula de Identidad *").fill("99999992");
-    await page.getByLabel("Nombre *").fill("Prueba");
+    await page.getByLabel("Nombres *").fill("Prueba");
     await page.getByLabel("Apellidos *").fill("Otra");
     await page.getByLabel("Fecha de Nacimiento *").click();
     const popover = page.locator("[data-radix-popper-content-wrapper]");
-    await popover.locator("select").nth(1).selectOption("1990");
+    await elegirAnioEnCalendario(page, popover, "1990");
     await popover.locator("button[data-day]").first().click();
     await page.keyboard.press("Escape");
     // Nacionalidad (V/E), Sexo y Estado Civil
@@ -77,11 +82,11 @@ test.describe("Personal - wizard de registro", () => {
 
   test("paso 1: contactos de emergencia opcionales con validación", async ({ page }) => {
     await page.getByLabel("Cedula de Identidad *").fill("99999993");
-    await page.getByLabel("Nombre *").fill("Prueba");
+    await page.getByLabel("Nombres *").fill("Prueba");
     await page.getByLabel("Apellidos *").fill("Contacto");
     await page.getByLabel("Fecha de Nacimiento *").click();
     const popover = page.locator("[data-radix-popper-content-wrapper]");
-    await popover.locator("select").nth(1).selectOption("1990");
+    await elegirAnioEnCalendario(page, popover, "1990");
     await popover.locator("button[data-day]").first().click();
     await page.keyboard.press("Escape");
     for (const i of [0, 1, 2]) await elegirOpcion(page, page.getByRole("combobox").nth(i));
@@ -105,11 +110,11 @@ test.describe("Personal - wizard de registro", () => {
 
     // Paso 1
     await page.getByLabel("Cedula de Identidad *").fill("99999991");
-    await page.getByLabel("Nombre *").fill("Prueba");
+    await page.getByLabel("Nombres *").fill("Prueba");
     await page.getByLabel("Apellidos *").fill("Wizard");
     await page.getByLabel("Fecha de Nacimiento *").click();
     const popover = page.locator("[data-radix-popper-content-wrapper]");
-    await popover.locator("select").nth(1).selectOption("1990");
+    await elegirAnioEnCalendario(page, popover, "1990");
     await popover.locator("button[data-day]").first().click();
     await page.keyboard.press("Escape");
     // Nacionalidad (V/E), Sexo y Estado Civil

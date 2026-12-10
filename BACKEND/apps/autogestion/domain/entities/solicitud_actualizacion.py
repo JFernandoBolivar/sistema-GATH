@@ -19,6 +19,9 @@ from core.domain.exceptions import ConflictError, ValidationError
 PLAZO_DIAS_MIN = 1
 PLAZO_DIAS_MAX = 90
 
+ORIGEN_TRABAJADOR = 'TRABAJADOR'
+ORIGEN_PROCESO = 'PROCESO'
+
 
 @dataclass(frozen=True)
 class SolicitudActualizacion:
@@ -45,6 +48,9 @@ class SolicitudActualizacion:
     motivo_devolucion: str = ''
     devuelta_por: str = ''
     fecha_devolucion: datetime | None = None
+    # Proceso iniciado por RRHH que abrió esta ventana (vacío si la pidió el trabajador).
+    proceso_id: str | None = None
+    origen: str = ORIGEN_TRABAJADOR
 
     @property
     def abierta(self) -> bool:
@@ -62,6 +68,60 @@ class SolicitudActualizacion:
             raise ConflictError(f"La solicitud está {self.estado.value}: no admite cambios del trabajador.")
         if not self.ventana_vigente(ahora):
             raise ConflictError("La ventana de actualización venció. Solicite una nueva actualización.")
+
+    # ── Apertura por proceso de RRHH ──
+    @classmethod
+    def abierta_por_proceso(
+        cls, *, cedula: str, proceso_id: str, secciones: tuple[str, ...], campos: tuple[str, ...],
+        motivo: str, fin: datetime, actor: str, ahora: datetime,
+    ) -> 'SolicitudActualizacion':
+        """Solicitud ya HABILITADA por un proceso de RRHH (no pasó por SOLICITADA)."""
+        if not cedula:
+            raise ValidationError("La solicitud de proceso requiere una cédula.")
+        if not campos:
+            raise ValidationError("El proceso no tiene campos habilitados.")
+        plazo = max(1, min(PLAZO_DIAS_MAX, (fin.date() - ahora.date()).days + (1 if fin > ahora else 0)))
+        return cls(
+            id='', cedula=cedula, estado=EstadoSolicitud.HABILITADA,
+            secciones_solicitadas=tuple(dict.fromkeys(secciones)), motivo=motivo,
+            secciones_habilitadas=tuple(dict.fromkeys(secciones)),
+            ventana_inicio=ahora, ventana_fin=fin, plazo_dias=plazo, habilitada_por=actor,
+            campos_solicitados=tuple(dict.fromkeys(campos)),
+            campos_habilitados=tuple(dict.fromkeys(campos)),
+            proceso_id=proceso_id, origen=ORIGEN_PROCESO,
+        )
+
+    def incorporar_proceso(
+        self, *, proceso_id: str, secciones: tuple[str, ...], campos: tuple[str, ...],
+        fin: datetime, actor: str, ahora: datetime,
+    ) -> 'SolicitudActualizacion':
+        """
+        Fusiona el proceso en una solicitud abierta del trabajador: une campos y toma la ventana
+        mayor. Nunca duplica la fila. Una solicitud ya ENVIADA no se toca (el trabajador ya cumplió).
+        """
+        if self.estado not in (EstadoSolicitud.SOLICITADA, EstadoSolicitud.HABILITADA, EstadoSolicitud.DEVUELTA):
+            raise ConflictError(f"La solicitud está {self.estado.value}: no se puede fusionar con un proceso.")
+        solicitadas = tuple(dict.fromkeys((*self.secciones_solicitadas, *secciones)))
+        campos_solicitados = tuple(dict.fromkeys((*self.campos_solicitados, *campos)))
+        habilitadas = tuple(dict.fromkeys((*self.secciones_habilitadas, *secciones)))
+        campos_habilitados = tuple(dict.fromkeys((*self.campos_habilitados, *campos)))
+        ventana_fin = max(v for v in (self.ventana_fin, fin) if v is not None)
+        return replace(
+            self, estado=EstadoSolicitud.HABILITADA,
+            secciones_solicitadas=solicitadas, campos_solicitados=campos_solicitados,
+            secciones_habilitadas=habilitadas, campos_habilitados=campos_habilitados,
+            ventana_inicio=self.ventana_inicio or ahora, ventana_fin=ventana_fin,
+            habilitada_por=actor, proceso_id=self.proceso_id or proceso_id,
+            origen=ORIGEN_PROCESO if not self.proceso_id else self.origen,
+        )
+
+    def revivir_por_prorroga(self, *, fin: datetime, ahora: datetime) -> 'SolicitudActualizacion':
+        """Una prórroga del proceso reabre una solicitud que había vencido (misma fila, sin duplicar)."""
+        if self.estado is not EstadoSolicitud.EXPIRADA:
+            raise ConflictError("Solo se reabre una solicitud vencida.")
+        if fin <= ahora:
+            raise ValidationError("La prórroga debe vencer en el futuro.")
+        return replace(self, estado=EstadoSolicitud.HABILITADA, ventana_fin=fin)
 
     # ── Transiciones ──
     def habilitar(self, secciones: tuple[str, ...], plazo_dias: int, actor: str, ahora: datetime) -> 'SolicitudActualizacion':

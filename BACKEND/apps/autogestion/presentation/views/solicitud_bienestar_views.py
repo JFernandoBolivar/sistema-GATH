@@ -113,11 +113,13 @@ class BandejaView(APIView):
             RepoSolicitudesORM(), estado=request.query_params.get('estado'),
             cedula=request.query_params.get('cedula'), limite=limite, desplazamiento=desplazamiento,
             desde=fechas.get('fecha_desde'), hasta=fechas.get('fecha_hasta'),
+            proceso_id=str(request.query_params.get('proceso') or '') or None,
         )
+        proceso = str(request.query_params.get('proceso') or '') or None
         return ok({
             'count': total, 'limit': max(1, min(limite, LIMITE_MAX)), 'offset': max(0, desplazamiento),
             'results': [a_dict_solicitud(s) for s in solicitudes],
-            'resumen': resumen_bandeja(RepoSolicitudesORM()),
+            'resumen': resumen_bandeja(RepoSolicitudesORM(), proceso),
         })
 
 

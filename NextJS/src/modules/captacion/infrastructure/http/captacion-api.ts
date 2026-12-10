@@ -82,6 +82,7 @@ export const captacionApi = {
       ...(d.correo ? { correo: d.correo } : {}),
       ...(d.telefonoMovil ? { telefono_movil: d.telefonoMovil } : {}),
       ...(d.entrega ? { entrega: d.entrega } : {}),
+      ...(d.periodoId ? { periodo_id: d.periodoId } : {}),
     });
     return altaDesdeApi(sobre.data, sobre.message);
   },

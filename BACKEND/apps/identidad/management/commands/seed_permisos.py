@@ -170,6 +170,9 @@ PERMISOS_CATALOGO = [
     ("bienestar.aprobar", "Aprobar (total o parcialmente) o rechazar una actualización de datos: decide UNA sola persona"),
     ("bienestar.prorrogar_ventana", "Prorrogar el plazo de una ventana de actualización de datos"),
     ("bienestar.configurar_secciones", "Configurar las secciones autogestionables (soporte obligatorio, activas)"),
+    ("bienestar.gestionar_procesos_actualizacion", "Crear, abrir y cerrar procesos de actualización de expedientes iniciados por RRHH"),
+    ("bienestar.prorrogar_proceso_actualizacion", "Conceder o extender prórrogas de un proceso de actualización"),
+    ("bienestar.ver_cobertura_proceso", "Consultar y exportar la cobertura de un proceso de actualización"),
 
     # ─── 17. FE DE VIDA DE PASIVOS ───
     ("fe_de_vida.solicitar", "Enviar su solicitud de fe de vida (pasivo)"),
@@ -205,6 +208,10 @@ PERMISOS_CATALOGO = [
     ("postulacion.abrir_expediente", "Abrir el expediente hacia Presupuesto con el cargo y la oficina definidos"),
     ("postulacion.revision_final", "Hacer la revisión final del expediente, reabrir la Ventana 2 y asignar el cargo"),
     ("postulacion.ver_auditoria", "Consultar el historial de transiciones de un expediente de postulación"),
+    ("postulacion.ver_periodos", "Consultar los períodos de captación, sus cargos y requisitos"),
+    ("postulacion.gestionar_periodos", "Crear, abrir, cerrar y copiar períodos de captación, y configurar sus cargos, requisitos y documentos"),
+    ("postulacion.solicitar_excepcion_documental", "Solicitar una excepción auditada para contratar con documentos obligatorios pendientes"),
+    ("postulacion.autorizar_excepcion_documental", "Autorizar o revocar excepciones documentales para contratar con documentos pendientes"),
     # Presupuesto
     ("postulacion.ver_solicitudes", "Ver las solicitudes de personal y las vacantes de los expedientes en Presupuesto"),
     ("postulacion.reservar_puesto", "Reservar el puesto de un expediente en Presupuesto"),
@@ -396,6 +403,7 @@ PERMISOS_BIENESTAR_ANALISTA = [
     "bienestar.revisar_actualizacion",
     "bienestar.aprobar",
     "bienestar.prorrogar_ventana",
+    "bienestar.ver_cobertura_proceso",
     "personal.editar_personales",
     "personal.editar_nacionalidad",
     "personal.editar_laborales",
@@ -416,6 +424,8 @@ PERMISOS_BIENESTAR_ADMIN = [
     p for p in PERMISOS_BIENESTAR_ANALISTA if p != "fe_de_vida.check_analista"
 ] + [
     "bienestar.configurar_secciones",
+    "bienestar.gestionar_procesos_actualizacion",
+    "bienestar.prorrogar_proceso_actualizacion",
     # Decisión H: crear/abrir/cerrar procesos y conceder prórrogas es solo de la Administradora.
     "fe_de_vida.gestionar_procesos",
     "fe_de_vida.prorrogar",
@@ -485,6 +495,9 @@ PERMISOS_POSTULACION_CAPTACION = [
     "postulacion.abrir_expediente",
     "postulacion.revision_final",
     "postulacion.ver_auditoria",
+    "postulacion.ver_periodos",
+    "postulacion.gestionar_periodos",
+    "postulacion.solicitar_excepcion_documental",
 ]
 PERMISOS_POSTULACION_PRESUPUESTO = [
     "postulacion.ver_solicitudes",
@@ -496,6 +509,7 @@ PERMISOS_POSTULACION_PRESUPUESTO = [
 PERMISOS_POSTULACION_DIRECCION_GENERAL = [
     "postulacion.ver_ingresos",
     "postulacion.aprobar_ingreso",
+    "postulacion.autorizar_excepcion_documental",
 ]
 # Apoyo común: ver sus notificaciones y su propia ficha. Captación además consulta cargos,
 # organización y catálogos para definir el cargo y la oficina al abrir el expediente.

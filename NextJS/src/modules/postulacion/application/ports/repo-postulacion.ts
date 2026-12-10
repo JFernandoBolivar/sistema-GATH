@@ -1,7 +1,7 @@
 import type { ValoresVentana1 } from "../../domain/ventana1";
 import type { DocumentoExpedienteDTO } from "@/modules/documentos/domain/lib/documentos-expediente";
 import type { CatalogosVentana2 } from "../../domain/ventana2";
-import type { EnlaceValidoDTO, EnvioDTO, MiExpedienteDTO, SesionInvitadoDTO, Ventana2DTO } from "../dtos/postulacion-dto";
+import type { EnlaceValidoDTO, EnvioDTO, MiExpedienteDTO, SesionInvitadoDTO, Ventana2DTO, CargosPostulanteDTO, PostulacionSeleccionDTO } from "../dtos/postulacion-dto";
 
 /** Puerto del backend de postulación. Todo método recibe el token de Django del postulante. */
 export interface RepoPostulacion {
@@ -23,4 +23,8 @@ export interface RepoPostulacion {
   guardarCamposDocumento(token: string, codigo: string, valores: Record<string, string>): Promise<DocumentoExpedienteDTO>;
   /** Firma por clic de conformidad (`acepto` = la casilla). */
   firmarDocumento(token: string, codigo: string, acepto: boolean): Promise<DocumentoExpedienteDTO>;
+  /** Cargos del período del expediente y la selección actual (A4). */
+  misCargos(token: string): Promise<CargosPostulanteDTO>;
+  /** El postulante elige principal y alternativas, si el período lo permite. */
+  guardarMisCargos(token: string, principalId: string, alternativasIds: string[]): Promise<PostulacionSeleccionDTO[]>;
 }

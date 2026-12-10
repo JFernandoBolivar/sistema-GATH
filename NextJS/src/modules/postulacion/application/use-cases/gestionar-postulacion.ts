@@ -5,7 +5,7 @@
 import type { DocumentoExpedienteDTO } from "@/modules/documentos/domain/lib/documentos-expediente";
 import type { ValoresVentana1 } from "../../domain/ventana1";
 import type { CatalogosVentana2 } from "../../domain/ventana2";
-import type { EnlaceValidoDTO, EnvioDTO, MiExpedienteDTO, SesionInvitadoDTO, Ventana2DTO } from "../dtos/postulacion-dto";
+import type { EnlaceValidoDTO, EnvioDTO, MiExpedienteDTO, SesionInvitadoDTO, Ventana2DTO, CargosPostulanteDTO, PostulacionSeleccionDTO } from "../dtos/postulacion-dto";
 import type { RepoPostulacion } from "../ports/repo-postulacion";
 
 export function obtenerMiExpediente(repo: RepoPostulacion, token: string): Promise<MiExpedienteDTO> {
@@ -69,6 +69,19 @@ export function activarConEnlace(
 
 export function listarDocumentos(repo: RepoPostulacion, token: string): Promise<DocumentoExpedienteDTO[]> {
   return repo.listarDocumentos(token);
+}
+
+export function obtenerMisCargos(repo: RepoPostulacion, token: string): Promise<CargosPostulanteDTO> {
+  return repo.misCargos(token);
+}
+
+export function guardarMisCargos(
+  repo: RepoPostulacion,
+  token: string,
+  principalId: string,
+  alternativasIds: string[],
+): Promise<PostulacionSeleccionDTO[]> {
+  return repo.guardarMisCargos(token, principalId, alternativasIds);
 }
 
 export function guardarCamposDocumento(

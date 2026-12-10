@@ -5,7 +5,7 @@ import type { BloqueoVisible, PestanaDetalle } from "../../domain/bloqueos";
 export function AvisoBloqueos({ bloqueos, onIrAPestana }: { bloqueos: BloqueoVisible[]; onIrAPestana?: (p: PestanaDetalle) => void }) {
   if (bloqueos.length === 0) return null;
   return (
-    <div role="note" className="flex items-start gap-3 rounded-xl border border-warning/40 bg-warning-soft p-4 text-sm" data-testid="aviso-bloqueo">
+    <div role="note" className="flex items-start gap-3 rounded-xl border border-warning/30 bg-card p-4 text-sm shadow-sm" data-testid="aviso-bloqueo">
       <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
       <div className="min-w-0">
         <p className="font-semibold">Hay acciones bloqueadas</p>

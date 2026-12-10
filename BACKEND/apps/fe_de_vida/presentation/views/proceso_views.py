@@ -13,6 +13,7 @@ from apps.fe_de_vida.application.use_cases.procesos import (
     editar_proceso,
     extender_prorroga,
     prorrogar_proceso,
+    prorrogar_proceso_varias,
 )
 from apps.fe_de_vida.infrastructure.repositories.lector_alcance_orm import LectorAlcanceORM
 from apps.fe_de_vida.infrastructure.repositories.repo_procesos_orm import RepoProcesosORM
@@ -23,9 +24,12 @@ from apps.fe_de_vida.presentation.serializers.fe_de_vida_serializers import (
     CrearProcesoSerializer,
     EditarProcesoSerializer,
     ExtenderProrrogaSerializer,
+    FiltroParticipantesProrrogaSerializer,
     FiltroProcesosSerializer,
     PaginaSerializer,
+    ParticipanteProrrogaSerializer,
     ProcesoSerializer,
+    ProrrogarLoteSerializer,
     ProrrogarSerializer,
     ProrrogaSerializer,
     TipoPensionSerializer,
@@ -163,6 +167,27 @@ class CerrarProcesoView(APIView):
         return ok(a_dict_proceso(proceso, nombres_de_tipos(proceso)), 'Proceso cerrado.')
 
 
+class ParticipantesProrrogaView(APIView):
+    permission_classes = permisos.permisos_bienestar(permisos.PRORROGAR, permisos.GESTIONAR_PROCESOS)
+
+    @extend_schema(
+        tags=TAG, summary='Pasivos del alcance para una prórroga individual',
+        parameters=[
+            OpenApiParameter('q', str, description='Cédula, nombres o apellidos.'),
+            OpenApiParameter('limit', int, description='Por defecto 20, máximo 50.'),
+        ],
+        responses={200: ParticipanteProrrogaSerializer(many=True), **ERRORES},
+    )
+    def get(self, request, proceso_id):
+        datos = validar_entrada(FiltroParticipantesProrrogaSerializer, request.query_params)
+        proceso = obtener_proceso(RepoProcesosORM(), str(proceso_id))
+        filas = LectorAlcanceORM().buscar_pasivos(
+            texto=datos.get('q', ''), tipos_nomina=proceso.tipos_nomina,
+            limite=datos.get('limit', 200),
+        )
+        return ok(filas)
+
+
 class ProrrogasView(APIView):
     """GET historial de prórrogas del proceso; POST concede una (individual con cédula, general sin ella)."""
 
@@ -191,12 +216,36 @@ class ProrrogasView(APIView):
             prorroga = prorrogar_proceso(
                 RepoProcesosORM(), RepoSolicitudesFeDeVidaORM(), PublicadorSenales(), proceso_id=str(proceso_id),
                 cedula=datos.get('cedula'), nueva_fecha_limite=datos['nueva_fecha_limite'], motivo=datos['motivo'],
-                actor=cedula_de_sesion(request), ahora=ahora(),
+                actor=cedula_de_sesion(request), ahora=ahora(), alcance=LectorAlcanceORM(),
             )
             auditar(request, 'PRORROGA_CONCEDIDA', str(proceso_id), None,
                     {'general': prorroga.general, 'cedula': prorroga.cedula, 'hasta': prorroga.nueva_fecha_limite.isoformat(),
                      'motivo': prorroga.motivo}, recurso_tipo=RECURSO_PROCESO)
         return ok(a_dict_prorroga(prorroga, ahora()), 'Prórroga concedida.', status=201)
+
+
+class ProrrogasLoteView(APIView):
+    permission_classes = permisos.permisos_bienestar(permisos.PRORROGAR, permisos.GESTIONAR_PROCESOS)
+
+    @extend_schema(
+        tags=TAG, summary='Conceder prórroga individual a varios pasivos',
+        request=ProrrogarLoteSerializer, responses={201: ProrrogaSerializer(many=True), **ERRORES},
+    )
+    def post(self, request, proceso_id):
+        datos = validar_entrada(ProrrogarLoteSerializer, request.data)
+        with transaction.atomic():
+            creadas = prorrogar_proceso_varias(
+                RepoProcesosORM(), RepoSolicitudesFeDeVidaORM(), LectorAlcanceORM(), PublicadorSenales(),
+                proceso_id=str(proceso_id), cedulas=datos['cedulas'],
+                nueva_fecha_limite=datos['nueva_fecha_limite'], motivo=datos['motivo'],
+                actor=cedula_de_sesion(request), ahora=ahora(),
+            )
+            auditar(request, 'PRORROGA_CONCEDIDA', str(proceso_id), None, {
+                'cedulas': list(dict.fromkeys(datos['cedulas'])),
+                'hasta': datos['nueva_fecha_limite'].isoformat(), 'motivo': datos['motivo'],
+            }, recurso_tipo=RECURSO_PROCESO)
+        momento = ahora()
+        return ok([a_dict_prorroga(p, momento) for p in creadas], f'{len(creadas)} prórroga(s) concedida(s).', status=201)
 
 
 class ExtenderProrrogaView(APIView):

@@ -33,7 +33,7 @@ export function IndicadorAvance({ avance, actual, onIr }: { avance: AvanceVentan
             const sec = avance.secciones.find((x) => x.id === s.id);
             return (
               <option key={s.id} value={s.id}>
-                {i + 1}. {s.etiqueta}{sec?.completa ? " (lista)" : sec ? " (pendiente)" : ""}
+                {i + 1}. {s.etiqueta}{s.opcional ? " (opcional)" : sec?.completa ? " (lista)" : sec ? " (pendiente)" : ""}
               </option>
             );
           })}
@@ -52,7 +52,7 @@ export function IndicadorAvance({ avance, actual, onIr }: { avance: AvanceVentan
                 type="button"
                 onClick={() => onIr(s.id)}
                 aria-current={esActual ? "step" : undefined}
-                aria-label={`${s.etiqueta}${completa ? " (lista)" : conPendientes ? " (pendiente)" : ""}`}
+                aria-label={`${s.etiqueta}${s.opcional ? " (opcional)" : completa ? " (lista)" : conPendientes ? " (pendiente)" : ""}`}
                 className={cn(
                   "relative z-10 flex size-8 items-center sm:size-10 justify-center rounded-full border-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   completa && "border-primary bg-primary text-primary-foreground",

@@ -126,6 +126,9 @@ export function SeccionRevisar({ datos, catalogos, faltantes, tieneFoto, fotoVer
           </ul>
         )}
       </Bloque>
+      <Bloque titulo="Contacto de emergencia" seccion="emergencia" onIrA={onIrA}>
+        <Filas filas={resumen.contactoEmergencia} />
+      </Bloque>
       <Bloque titulo="Vivienda" seccion="vivienda" onIrA={onIrA}><Filas filas={resumen.vivienda} /></Bloque>
       <Bloque titulo="Salud" seccion="salud" onIrA={onIrA}><Filas filas={resumen.salud} /></Bloque>
       <Bloque titulo="Tallas" seccion="tallas" onIrA={onIrA}><Filas filas={resumen.tallas} /></Bloque>

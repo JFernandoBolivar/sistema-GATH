@@ -4,13 +4,20 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import useSWR from "swr";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ChevronRight, Download, History, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/components/select";
 import { PageHeader } from "@/shared/ui/components/page-header";
 import { StatusBadge } from "@/shared/ui/components/status-badge";
 import { TablaDesplegable } from "@/shared/ui/components/tabla-desplegable";
@@ -35,9 +42,6 @@ import { consultaExportarBandeja, parametrosExportarBandeja } from "./exportar-b
 
 type PestanaBandeja = "vigente" | "historico";
 
-const CLASE_CONTROL =
-  "min-h-11 w-full rounded-md border border-input bg-card px-3 py-2 text-base text-foreground disabled:cursor-not-allowed disabled:opacity-60";
-
 const VACIOS: FiltrosBandejaValores = { texto: "", estado: "", procesoId: "", desde: "", hasta: "" };
 
 /** Bandeja de Bienestar: fe de vida de los pasivos (proceso vigente o histórico), paginada y filtrable. */
@@ -51,12 +55,19 @@ export default function BandejaFeDeVidaPage() {
   const exportacion = useProgresoExportacion();
   const [exportando, setExportando] = useState<"pdf" | "excel" | null>(null);
 
+  const form = useForm<FiltrosBandejaValores>({
+    resolver: zodResolver(filtrosBandejaSchema),
+    defaultValues: VACIOS,
+  });
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors },
-  } = useForm<FiltrosBandejaValores>({ resolver: zodResolver(filtrosBandejaSchema), defaultValues: VACIOS });
+  } = form;
+  const estadoFiltro = useWatch({ control: form.control, name: "estado" });
+  const procesoFiltro = useWatch({ control: form.control, name: "procesoId" });
 
   const esHistorico = pestana === "historico";
 
@@ -205,22 +216,50 @@ export default function BandejaFeDeVidaPage() {
             </div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="b-estado" className="text-base font-medium">Estado</label>
-              <select id="b-estado" className={CLASE_CONTROL} {...register("estado")}>
-                {OPCIONES_ESTADO_SOLICITUD.map((o) => (
-                  <option key={o.valor} value={o.valor}>{o.texto}</option>
-                ))}
-              </select>
+              <Select
+                value={estadoFiltro || "todos"}
+                onValueChange={(valor) =>
+                  setValue("estado", valor === "todos" ? "" : valor, { shouldDirty: true })
+                }
+              >
+                <SelectTrigger id="b-estado" className="min-h-11 w-full text-base">
+                  <SelectValue placeholder="Todos los estados" />
+                </SelectTrigger>
+                <SelectContent>
+                  {OPCIONES_ESTADO_SOLICITUD.map((o) => (
+                    <SelectItem key={o.valor || "todos"} value={o.valor || "todos"}>
+                      {o.texto}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="b-proceso" className="text-base font-medium">Proceso</label>
-              <select id="b-proceso" className={CLASE_CONTROL} {...register("procesoId")}>
-                <option value="">
-                  {esHistorico ? "Todos los procesos cerrados" : "Todos los procesos vigentes"}
-                </option>
-                {procesosParaFiltro.map((p) => (
-                  <option key={p.id} value={p.id}>{p.nombre}</option>
-                ))}
-              </select>
+              <Select
+                value={procesoFiltro || "todos"}
+                onValueChange={(valor) =>
+                  setValue("procesoId", valor === "todos" ? "" : valor, { shouldDirty: true })
+                }
+              >
+                <SelectTrigger id="b-proceso" className="min-h-11 w-full text-base">
+                  <SelectValue
+                    placeholder={
+                      esHistorico ? "Todos los procesos cerrados" : "Todos los procesos vigentes"
+                    }
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">
+                    {esHistorico ? "Todos los procesos cerrados" : "Todos los procesos vigentes"}
+                  </SelectItem>
+                  {procesosParaFiltro.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.nombre}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="b-desde" className="text-base font-medium">Enviada desde</label>

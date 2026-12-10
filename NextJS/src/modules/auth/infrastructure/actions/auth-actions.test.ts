@@ -186,4 +186,10 @@ describe("loginAction: mensaje según el motivo del rechazo (QA 2026-11-03)", ()
     const r = await loginAction(datos);
     expect(r).toEqual({ error: expect.stringMatching(/contraseña inicial venció/i) });
   });
+
+  it("servicio no disponible: no culpa a las credenciales (incidente 2026-12-07)", async () => {
+    mockSignIn.mockResolvedValueOnce({ error: "CredentialsSignin", code: "servicio_no_disponible" });
+    const r = await loginAction(datos);
+    expect(r).toEqual({ error: expect.stringMatching(/servicio de autenticación no está disponible/i) });
+  });
 });

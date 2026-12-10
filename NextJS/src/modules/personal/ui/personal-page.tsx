@@ -70,6 +70,7 @@ export default function PersonalPage() {
   const puedeEditarNacionalidad = esAdmin || tienePermiso(permisos, "personal.editar_nacionalidad");
   const puedeGenerarDocumentos = esAdmin || tienePermiso(permisos, "documentos.generar_bajo_demanda");
   const puedeVerMovimientos = esAdmin || tienePermiso(permisos, "movimientos.ver");
+  const puedeVerOnboarding = esAdmin || tienePermiso(permisos, "postulacion.ver_bandeja");
   const puedeVerDetalle = esAdmin || tienePermiso(permisos, "personal.ver_detalle");
   const puedeExportarPdf = esAdmin || tienePermiso(permisos, "personal.exportar_pdf");
 
@@ -451,6 +452,7 @@ export default function PersonalPage() {
         revision={revisionDetalle}
         puedeGenerarDocumentos={puedeGenerarDocumentos}
         puedeVerMovimientos={puedeVerMovimientos}
+        puedeVerOnboarding={puedeVerOnboarding}
       />
     </PageLayout>
   );

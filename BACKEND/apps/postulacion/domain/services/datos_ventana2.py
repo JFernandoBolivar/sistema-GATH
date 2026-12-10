@@ -55,6 +55,11 @@ tallas, estado/municipio/parroquia), de modo que la promoción los copia sin tra
       }, ...],                                   (máx. 15, sin repetir)
       "sin_idiomas": true | false
       "rif": "L-NNNNNNNN-D"                      (F-8; opcional; letra V/E/J/P/G, 8 dígitos y verificador; se normaliza)
+      "contacto_emergencia": {                   (opcional; si se informa, los tres campos son obligatorios)
+        "nombre": texto <= 150
+        "parentesco_id": id                      (catálogo de parentescos del sistema)
+        "telefono": teléfono válido
+      }
     }
 
 Un borrador anterior a F-8 (sin estas claves) sigue siendo válido; solo al ENVIAR se exige al menos un estudio.
@@ -65,11 +70,12 @@ import re
 from datetime import date
 
 from core.domain.exceptions import ValidationError
+from core.domain.validacion_personas import validar_nombre, validar_telefono
 
 SECCIONES = (
     'familiares', 'sin_familiares', 'vivienda', 'salud', 'tallas',
     'estudios', 'cursos', 'sin_cursos', 'trabajo_antes_en_conatel', 'antecedentes', 'sin_antecedentes',
-    'idiomas', 'sin_idiomas', 'rif',
+    'idiomas', 'sin_idiomas', 'rif', 'contacto_emergencia',
 )
 MAX_FAMILIARES = 20
 MAX_ESTUDIOS = 10
@@ -94,6 +100,7 @@ _CLAVES_ESTUDIO = frozenset({'nivel_academico_id', 'carrera_id', 'mencion_id', '
 _CLAVES_CURSO = frozenset({'capacitacion_id', 'institucion_id', 'fecha_inicio', 'fecha_fin', 'horas'})
 _CLAVES_ANTECEDENTE = frozenset({'organismo_id', 'fecha_ingreso', 'fecha_egreso'})
 _CLAVES_IDIOMA = frozenset({'idioma_id', 'otro_idioma', 'nivel'})
+_CLAVES_CONTACTO_EMERGENCIA = frozenset({'nombre', 'parentesco_id', 'telefono'})
 
 OBLIGATORIOS_FAMILIAR = ('primer_nombre', 'primer_apellido', 'parentesco_id', 'sexo_id', 'fecha_nacimiento')
 OBLIGATORIOS_VIVIENDA = ('condicion_vivienda_id', 'estado_id', 'municipio_id', 'parroquia_id', 'codigo_postal_id', 'direccion_exacta')
@@ -287,6 +294,38 @@ def _idioma(item, indice: int) -> dict:
     return out
 
 
+def _contacto_emergencia(valor) -> dict:
+    """Opcional: vacío o completo (nombre, parentesco del catálogo y teléfono)."""
+    ce = _solo_claves(valor, _CLAVES_CONTACTO_EMERGENCIA, "el contacto de emergencia", 'contacto_emergencia')
+    out: dict = {}
+    for clave, v in ce.items():
+        if v in (None, ''):
+            continue
+        campo = f'contacto_emergencia.{clave}'
+        if clave == 'nombre':
+            try:
+                out['nombre'] = validar_nombre(
+                    _texto(v, "El nombre del contacto", campo, 150), edicion=True, etiqueta="El nombre del contacto",
+                )
+            except ValueError as e:
+                raise _error(str(e), campo) from e
+        elif clave == 'parentesco_id':
+            out['parentesco_id'] = _id(v, "El parentesco", campo)
+        elif clave == 'telefono':
+            try:
+                out['telefono'] = validar_telefono(
+                    _texto(v, "El teléfono del contacto", campo, 30), etiqueta="El teléfono del contacto",
+                ) or ''
+            except ValueError as e:
+                raise _error(str(e), campo) from e
+    if out and not all(out.get(k) for k in ('nombre', 'parentesco_id', 'telefono')):
+        raise _error(
+            "Complete el nombre, el parentesco y el teléfono del contacto de emergencia, o déjelo vacío.",
+            'contacto_emergencia',
+        )
+    return out
+
+
 def _booleano(valor, etiqueta: str, campo: str) -> bool:
     if not isinstance(valor, bool):
         raise _error(f"«{etiqueta}» debe ser verdadero o falso.", campo)
@@ -356,6 +395,8 @@ def validar_datos_ventana2(datos, hoy: date) -> dict:
     if 'idiomas' in datos:
         lista = _lista(datos['idiomas'], "Los idiomas", 'idiomas', MAX_IDIOMAS)
         limpio['idiomas'] = [_idioma(item, i) for i, item in enumerate(lista)]
+    if 'contacto_emergencia' in datos:
+        limpio['contacto_emergencia'] = _contacto_emergencia(datos['contacto_emergencia'])
     for clave, etiqueta in (
         ('sin_cursos', 'Sin cursos'), ('sin_antecedentes', 'Sin experiencia en la Administración Pública'),
         ('sin_idiomas', 'Sin idiomas'), ('trabajo_antes_en_conatel', '¿Trabajó antes en CONATEL?'),
@@ -378,8 +419,10 @@ def ids_de_catalogo(datos: dict) -> dict[str, list]:
     v, s, t = datos.get('vivienda') or {}, datos.get('salud') or {}, datos.get('tallas') or {}
     estudios, cursos = datos.get('estudios') or [], datos.get('cursos') or []
     antecedentes, idiomas = datos.get('antecedentes') or [], datos.get('idiomas') or []
+    ce = datos.get('contacto_emergencia') or {}
     return {
-        'parentesco': [f['parentesco_id'] for f in familiares if f.get('parentesco_id')],
+        'parentesco': [f['parentesco_id'] for f in familiares if f.get('parentesco_id')]
+        + ([ce['parentesco_id']] if ce.get('parentesco_id') else []),
         'sexo': [f['sexo_id'] for f in familiares if f.get('sexo_id')],
         'condicion_vivienda': [v['condicion_vivienda_id']] if v.get('condicion_vivienda_id') else [],
         'codigo_postal': [v['codigo_postal_id']] if v.get('codigo_postal_id') else [],

@@ -47,6 +47,7 @@ def test_catalogos_traen_los_mismos_catalogos_del_expediente_y_la_cascada_geogra
     c, _ = post
     d = datos(c.get(f'{BASE}/ventana2/catalogos/'))
     assert {p['nombre'] for p in d['parentescos']} == {'HIJO(A)', 'CONYUGE'}   # AMIGO no aplica a familiares
+    assert {p['nombre'] for p in d['parentescos_emergencia']} == {'HIJO(A)', 'CONYUGE', 'AMIGO'}
     hijo = next(p for p in d['parentescos'] if p['nombre'] == 'HIJO(A)')
     assert hijo['es_hijo'] and hijo['permite_orden_hijo'] and hijo['sin_cedula_hasta_edad'] == 9
     assert {s['nombre'] for s in d['sexos']} == {'F', 'M'}

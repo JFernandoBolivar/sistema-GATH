@@ -13,6 +13,8 @@ from apps.fe_de_vida.presentation.views.pasivo_views import (
     ProcesoVigenteView,
 )
 from apps.fe_de_vida.presentation.views.proceso_views import (
+    ParticipantesProrrogaView,
+    ProrrogasLoteView,
     AbrirProcesoView,
     CerrarProcesoView,
     ExtenderProrrogaView,
@@ -89,7 +91,15 @@ urlpatterns = [
     path('procesos/<uuid:proceso_id>/', ProcesoView.as_view(), name='proceso'),
     path('procesos/<uuid:proceso_id>/abrir/', AbrirProcesoView.as_view(), name='abrir_proceso'),
     path('procesos/<uuid:proceso_id>/cerrar/', CerrarProcesoView.as_view(), name='cerrar_proceso'),
+    path(
+        'procesos/<uuid:proceso_id>/participantes/',
+        ParticipantesProrrogaView.as_view(), name='participantes_prorroga',
+    ),
     path('procesos/<uuid:proceso_id>/prorrogas/', ProrrogasView.as_view(), name='prorrogas'),
+    path(
+        'procesos/<uuid:proceso_id>/prorrogas/lote/',
+        ProrrogasLoteView.as_view(), name='prorrogas_lote',
+    ),
     path(
         'procesos/<uuid:proceso_id>/prorrogas/<uuid:prorroga_id>/extender/',
         ExtenderProrrogaView.as_view(), name='extender_prorroga',

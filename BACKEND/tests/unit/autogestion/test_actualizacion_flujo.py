@@ -24,7 +24,10 @@ from apps.autogestion.application.use_cases.solicitud_ciclo import (
     prorrogar_ventana,
     solicitar_actualizacion,
 )
+from apps.autogestion.domain.entities.solicitud_actualizacion import SolicitudActualizacion
+from apps.autogestion.domain.services.politica_condicion import PoliticaAutogestion
 from apps.autogestion.domain.value_objects.estado_solicitud import EstadoSolicitud
+from apps.autogestion.domain.value_objects.secciones import ORIGEN_ACTUALIZACION
 from core.domain.exceptions import ConflictError, NotFoundError, ValidationError
 from tests.unit.autogestion.memoria_actualizacion import AHORA, BIENESTAR, TRABAJADOR, Mundo
 
@@ -398,3 +401,22 @@ def test_el_checklist_configurado_manda_sobre_los_codigos_historicos():
     ]
     with pytest.raises(ValidationError):
         soporte(m, sol, seccion='formacion', tipo='TITULO')
+
+
+def test_un_proceso_de_rrhh_no_queda_limitado_por_la_politica_de_autoservicio():
+    """El proceso define los campos: una política vacía (p. ej. pasivo sin autoservicio) no bloquea."""
+    m = Mundo()
+    sol = SolicitudActualizacion.abierta_por_proceso(
+        cedula=TRABAJADOR, proceso_id='p1', secciones=('contacto',),
+        campos=('employee.telefono_movil',), motivo='Proceso de RRHH',
+        fin=AHORA + timedelta(days=5), actor=BIENESTAR, ahora=AHORA,
+    )
+    creada = m.solicitudes.crear(sol)
+    politica = PoliticaAutogestion(condicion='PASIVO', habilitado=False, secciones=frozenset())
+
+    guardar_borrador(
+        m.solicitudes, m.cambios, m.ficha, solicitud_id=creada.id, cedula=TRABAJADOR,
+        items=[tel('04141234567')], version=None, ahora=AHORA, politica=politica,
+    )
+
+    assert len(m.cambios.listar(ORIGEN_ACTUALIZACION, creada.id)) == 1

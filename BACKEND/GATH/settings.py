@@ -70,6 +70,7 @@ INSTALLED_APPS = [
     'apps.auditoria',
     'apps.exportaciones',
     'apps.carga_masiva',
+    'apps.registros',
 ]
 
 AUTH_USER_MODEL = 'identidad.CuentaModel'
@@ -343,6 +344,10 @@ CELERY_RUTAS_POR_COLA = {
     # Vencimientos, limpiezas y barridos programados.
     'autogestion.expirar_ventanas': {'queue': 'maint'},
     'autogestion.avisar_ventanas_por_expirar': {'queue': 'maint'},
+    'autogestion.abrir_procesos_programados': {'queue': 'maint'},
+    'autogestion.cerrar_procesos_vencidos': {'queue': 'maint'},
+    'autogestion.recordar_procesos': {'queue': 'maint'},
+    'autogestion.conciliar_alcance_procesos': {'queue': 'maint'},
     'cargos.procesar_vencimientos_prestamos': {'queue': 'maint'},
     'configuracion.purgar_retencion': {'queue': 'maint'},
     'core.metricas_cola': {'queue': 'maint'},
@@ -351,8 +356,11 @@ CELERY_RUTAS_POR_COLA = {
     'fe_de_vida.enviar_recordatorios': {'queue': 'maint'},
     'identidad.sincronizar_cuentas_trabajadores': {'queue': 'maint'},
     'identidad.vencer_claves_iniciales_antiguas': {'queue': 'maint'},
+    'postulacion.cerrar_periodos_vencidos': {'queue': 'maint'},
     'postulacion.liberar_reservas_vencidas': {'queue': 'maint'},
+    'registros.limpiar_borradores_vencidos': {'queue': 'maint'},
     # Cola por defecto (explícitas para que el test detecte tareas sin clasificar).
+    'autogestion.notificar_evento_proceso': {'queue': 'gath'},
     'core.ping': {'queue': 'gath'},
     'configuracion.aplicar_correo_acceso_lote': {'queue': 'gath'},
     'identidad.restablecer_acceso_en_bloque': {'queue': 'gath'},
@@ -378,6 +386,23 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'autogestion.avisar_ventanas_por_expirar',
         'schedule': 1800.0,  # cada 30 minutos
     },
+    # Procesos de actualización de RRHH: apertura programada, cierre vencido y recordatorios.
+    'autogestion-abrir-procesos-programados': {
+        'task': 'autogestion.abrir_procesos_programados',
+        'schedule': 600.0,  # cada 10 minutos
+    },
+    'autogestion-cerrar-procesos-vencidos': {
+        'task': 'autogestion.cerrar_procesos_vencidos',
+        'schedule': 900.0,  # cada 15 minutos
+    },
+    'autogestion-recordar-procesos': {
+        'task': 'autogestion.recordar_procesos',
+        'schedule': crontab(hour=8, minute=5),
+    },
+    'autogestion-conciliar-alcance-procesos': {
+        'task': 'autogestion.conciliar_alcance_procesos',
+        'schedule': crontab(hour=6, minute=0),
+    },
     # Exportaciones: cancela las atascadas, borra del almacén los archivos vencidos (idempotente).
     'exportaciones-purgar': {
         'task': 'exportaciones.purgar',
@@ -386,6 +411,11 @@ CELERY_BEAT_SCHEDULE = {
     # Fe de vida (C17): cierra los procesos ABIERTOS cuya fecha de cierre ya pasó (idempotente).
     'fe-de-vida-cerrar-procesos-vencidos': {
         'task': 'fe_de_vida.cerrar_procesos_vencidos',
+        'schedule': 900.0,  # cada 15 minutos
+    },
+    # Captación (A2): cierra los períodos ABIERTOS cuya fecha de cierre ya pasó (idempotente).
+    'postulacion-cerrar-periodos-vencidos': {
+        'task': 'postulacion.cerrar_periodos_vencidos',
         'schedule': 900.0,  # cada 15 minutos
     },
     # Fe de vida (C8): recordatorios previos al cierre, configurables por proceso (una vez al día).
@@ -425,6 +455,11 @@ CELERY_BEAT_SCHEDULE = {
     'configuracion-purgar-retencion': {
         'task': 'configuracion.purgar_retencion',
         'schedule': crontab(hour=3, minute=0),
+    },
+    # Registros: elimina los borradores de alta vencidos (vigencia configurable).
+    'registros-limpiar-borradores-vencidos': {
+        'task': 'registros.limpiar_borradores_vencidos',
+        'schedule': crontab(hour=3, minute=20),
     },
 }
 

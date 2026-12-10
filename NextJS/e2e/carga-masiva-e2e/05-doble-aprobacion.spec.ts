@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import path from "path";
 import { execSync } from "child_process";
 import { iniciarSesion, tomarCaptura, verificarSinDesborde } from "./helpers";
@@ -21,12 +21,12 @@ test.describe("Suite 05: Doble Aprobación, Rechazo con Motivo y Reversión", ()
     setRequiereAprobacion(false);
   });
 
-  async function cambiarUsuario(page: any, email: string, pass: string) {
+  async function cambiarUsuario(page: Page, email: string, pass: string) {
     await page.context().clearCookies();
     await iniciarSesion(page, email, pass);
   }
 
-  async function subirArchivo(page: any, nombreArchivo: string) {
+  async function subirArchivo(page: Page, nombreArchivo: string) {
     const btnListo = page.getByRole("button", { name: /ya tengo el archivo listo/i });
     if (await btnListo.isVisible()) {
       await btnListo.click();

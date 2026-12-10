@@ -48,6 +48,7 @@ from core.domain.configuracion import (
     CLAVE_NOTIFICAR_BIENESTAR_POR_CORREO,
     CLAVE_NOTIFICAR_MOVIMIENTOS_POR_CORREO,
     CLAVE_PASSWORD_INICIAL_DIAS,
+    CLAVE_REGISTRO_BORRADOR_DIAS,
     CLAVE_RETENCION_EVIDENCIAS_DIAS,
     CLAVE_RETENCION_NOTIFICACIONES_DIAS,
     CLAVE_RETENCION_OUTBOX_DIAS,
@@ -334,6 +335,19 @@ DEFINICIONES = (
         grupo=GRUPO_PLAZOS,
         tipo=TIPO_ENTERO,
         defecto='1',
+        minimo=1,
+        maximo=30,
+    ),
+    ParametroDefinicion(
+        clave=CLAVE_REGISTRO_BORRADOR_DIAS,
+        etiqueta='Vigencia del borrador de registro',
+        descripcion=(
+            'Días que se conserva un borrador de alta de trabajador activo o pasivo antes de '
+            'eliminarse automáticamente. Se borra al finalizar o descartar el registro.'
+        ),
+        grupo=GRUPO_PLAZOS,
+        tipo=TIPO_ENTERO,
+        defecto='3',
         minimo=1,
         maximo=30,
     ),

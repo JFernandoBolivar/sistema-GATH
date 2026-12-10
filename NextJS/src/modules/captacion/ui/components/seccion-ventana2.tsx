@@ -6,16 +6,16 @@ function Fila({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   const vacio = valor === "No informado";
   return (
     <div className="min-w-0">
-      <dt className="text-sm text-muted-foreground">{etiqueta}</dt>
-      <dd className={vacio ? "italic text-muted-foreground" : "break-words font-medium"}>{valor}</dd>
+      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{etiqueta}</dt>
+      <dd className={vacio ? "text-[15px] italic text-muted-foreground" : "break-words text-[15px] font-medium"}>{valor}</dd>
     </div>
   );
 }
 
 function Bloque({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border bg-card p-4 sm:p-5">
-      <h3 className="mb-3 text-lg font-semibold">{titulo}</h3>
+    <section className="rounded-xl border border-border/70 bg-card p-4 sm:p-5">
+      <h3 className="mb-3 text-base font-semibold">{titulo}</h3>
       {children}
     </section>
   );
@@ -31,7 +31,7 @@ const ListaItems = ({ items, vacio }: { items: { titulo: string; filas: { etique
   ) : (
     <ul className="grid gap-3 md:grid-cols-2">
       {items.map((x, i) => (
-        <li key={i} className="rounded-lg border p-3">
+        <li key={i} className="rounded-lg bg-muted/30 p-3">
           <p className="mb-2 font-semibold">{x.titulo}</p>
           <Rejilla filas={x.filas} />
         </li>
@@ -53,12 +53,12 @@ export function SeccionVentana2({ detalle }: { detalle: DetalleExpediente }) {
   return (
     <div className="flex flex-col gap-4">
       {faltantes.length > 0 ? (
-        <section className="rounded-xl border border-warning/40 bg-warning-soft p-4" data-testid="ventana2-faltantes">
-          <h3 className="flex items-center gap-2 font-semibold"><AlertCircle className="size-5" aria-hidden /> Falta {faltantes.length} {faltantes.length === 1 ? "dato" : "datos"}</h3>
-          <ul className="mt-2 list-disc pl-5 text-sm">{faltantes.map((f) => <li key={`${f.campo}-${f.mensaje}`}>{f.mensaje}</li>)}</ul>
+        <section className="rounded-xl border border-warning/30 bg-card p-4" data-testid="ventana2-faltantes">
+          <h3 className="flex items-center gap-2 font-semibold"><AlertCircle className="size-5 text-warning" aria-hidden /> Falta {faltantes.length} {faltantes.length === 1 ? "dato" : "datos"}</h3>
+          <ul className="mt-2 list-disc pl-5 text-sm text-muted-foreground">{faltantes.map((f) => <li key={`${f.campo}-${f.mensaje}`}>{f.mensaje}</li>)}</ul>
         </section>
       ) : (
-        <p className="flex items-center gap-2 rounded-xl border border-success/40 bg-success-soft p-3 text-sm font-medium text-success"><CheckCircle2 className="size-5" aria-hidden /> Los datos complementarios están completos.</p>
+        <p className="flex items-center gap-2 rounded-xl border border-success/30 bg-card p-3 text-sm font-medium"><CheckCircle2 className="size-5 text-success" aria-hidden /> Los datos complementarios están completos.</p>
       )}
       <Bloque titulo="Familiares">
         {v.sinFamiliares ? (
@@ -68,7 +68,7 @@ export function SeccionVentana2({ detalle }: { detalle: DetalleExpediente }) {
         ) : (
           <ul className="grid gap-3 md:grid-cols-2">
             {v.familiares.map((f, i) => (
-              <li key={i} className="rounded-lg border p-3">
+              <li key={i} className="rounded-lg bg-muted/30 p-3">
                 <p className="mb-2 font-semibold">{f.titulo}</p>
                 <Rejilla filas={f.filas} />
               </li>

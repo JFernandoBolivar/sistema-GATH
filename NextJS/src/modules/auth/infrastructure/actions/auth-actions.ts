@@ -48,6 +48,9 @@ const MENSAJE_PASSWORD_INICIAL_VENCIDA =
 
 const MENSAJE_CUENTA_BLOQUEADA =
   "Su cuenta está bloqueada temporalmente por varios intentos fallidos. Espere unos minutos e intente de nuevo, o use ¿Olvidó su contraseña?";
+// Fallo del backend (5xx/red): no se debe culpar a las credenciales.
+const MENSAJE_SERVICIO_NO_DISPONIBLE =
+  "El servicio de autenticación no está disponible en este momento. Intente de nuevo en unos minutos.";
 // Genérico a propósito: no dice si falló el correo o la contraseña (no ayuda a adivinar cuentas).
 const MENSAJE_CREDENCIALES = "Correo o contraseña incorrectos.";
 
@@ -66,6 +69,7 @@ function erroresDeZod(error: ZodError): Record<string, string[]> {
 function mensajeDeFallo(codigo: string | undefined): string {
   if (codigo === "password_inicial_vencida") return MENSAJE_PASSWORD_INICIAL_VENCIDA;
   if (codigo === "cuenta_bloqueada") return MENSAJE_CUENTA_BLOQUEADA;
+  if (codigo === "servicio_no_disponible") return MENSAJE_SERVICIO_NO_DISPONIBLE;
   return MENSAJE_CREDENCIALES;
 }
 

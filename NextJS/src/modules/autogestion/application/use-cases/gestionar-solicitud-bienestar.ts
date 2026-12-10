@@ -21,6 +21,7 @@ export async function listarBandeja(
   return repo.listarBandeja({
     estado: filtros.estado || undefined,
     cedula: filtros.cedula?.trim() || undefined,
+    proceso: filtros.proceso || undefined,
     limit,
     offset,
   });

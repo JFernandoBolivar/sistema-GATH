@@ -21,6 +21,15 @@ import {
 
 import PageLayout from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/components/select";
+import { Textarea } from "@/shared/ui/components/textarea";
+import { MOTIVOS_CARNET_BASE } from "../domain/value-objects/motivos-carnet";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -38,7 +47,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ContadorCaracteres } from "@/components/contador-caracteres";
 import { LIMITES_TEXTO } from "@/shared/validation/limites-texto";
 import { CarnetReal } from "./components/carnet-real";
 import { PrivacidadCarnetDialog } from "@/modules/carnetizacion/ui/components/privacidad-carnet-dialog";
@@ -49,6 +57,8 @@ import {
   solicitarCarnetAction,
 } from "../infrastructure/actions/autogestion-actions";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+
+
 
 export function MiCarnetView() {
   const { data, isLoading, mutate } = useSWR("mi-expediente-portal", () =>
@@ -537,41 +547,32 @@ export function MiCarnetView() {
               <label htmlFor="modal_motivo_id" className="text-sm font-medium text-foreground block">
                 Motivo de la solicitud *
               </label>
-              <select
-                id="modal_motivo_id"
-                value={motivoEfectivo}
-                onChange={(e) => setMotivoSeleccionado(Number(e.target.value))}
-                className="w-full h-10 px-3 bg-background border border-input rounded-md text-foreground text-sm focus:ring-2 focus:ring-primary focus:outline-none"
+              <Select
+                value={String(motivoEfectivo)}
+                onValueChange={(valor) => setMotivoSeleccionado(Number(valor))}
               >
-                {motivosDisponibles.length > 0 ? (
-                  motivosDisponibles.map((m: { id: number; nombre: string; descripcion?: string }) => {
-                    const esRepetido =
-                      !m.descripcion ||
-                      m.nombre.trim().toUpperCase() === m.descripcion.trim().toUpperCase();
-                    const texto = esRepetido ? m.nombre : `${m.nombre} — ${m.descripcion}`;
-                    return (
-                      <option key={m.id} value={m.id}>
-                        {texto}
-                      </option>
-                    );
-                  })
-                ) : yaTieneCredencial ? (
-                  <>
-                    <option value={2}>RENOVACIÓN — Vencimiento de credencial</option>
-                    <option value={3}>PÉRDIDA — Extravío de credencial previa</option>
-                    <option value={4}>DAÑO — Deterioro del material físico</option>
-                    <option value={5}>ACTUALIZACIÓN — Cambio de cargo o adscripción</option>
-                  </>
-                ) : (
-                  <>
-                    <option value={1}>PRIMERA EMISIÓN — Nuevo ingreso a CONATEL</option>
-                    <option value={2}>RENOVACIÓN — Vencimiento de credencial</option>
-                    <option value={3}>PÉRDIDA — Extravío de credencial previa</option>
-                    <option value={4}>DAÑO — Deterioro del material físico</option>
-                    <option value={5}>ACTUALIZACIÓN — Cambio de cargo o adscripción</option>
-                  </>
-                )}
-              </select>
+                <SelectTrigger id="modal_motivo_id" className="h-11 w-full text-sm">
+                  <SelectValue placeholder="Seleccione un motivo" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(motivosDisponibles.length > 0
+                    ? motivosDisponibles.map((m: { id: number; nombre: string; descripcion?: string }) => {
+                        const esRepetido =
+                          !m.descripcion ||
+                          m.nombre.trim().toUpperCase() === m.descripcion.trim().toUpperCase();
+                        return {
+                          id: m.id,
+                          texto: esRepetido ? m.nombre : `${m.nombre} — ${m.descripcion}`,
+                        };
+                      })
+                    : MOTIVOS_CARNET_BASE.filter((m) => !yaTieneCredencial || m.id !== 1)
+                  ).map((m) => (
+                    <SelectItem key={m.id} value={String(m.id)}>
+                      {m.texto}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               {yaTieneCredencial && (
                 <p className="text-[11px] text-muted-foreground">
                   Usted ya posee una credencial; seleccione el motivo de la reposición,
@@ -584,16 +585,15 @@ export function MiCarnetView() {
               <label htmlFor="modal_observaciones" className="text-sm font-medium text-foreground block">
                 Observaciones o Justificación (Opcional)
               </label>
-              <textarea
+              <Textarea
                 id="modal_observaciones"
                 rows={3}
                 maxLength={LIMITES_TEXTO.observacion.max}
                 value={observaciones}
                 onChange={(e) => setObservaciones(e.target.value)}
                 placeholder="Indique detalles adicionales de su solicitud..."
-                className="w-full p-2.5 bg-background border border-input rounded-md text-foreground text-sm focus:ring-2 focus:ring-primary focus:outline-none resize-none"
+                className="resize-none"
               />
-              <ContadorCaracteres valor={observaciones} max={LIMITES_TEXTO.observacion.max} />
             </div>
 
             <div className="p-3 bg-primary/5 border border-primary/20 rounded-lg text-xs space-y-1 text-muted-foreground">

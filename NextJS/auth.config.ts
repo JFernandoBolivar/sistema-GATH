@@ -53,6 +53,16 @@ interface AccesoPostulanteData {
   expediente: { numero: string; estado: string };
 }
 
+/**
+ * Backend caído o dependencia interna no disponible (p. ej. Redis del
+ * throttling, HTTP 5xx). No es una credencial mala: si se mostrara el mensaje
+ * genérico, el usuario creería que su contraseña está mal y reintentaría en
+ * vano (incidente 2026-12-07: login 500 por `redis` inalcanzable).
+ */
+class ServicioNoDisponible extends CredentialsSignin {
+  code = "servicio_no_disponible";
+}
+
 interface BackendEnvelope<T> {
   status: string;
   data: T;
@@ -121,13 +131,22 @@ export default {
           password: data.password,
         };
 
-        const loginRes = await fetch(`${BACKEND}api/v1/identidad/auth/login/`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        });
+        let loginRes: Response;
+        try {
+          loginRes = await fetch(`${BACKEND}api/v1/identidad/auth/login/`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+        } catch {
+          // Red caída / backend inalcanzable: jamás es "contraseña incorrecta".
+          throw new ServicioNoDisponible();
+        }
 
         if (!loginRes.ok) {
+          // 5xx = fallo interno del backend (BD, caché, throttling). No suma
+          // intento fallido y tampoco debe culpar a las credenciales.
+          if (loginRes.status >= 500) throw new ServicioNoDisponible();
           const cuerpo = (await loginRes.json().catch(() => null)) as {
             data?: { password_inicial_vencida?: boolean; bloqueada_hasta?: string };
           } | null;
@@ -225,7 +244,8 @@ export default {
 
         const { data } = (await res.json()) as BackendEnvelope<AccesoPostulanteData>;
         const expiraEl = Math.floor(new Date(data.expira_el).getTime() / 1000);
-        if (!data.token || Number.isNaN(expiraEl)) throw new FalloAccesoPostulante("SERVICIO_NO_DISPONIBLE");
+        if (!data.token || Number.isNaN(expiraEl))
+          throw new FalloAccesoPostulante("SERVICIO_NO_DISPONIBLE");
 
         return {
           id: `postulante:${parsed.data.cedula}`,

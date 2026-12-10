@@ -4,6 +4,7 @@ Mappers ORM <-> entidades de la solicitud de actualización.
 from apps.autogestion.domain.entities.solicitud_actualizacion import (
     CambioPropuesto,
     DatosComplementarios,
+    ORIGEN_TRABAJADOR,
     ProrrogaVentana,
     SeccionAutogestionable,
     SoporteDocumental,
@@ -23,6 +24,7 @@ def solicitud_a_entidad(m) -> SolicitudActualizacion:
         version=m.version, fecha_solicitud=m.created_at, fecha_envio=m.fecha_envio, fecha_decision=m.fecha_decision,
         campos_solicitados=tuple(m.campos_solicitados or ()), campos_habilitados=tuple(m.campos_habilitados or ()),
         motivo_devolucion=m.motivo_devolucion, devuelta_por=m.devuelta_por, fecha_devolucion=m.fecha_devolucion,
+        proceso_id=str(m.proceso_id) if m.proceso_id else None, origen=getattr(m, 'origen', ORIGEN_TRABAJADOR),
     )
 
 
@@ -35,6 +37,7 @@ def campos_de_solicitud(s: SolicitudActualizacion) -> dict:
         'motivo_decision': s.motivo_decision, 'fecha_envio': s.fecha_envio, 'fecha_decision': s.fecha_decision,
         'campos_solicitados': list(s.campos_solicitados), 'campos_habilitados': list(s.campos_habilitados),
         'motivo_devolucion': s.motivo_devolucion, 'devuelta_por': s.devuelta_por, 'fecha_devolucion': s.fecha_devolucion,
+        'proceso_id': s.proceso_id, 'origen': s.origen,
     }
 
 

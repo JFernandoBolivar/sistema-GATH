@@ -8,7 +8,7 @@ import {
   rechazarSolicitud,
 } from "./gestionar-fe-de-vida-bienestar";
 import { subirEvidencia } from "./gestionar-fe-de-vida-pasivo";
-import { crearProceso, listarCobertura, prorrogarProceso } from "./gestionar-procesos";
+import { crearProceso, listarCobertura, prorrogarProceso, prorrogarProcesoLote } from "./gestionar-procesos";
 import { normalizarPagina } from "./paginacion";
 
 const pagina = { count: 0, limit: 10, offset: 0, results: [] };
@@ -22,6 +22,7 @@ function repoFake(): RepoFeDeVida {
     aprobarDirecto: vi.fn().mockResolvedValue(s),
     crearProceso: vi.fn().mockResolvedValue({}),
     prorrogar: vi.fn().mockResolvedValue({}),
+    prorrogarLote: vi.fn().mockResolvedValue([]),
     subirEvidencia: vi.fn().mockResolvedValue(s),
   } as unknown as RepoFeDeVida;
 }
@@ -106,6 +107,33 @@ describe("procesos y prórrogas", () => {
     ).rejects.toThrow(/cédula/);
     await prorrogarProceso(repo, "p", { nuevaFechaLimite: "2026-12-10T08:00", motivo: "m", cedula: "" });
     expect(repo.prorrogar).toHaveBeenCalledWith("p", expect.objectContaining({ cedula: undefined }));
+  });
+  it("la prórroga en lote exige al menos un pasivo y deduplica las cédulas", async () => {
+    const repo = repoFake();
+    await expect(
+      prorrogarProcesoLote(repo, "p", {
+        nuevaFechaLimite: "2026-12-10T08:00",
+        motivo: "Motivo de la prórroga",
+        cedulas: [" ", ""],
+      }),
+    ).rejects.toThrow(/al menos un pasivo/);
+    await expect(
+      prorrogarProcesoLote(repo, "p", {
+        nuevaFechaLimite: "2026-12-10T08:00",
+        motivo: "Motivo de la prórroga",
+        cedulas: ["5111111", "abc"],
+      }),
+    ).rejects.toThrow(/formato inválido/);
+    await prorrogarProcesoLote(repo, "p", {
+      nuevaFechaLimite: "2026-12-10T08:00",
+      motivo: "Motivo de la prórroga",
+      cedulas: ["5111111", "5111111", "5222222"],
+    });
+    expect(repo.prorrogarLote).toHaveBeenCalledWith("p", {
+      nuevaFechaLimite: "2026-12-10T08:00",
+      motivo: "Motivo de la prórroga",
+      cedulas: ["5111111", "5222222"],
+    });
   });
   it("la cobertura omite los filtros falsos", async () => {
     const repo = repoFake();

@@ -56,6 +56,15 @@ vi.mock("./opciones-catalogo", () => ({
   }),
 }));
 
+async function elegirOpcion(
+  user: ReturnType<typeof userEvent.setup>,
+  etiqueta: RegExp,
+  opcion: RegExp | string,
+) {
+  await user.click(screen.getByRole("combobox", { name: etiqueta }));
+  await user.click(await screen.findByRole("option", { name: opcion }));
+}
+
 const definicion = SECCIONES_DEF.vivienda.entidades.find((e) => e.entidad === "datos_vivienda")!;
 const esquema = esquemaDeEntidad("vivienda", "datos_vivienda")!;
 
@@ -111,8 +120,7 @@ describe("FormularioRegistro - Vivienda condicional presencial/autogestión (P11
     await user.type(dirInput, "Alexanderplatz 1, edificio 2");
 
     // Seleccionar condición
-    const condicionSelect = screen.getByLabelText(/Condición de la vivienda/i);
-    await user.selectOptions(condicionSelect, "1");
+    await elegirOpcion(user, /Condición de la vivienda/i, "PROPIA");
 
     await user.click(screen.getByRole("button", { name: /Agregar al borrador/i }));
 
@@ -151,8 +159,7 @@ describe("FormularioRegistro - Vivienda condicional presencial/autogestión (P11
 
     // Intentar guardar sin elegir estado/municipio/parroquia
     await user.type(screen.getByLabelText(/Dirección exacta/i), "Calle Bolívar casa 5");
-    const condicionSelect = screen.getByLabelText(/Condición de la vivienda/i);
-    await user.selectOptions(condicionSelect, "1");
+    await elegirOpcion(user, /Condición de la vivienda/i, "PROPIA");
 
     await user.click(screen.getByRole("button", { name: /Agregar al borrador/i }));
 
@@ -231,7 +238,7 @@ describe("FormularioRegistro - actualizar mi vivienda (cascada)", () => {
       expect(screen.getByLabelText(/Dirección exacta/i)).toBeInTheDocument();
     });
 
-    await user.selectOptions(screen.getByLabelText(/^País/i), "25");
+    await elegirOpcion(user, /^País/i, "ALEMANIA");
 
     expect(await screen.findByRole("textbox", { name: /Ciudad o región/i })).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: /Estado/i })).not.toBeInTheDocument();
@@ -256,8 +263,8 @@ describe("FormularioRegistro - actualizar mi vivienda (cascada)", () => {
     await waitFor(() => {
       expect(screen.getByLabelText(/Dirección exacta/i)).toBeInTheDocument();
     });
-    await user.selectOptions(screen.getByLabelText(/^País/i), "25");
-    await user.selectOptions(screen.getByLabelText(/^País/i), "1");
+    await elegirOpcion(user, /^País/i, "ALEMANIA");
+    await elegirOpcion(user, /^País/i, "VENEZUELA");
 
     await user.click(screen.getByRole("button", { name: /Guardar cambio/i }));
 

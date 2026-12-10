@@ -11,7 +11,6 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useForm, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { Button } from "@/shared/ui/components/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/shared/ui/components/card";
 import { Combobox } from "@/shared/ui/components/combobox";
 import {
@@ -30,6 +29,8 @@ import type { CatalogosExpedienteDTO } from "../../application/dtos/empleado-dto
 import { crearPasoDwellingSchema, type PasoDwellingType } from "../schema/schema-registro-pasos";
 import { useCatalogoDependiente } from "../use-catalogo-dependiente";
 import { useErroresDelPaso, type ErroresServidor } from "./errores-registro";
+import { AccionesPaso, type AccionesBorradorPaso } from "./acciones-paso";
+import { useAutoguardadoPaso } from "./use-autoguardado-paso";
 
 export function PasoDwelling({
   defaultValues,
@@ -39,6 +40,7 @@ export function PasoDwelling({
   isPending,
   erroresServidor,
   permitirPais = false,
+  acciones,
 }: {
   defaultValues: PasoDwellingType;
   onSubmit: (values: PasoDwellingType) => void;
@@ -48,6 +50,7 @@ export function PasoDwelling({
   erroresServidor?: ErroresServidor | null;
   /** O40: solo pasivos. Los activos conservan el formulario venezolano. */
   permitirPais?: boolean;
+  acciones?: AccionesBorradorPaso;
 }) {
   const esVenezuelaRef = useRef(true);
   const resolver = useCallback<Resolver<PasoDwellingType>>(
@@ -60,6 +63,7 @@ export function PasoDwelling({
     defaultValues,
   });
   useErroresDelPaso(form, erroresServidor, 6);
+  useAutoguardadoPaso(form, acciones?.onCambio);
   const paisId = useWatch({ control: form.control, name: "datos_vivienda.pais_id" });
   const paisElegido = useMemo(
     () => catalogos?.paises.find((p) => p.id === paisId),
@@ -93,7 +97,7 @@ export function PasoDwelling({
         <CardTitle>Datos Socio-economicos</CardTitle>
       </CardHeader>
       <CardContent className="gap-3">
-        <CardAction className="text-gray-500">Paso 6: Datos De Vivienda</CardAction>
+        <CardAction className="text-gray-500">Paso 7: Datos De Vivienda</CardAction>
         <div>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
@@ -305,9 +309,18 @@ export function PasoDwelling({
                   )}
                 />
               ) : null}
-              <Button className="w-full md:col-span-2" disabled={isPending}>
-                Siguiente
-              </Button>
+              <AccionesPaso
+                className="md:col-span-2"
+                onAtras={acciones?.onAtras ? () => acciones.onAtras?.(form.getValues()) : undefined}
+                onGuardar={acciones?.onGuardar ? () => acciones.onGuardar?.(form.getValues()) : undefined}
+                onCancelar={acciones?.onCancelar ? () => acciones.onCancelar?.(form.getValues()) : undefined}
+                esUltimo={acciones?.esUltimo ?? true}
+                deshabilitado={isPending}
+                guardando={acciones?.guardando}
+                puedeGuardar={acciones?.hayCambios}
+                guardadoEn={acciones?.guardadoEn}
+                errorGuardado={acciones?.errorGuardado}
+              />
             </form>
           </Form>
         </div>

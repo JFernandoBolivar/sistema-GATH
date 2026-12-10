@@ -320,10 +320,13 @@ test.describe("G · Fe de vida ciclo completo", () => {
     if (await direccion.isVisible().catch(() => false)) {
       await direccion.fill("calle E2E verificada 123");
     }
-    const condicion = page.getByLabel(/^Condición de la vivienda/i).first();
+    const condicion = page.getByLabel(/Condici[oó]n De Vivienda/i).first();
     const condicionOk = await condicion
-      .selectOption({ label: "ALQUILADA" }, { timeout: 5_000 })
-      .then(() => true)
+      .click()
+      .then(async () => {
+        await page.getByRole("option", { name: /ALQUILADA/i }).click();
+        return true;
+      })
       .catch(() => false);
     if (!condicionOk) {
       incidencias.push("No se pudo seleccionar la condición de vivienda ALQUILADA.");

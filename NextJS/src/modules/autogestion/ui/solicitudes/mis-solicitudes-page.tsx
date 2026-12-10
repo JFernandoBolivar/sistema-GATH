@@ -5,7 +5,17 @@ import Link from "next/link";
 import useSWR from "swr";
 import { ChevronLeft, ChevronRight, FilePenLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { BarraFiltros, type FiltroActivoChip } from "@/shared/ui/components/barra-filtros";
+import { CampoFecha } from "@/shared/ui/components/campo-fecha";
+import { Label } from "@/shared/ui/components/label";
 import { PageHeader } from "@/shared/ui/components/page-header";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/components/select";
 import { StatusBadge } from "@/shared/ui/components/status-badge";
 import { LineaTiempo } from "@/shared/ui/components/linea-tiempo";
 import { VistaCargando, VistaError, VistaVacia } from "@/shared/ui/components/vista-estados";
@@ -19,7 +29,6 @@ import { useRegistrarGuia } from "../guias/contexto-guia";
 import { OPCIONES_FILTRO_ESTADO, PRESENTACION_ESTADO } from "../estado-solicitud-ui";
 import { formatearFechaHora } from "../formato-solicitud";
 import { hitosSolicitud } from "./hitos-solicitud";
-import { CLASE_CONTROL } from "./selector-catalogo";
 
 /** «Mis solicitudes»: lista con estado, secciones y línea de tiempo de cada solicitud. */
 export default function MisSolicitudesPage() {
@@ -45,12 +54,48 @@ export default function MisSolicitudesPage() {
     { keepPreviousData: true },
   );
 
-  const filtrar =
-    (poner: (v: string) => void) =>
-    (ev: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-      poner(ev.target.value);
-      setOffset(0);
-    };
+  const chips: FiltroActivoChip[] = [];
+  if (estado) {
+    chips.push({
+      id: "estado",
+      label: "Estado",
+      valorLegible: OPCIONES_FILTRO_ESTADO.find((o) => o.valor === estado)?.texto ?? estado,
+      onRemover: () => {
+        setEstado("");
+        setOffset(0);
+      },
+    });
+  }
+  if (fechaDesde) {
+    chips.push({
+      id: "desde",
+      label: "Desde",
+      valorLegible: fechaDesde,
+      onRemover: () => {
+        setFechaDesde("");
+        setOffset(0);
+      },
+    });
+  }
+  if (fechaHasta) {
+    chips.push({
+      id: "hasta",
+      label: "Hasta",
+      valorLegible: fechaHasta,
+      onRemover: () => {
+        setFechaHasta("");
+        setOffset(0);
+      },
+    });
+  }
+  const hayFiltros = chips.length > 0;
+
+  function limpiar() {
+    setEstado("");
+    setFechaDesde("");
+    setFechaHasta("");
+    setOffset(0);
+  }
 
   const { iniciarGuia } = useGuia({ guia: GUIA_MIS_SOLICITUDES, autoIniciar: true });
   useRegistrarGuia(iniciarGuia);
@@ -70,58 +115,66 @@ export default function MisSolicitudesPage() {
           }
         />
       </div>
-      <div
-        data-guia-id="mis-solicitudes-filtros"
-        className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-3"
-      >
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="mis-filtro-estado" className="text-base font-medium">
-            Estado
-          </label>
-          <select
-            id="mis-filtro-estado"
-            className={CLASE_CONTROL}
-            value={estado}
-            onChange={filtrar(setEstado)}
-          >
-            {OPCIONES_FILTRO_ESTADO.map((o) => (
-              <option key={o.valor} value={o.valor}>
-                {o.texto}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="mis-filtro-desde" className="text-base font-medium">
-            Solicitada desde
-          </label>
-          <input
-            id="mis-filtro-desde"
-            type="date"
-            className={CLASE_CONTROL}
-            value={fechaDesde}
-            max={fechaHasta || undefined}
-            onChange={filtrar(setFechaDesde)}
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="mis-filtro-hasta" className="text-base font-medium">
-            Solicitada hasta
-          </label>
-          <input
-            id="mis-filtro-hasta"
-            type="date"
-            className={CLASE_CONTROL}
-            value={fechaHasta}
-            min={fechaDesde || undefined}
-            onChange={filtrar(setFechaHasta)}
-          />
-        </div>
-        {rangoInvalido ? (
-          <p role="alert" className="text-sm font-medium text-danger sm:col-span-3">
-            La fecha inicial no puede ser posterior a la final.
-          </p>
-        ) : null}
+      <div data-guia-id="mis-solicitudes-filtros">
+        <BarraFiltros
+          totalResultados={data?.count}
+          etiquetaResultados="solicitudes"
+          hayFiltrosActivos={hayFiltros}
+          onLimpiarFiltros={limpiar}
+          chipsActivos={chips}
+          tituloFiltrosMovil="Filtros de mis solicitudes"
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor="mis-filtro-estado">Estado</Label>
+            <Select
+              value={estado || "TODOS"}
+              onValueChange={(valor) => {
+                setEstado(valor === "TODOS" ? "" : valor);
+                setOffset(0);
+              }}
+            >
+              <SelectTrigger id="mis-filtro-estado" className="h-11 w-full text-sm">
+                <SelectValue placeholder="Todos los estados" />
+              </SelectTrigger>
+              <SelectContent>
+                {OPCIONES_FILTRO_ESTADO.map((o) => (
+                  <SelectItem key={o.valor || "TODOS"} value={o.valor || "TODOS"}>
+                    {o.texto}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="mis-filtro-desde">Solicitada desde</Label>
+            <CampoFecha
+              id="mis-filtro-desde"
+              valor={fechaDesde}
+              max={fechaHasta || undefined}
+              onCambiar={(valor) => {
+                setFechaDesde(valor);
+                setOffset(0);
+              }}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="mis-filtro-hasta">Solicitada hasta</Label>
+            <CampoFecha
+              id="mis-filtro-hasta"
+              valor={fechaHasta}
+              min={fechaDesde || undefined}
+              onCambiar={(valor) => {
+                setFechaHasta(valor);
+                setOffset(0);
+              }}
+            />
+          </div>
+          {rangoInvalido ? (
+            <p role="alert" className="text-sm font-medium text-danger sm:col-span-2 lg:col-span-4">
+              La fecha inicial no puede ser posterior a la final.
+            </p>
+          ) : null}
+        </BarraFiltros>
       </div>
       <div data-guia-id="mis-solicitudes-lista">
         <ListaSolicitudes
@@ -187,8 +240,14 @@ function ListaSolicitudes({
                   <p className="text-sm text-muted-foreground">
                     Solicitada el {formatearFechaHora(s.fechaSolicitud)}
                   </p>
+                  {s.origen === "PROCESO" ? (
+                    <p className="mt-1 text-sm font-medium text-info">{s.motivo}</p>
+                  ) : null}
                 </div>
-                <StatusBadge texto={p.texto} tono={p.tono} icono={p.icono} />
+                <div className="flex flex-wrap items-center gap-2">
+                  {s.origen === "PROCESO" ? <StatusBadge texto="Solicitud de RRHH" tono="info" /> : null}
+                  <StatusBadge texto={p.texto} tono={p.tono} icono={p.icono} />
+                </div>
               </div>
               <p className="mt-2 text-base">{p.ayuda}</p>
               <LineaTiempo

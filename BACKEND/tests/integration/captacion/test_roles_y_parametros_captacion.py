@@ -67,7 +67,7 @@ def _crear_roles_base():
 
 def test_permisos_de_postulacion_estan_en_el_catalogo_con_descripcion():
     catalogo = dict(PERMISOS_CATALOGO)
-    assert len(PERMISOS_POSTULACION) == 15
+    assert len(PERMISOS_POSTULACION) == 19
     for codigo in PERMISOS_POSTULACION:
         assert codigo.startswith('postulacion.')
         assert len(catalogo[codigo]) > 10

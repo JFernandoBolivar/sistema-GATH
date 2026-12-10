@@ -154,7 +154,8 @@ test.describe("Revisión de Bienestar", () => {
     await iniciarSesionComo(page, BIEN_EMAIL!, BIEN_PASSWORD!);
     await page.goto("/personal/fe-de-vida");
     await expect(page.getByRole("heading", { name: /fe de vida del personal pasivo/i })).toBeVisible();
-    await page.getByLabel(/^estado$/i).selectOption("PENDIENTE_REVISION");
+    await page.getByLabel(/^estado$/i).click();
+    await page.getByRole("option", { name: "En revisión", exact: true }).click();
     await page.getByRole("button", { name: /buscar/i }).click();
     await expect(
       page.getByRole("status").filter({ hasText: /mostrando/i }).or(page.getByText(/no hay solicitudes/i)),

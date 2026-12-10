@@ -38,6 +38,7 @@ export { normalizarRif };
 
 export type SeccionVentana2 =
   | "familiares"
+  | "emergencia"
   | "vivienda"
   | "salud"
   | "tallas"
@@ -54,10 +55,13 @@ export interface DefinicionSeccion {
   etiqueta: string;
   /** Sección del backend que cubre (`faltantes[].seccion`). */
   seccionApi: string;
+  /** Se muestra en el formulario pero no cuenta para el avance obligatorio. */
+  opcional?: boolean;
 }
 
 export const SECCIONES_VENTANA2: readonly DefinicionSeccion[] = [
   { id: "familiares", etiqueta: "Familiares", seccionApi: "familiares" },
+  { id: "emergencia", etiqueta: "Contacto de emergencia", seccionApi: "contacto_emergencia", opcional: true },
   { id: "vivienda", etiqueta: "Vivienda", seccionApi: "vivienda" },
   { id: "salud", etiqueta: "Salud", seccionApi: "salud" },
   { id: "tallas", etiqueta: "Tallas", seccionApi: "tallas" },
@@ -71,7 +75,7 @@ export const SECCIONES_VENTANA2: readonly DefinicionSeccion[] = [
 ];
 
 /** Secciones con contenido propio (las que pueden estar completas o con faltantes). */
-export const SECCIONES_CON_DATOS = SECCIONES_VENTANA2.filter((s) => s.id !== "revisar");
+export const SECCIONES_CON_DATOS = SECCIONES_VENTANA2.filter((s) => s.id !== "revisar" && !s.opcional);
 
 // --- Catálogos ---
 export interface OpcionCatalogo {
@@ -102,6 +106,7 @@ export interface MencionCatalogo extends OpcionCatalogo {
 
 export interface CatalogosVentana2 {
   parentescos: ParentescoCatalogo[];
+  parentescosEmergencia: OpcionCatalogo[];
   sexos: OpcionCatalogo[];
   condicionesVivienda: OpcionCatalogo[];
   estados: OpcionCatalogo[];
@@ -124,6 +129,7 @@ export interface CatalogosVentana2 {
 
 export const CATALOGOS_VACIOS: CatalogosVentana2 = {
   parentescos: [],
+  parentescosEmergencia: [],
   sexos: [],
   condicionesVivienda: [],
   estados: [],
@@ -173,6 +179,14 @@ export interface ValoresVivienda {
   direccionExacta: string;
   ciudadRegion: string;
 }
+
+export interface ValoresContactoEmergencia {
+  nombre: string;
+  parentescoId: string;
+  telefono: string;
+}
+
+export const CONTACTO_EMERGENCIA_VACIO: ValoresContactoEmergencia = { nombre: "", parentescoId: "", telefono: "" };
 
 export interface ValoresSalud {
   grupoSanguineoId: string;
@@ -293,6 +307,15 @@ export function viviendaDesdeDatos(datos: Crudo): ValoresVivienda {
     codigoPostalId: texto(v.codigo_postal_id),
     direccionExacta: texto(v.direccion_exacta),
     ciudadRegion: texto(v.ciudad_region),
+  };
+}
+
+export function contactoEmergenciaDesdeDatos(datos: Crudo): ValoresContactoEmergencia {
+  const ce = objeto(datos.contacto_emergencia);
+  return {
+    nombre: texto(ce.nombre),
+    parentescoId: texto(ce.parentesco_id),
+    telefono: texto(ce.telefono),
   };
 }
 
@@ -490,6 +513,17 @@ export function cuerpoVivienda(v: ValoresVivienda): Record<string, unknown> {
   return salida;
 }
 
+export function cuerpoContactoEmergencia(v: ValoresContactoEmergencia): Record<string, unknown> {
+  const salida: Record<string, unknown> = {};
+  const poner = (clave: string, valor: unknown) => {
+    if (valor !== undefined && valor !== "") salida[clave] = valor;
+  };
+  poner("nombre", recortado(v.nombre));
+  poner("parentesco_id", aId(v.parentescoId));
+  poner("telefono", v.telefono.trim());
+  return salida;
+}
+
 export function cuerpoSalud(v: ValoresSalud): Record<string, unknown> {
   const salida: Record<string, unknown> = {
     alergias: v.alergias,
@@ -592,7 +626,7 @@ export function calcularAvance(faltantes: readonly Faltante[]): AvanceVentana2 {
 
 /** Sección del formulario a la que lleva un faltante (`sin_familiares` pertenece a familiares). */
 export function seccionDeFaltante(f: Faltante): SeccionVentana2 {
-  return SECCIONES_CON_DATOS.find((s) => s.seccionApi === f.seccion)?.id ?? "revisar";
+  return SECCIONES_VENTANA2.find((s) => s.seccionApi === f.seccion)?.id ?? "revisar";
 }
 
 // --- Errores del servidor ---
@@ -653,6 +687,8 @@ const CAMPO_POR_CLAVE_API: Record<string, string> = {
   nivel: "nivel",
   rif: "rif",
   trabajo_antes_en_conatel: "trabajoAntesEnConatel",
+  nombre: "nombre",
+  telefono: "telefono",
 };
 
 /** Secciones que son una lista de tarjetas (la clave del formulario coincide con la del backend). */
@@ -679,7 +715,7 @@ export interface ErrorDeCampo {
 
 export function campoDeRutaApi(ruta: string): ErrorDeCampo {
   const partes = ruta.replace(/^datos_ventana2\./, "").split(".");
-  const seccion = SECCIONES_CON_DATOS.find((s) => s.seccionApi === partes[0])?.id ?? null;
+  const seccion = SECCIONES_VENTANA2.find((s) => s.seccionApi === partes[0])?.id ?? null;
   const lista = SECCIONES_DE_LISTA[partes[0]];
   if (lista && partes.length >= 3) {
     return { seccion: lista, campo: `${partes[0]}.${partes[1]}.${CAMPO_POR_CLAVE_API[partes[2]] ?? partes[2]}` };

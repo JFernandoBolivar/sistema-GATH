@@ -4,6 +4,7 @@ import {
   crearPasoDwellingSchema,
   pasoBasicInfoSchema,
   pasoDwellingSchema,
+  pasoHealthSchema,
 } from "./schema-registro-pasos";
 import { empleadoBasicoFormSchema } from "./schema-empleado";
 import { cedulaZod, nombreZod } from "./reglas-personas";
@@ -17,6 +18,17 @@ const basico = {
   sexoid: 1,
   estadoCivil: 1,
 };
+
+describe("Perfil de salud: grupo sanguíneo obligatorio", () => {
+  const perfil = (grupoSanguineo: number) => ({
+    perfil_salud: { grupoSanguineo, patologiaCronica: [], alergias: [], discapacidad: [] },
+  });
+
+  it("exige seleccionar un grupo sanguíneo", () => {
+    expect(pasoHealthSchema.safeParse(perfil(0)).success).toBe(false);
+    expect(pasoHealthSchema.safeParse(perfil(1)).success).toBe(true);
+  });
+});
 
 describe("Reglas de longitud del paso 1 del registro", () => {
   const pasa = (c: Record<string, unknown>) => pasoBasicInfoSchema.safeParse({ ...basico, ...c }).success;

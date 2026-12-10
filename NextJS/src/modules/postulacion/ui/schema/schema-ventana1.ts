@@ -47,18 +47,7 @@ export const esquemaVentana1 = z.object({
   nacionalidad: z.enum(["", "V", "E"]),
   estadoCivil: z.string().trim().max(30, "Máximo 30 caracteres"),
   telefonoAlterno: telefonoZod({ tipo: "cualquiera" }).transform(aTexto),
-  contactoEmergencia: z.object({
-    nombre: z
-      .string()
-      .trim()
-      .max(LIMITES_VENTANA1.contactoNombre, `Máximo ${LIMITES_VENTANA1.contactoNombre} caracteres`)
-      .refine((v) => v === "" || SOLO_LETRAS.test(v), MSG_LETRAS),
-    telefono: telefonoZod({ tipo: "cualquiera" }).transform(aTexto),
-    parentesco: z
-      .string()
-      .trim()
-      .max(LIMITES_VENTANA1.contactoParentesco, `Máximo ${LIMITES_VENTANA1.contactoParentesco} caracteres`),
-  }),
+  bloques: z.any(),
 });
 
 export type EntradaVentana1 = z.input<typeof esquemaVentana1>;

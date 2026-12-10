@@ -40,7 +40,6 @@ function Formulario() {
       id="pais_id"
       etiqueta="País"
       catalogo="paises"
-      registro={register("pais_id")}
       valor={watch("pais_id")}
       onCambio={(valor) => setValue("pais_id", valor)}
       requerido
@@ -52,8 +51,7 @@ describe("SelectorCatalogo nativo (D5/FIX-O46)", () => {
   it("refleja el valor guardado aunque las opciones carguen después", async () => {
     render(<Formulario />);
 
-    const select = screen.getByLabelText(/País/) as HTMLSelectElement;
-    await waitFor(() => expect(select).toHaveValue("1"));
-    expect(select.options[select.selectedIndex].text).toBe("Venezuela");
+    const trigger = screen.getByRole("combobox", { name: /País/ });
+    await waitFor(() => expect(trigger).toHaveTextContent("Venezuela"));
   });
 });

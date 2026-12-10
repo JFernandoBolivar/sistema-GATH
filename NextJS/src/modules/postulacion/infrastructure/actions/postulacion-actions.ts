@@ -11,7 +11,7 @@ import { auth, signIn, signOut } from "#/auth";
 import { generateTraceId } from "@/shared/infrastructure/logging/trace-context";
 import { logAudit } from "@/shared/infrastructure/logging/logger-server";
 import type { DocumentoExpedienteDTO } from "@/modules/documentos/domain/lib/documentos-expediente";
-import type { MiExpedienteDTO, ResultadoPostulacion, Ventana2DTO } from "../../application/dtos/postulacion-dto";
+import type { CargosPostulanteDTO, MiExpedienteDTO, PostulacionSeleccionDTO, ResultadoPostulacion, Ventana2DTO } from "../../application/dtos/postulacion-dto";
 import {
   cambiarClave,
   catalogosVentana2,
@@ -24,6 +24,8 @@ import {
   listarDocumentos,
   firmarDocumento,
   obtenerVentana2,
+  obtenerMisCargos,
+  guardarMisCargos,
 } from "../../application/use-cases/gestionar-postulacion";
 import {
   RUTA_ACCESO_POSTULANTE,
@@ -345,6 +347,30 @@ export async function refrescarVentana2Action(): Promise<ResultadoPostulacion<Ve
     return { ok: true, datos: await obtenerVentana2(repoPostulacionApi, sesion.tokenDjango) };
   } catch (e) {
     return resultadoDeError(e, "No fue posible actualizar tu avance.");
+  }
+}
+
+/** Cargos del período del expediente y la selección actual (A4). */
+export async function misCargosAction(): Promise<ResultadoPostulacion<CargosPostulanteDTO>> {
+  const sesion = await leerSesionPostulante();
+  if (!sesion) return SIN_SESION;
+  try {
+    return { ok: true, datos: await obtenerMisCargos(repoPostulacionApi, sesion.tokenDjango) };
+  } catch (e) {
+    return resultadoDeError(e, "No fue posible cargar los cargos.");
+  }
+}
+
+export async function guardarMisCargosAction(
+  principalId: string,
+  alternativasIds: string[],
+): Promise<ResultadoPostulacion<PostulacionSeleccionDTO[]>> {
+  const sesion = await leerSesionPostulante();
+  if (!sesion) return SIN_SESION;
+  try {
+    return { ok: true, datos: await guardarMisCargos(repoPostulacionApi, sesion.tokenDjango, principalId, alternativasIds) };
+  } catch (e) {
+    return resultadoDeError(e, "No fue posible guardar tus cargos.");
   }
 }
 

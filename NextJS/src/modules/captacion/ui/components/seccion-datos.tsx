@@ -6,17 +6,17 @@ function Fila({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   const vacio = valor === "No informado" || valor === "—";
   return (
     <div className="min-w-0">
-      <dt className="text-sm text-muted-foreground">{etiqueta}</dt>
-      <dd className={vacio ? "text-base italic text-muted-foreground" : "break-words text-base font-medium"}>{valor}</dd>
+      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{etiqueta}</dt>
+      <dd className={vacio ? "text-[15px] italic text-muted-foreground" : "break-words text-[15px] font-medium"}>{valor}</dd>
     </div>
   );
 }
 
 function Bloque({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border bg-card p-4 sm:p-5">
-      <h3 className="mb-3 text-lg font-semibold">{titulo}</h3>
-      <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">{children}</dl>
+    <section className="rounded-xl border border-border/70 bg-card p-4 sm:p-5">
+      <h3 className="mb-3 text-base font-semibold">{titulo}</h3>
+      <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">{children}</dl>
     </section>
   );
 }

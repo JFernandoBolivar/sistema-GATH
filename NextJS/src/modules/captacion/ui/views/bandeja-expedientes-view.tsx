@@ -57,8 +57,8 @@ async function cargarConteos(): Promise<Conteos> {
 /** Color del contador de cada pestaña: «Por revisar» y «Por contactar» se destacan (rojo si hay atrasados). */
 function claseContador(id: PestanaBandeja, conteos: Conteos | undefined): string {
   const n = conteos?.[id] ?? 0;
-  if (id === "por_contactar" && n > 0) return conteos && conteos.atrasados > 0 ? "bg-danger text-white" : "bg-warning text-white";
-  if (id === "por_revisar" && n > 0) return "bg-warning text-white";
+  if (id === "por_contactar" && n > 0) return conteos && conteos.atrasados > 0 ? "bg-danger text-white" : "border border-warning/30 bg-warning-soft text-warning";
+  if (id === "por_revisar" && n > 0) return "border border-warning/30 bg-warning-soft text-warning";
   return "bg-muted text-muted-foreground";
 }
 
@@ -84,7 +84,7 @@ function FilaTabla({ fila, ahora }: { fila: FilaBandeja; ahora: Date }) {
         if ((e.target as HTMLElement).closest("a,button,[role=menuitem]")) return;
         abrir();
       }}
-      className={`cursor-pointer border-b transition-colors hover:bg-muted/40 ${fila.contactoAtrasado ? "bg-danger-soft/40" : fila.pendienteDeCaptacion || fila.contactoPendiente ? "bg-warning-soft/40" : ""}`}>
+      className="cursor-pointer border-b transition-colors hover:bg-muted/40">
       <td className="whitespace-nowrap p-3 font-mono text-sm">{fila.numero}</td>
       <td className="p-3">
         <Link href={`/captacion/expedientes/${fila.id}`} className="font-semibold hover:underline" aria-label={`Abrir expediente ${fila.numero} de ${nombreCompleto(fila.postulante)}`}>{nombreCompleto(fila.postulante)}</Link>
@@ -111,7 +111,7 @@ function TarjetaFila({ fila, ahora }: { fila: FilaBandeja; ahora: Date }) {
       <Link
         href={`/captacion/expedientes/${fila.id}`}
         aria-label={`Abrir expediente ${fila.numero} de ${nombreCompleto(fila.postulante)}`}
-        className={`flex flex-col gap-2 rounded-xl border bg-card p-4 shadow-sm active:bg-muted/50 ${fila.contactoAtrasado ? "border-l-4 border-l-danger" : fila.pendienteDeCaptacion || fila.contactoPendiente ? "border-l-4 border-l-warning" : ""}`}
+        className="flex flex-col gap-2 rounded-xl border bg-card p-4 shadow-sm active:bg-muted/50"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">

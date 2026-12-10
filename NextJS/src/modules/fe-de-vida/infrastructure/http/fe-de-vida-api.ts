@@ -159,6 +159,12 @@ export interface VigenteApi {
   guia_vista?: boolean;
 }
 
+export interface ParticipanteProrrogaApi {
+  cedula: string;
+  nombres: string;
+  apellidos: string;
+}
+
 export interface ProrrogaApi {
   id: string;
   proceso_id: string;
@@ -420,12 +426,18 @@ export const feDeVidaApi = {
     apiClient.patch<ApiResponse<ProcesoApi>>(`${BASE}/procesos/${id}/`, { ...cuerpo }),
   abrir: (id: string) => apiClient.post<ApiResponse<ProcesoApi>>(`${BASE}/procesos/${id}/abrir/`),
   cerrar: (id: string) => apiClient.post<ApiResponse<ProcesoApi>>(`${BASE}/procesos/${id}/cerrar/`),
+  participantesProrroga: (id: string, q = '', limit = 200) =>
+    apiClient.get<ApiResponse<ParticipanteProrrogaApi[]>>(`${BASE}/procesos/${id}/participantes/`, {
+      params: { q, limit },
+    }),
   prorrogas: (id: string) =>
     apiClient.get<ApiResponse<ProrrogaApi[] | PaginaApi<ProrrogaApi>>>(
       `${BASE}/procesos/${id}/prorrogas/`,
     ),
   prorrogar: (id: string, cuerpo: Record<string, unknown>) =>
     apiClient.post<ApiResponse<ProrrogaApi>>(`${BASE}/procesos/${id}/prorrogas/`, cuerpo),
+  prorrogarLote: (id: string, cuerpo: Record<string, unknown>) =>
+    apiClient.post<ApiResponse<ProrrogaApi[]>>(`${BASE}/procesos/${id}/prorrogas/lote/`, cuerpo),
   extenderProrroga: (id: string, prorrogaId: string, cuerpo: Record<string, unknown>) =>
     apiClient.post<ApiResponse<ProrrogaApi>>(
       `${BASE}/procesos/${id}/prorrogas/${prorrogaId}/extender/`, cuerpo,

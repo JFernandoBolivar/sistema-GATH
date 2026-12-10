@@ -15,7 +15,7 @@ CAMPOS_EXPEDIENTE = (
     'ventana', 'ventana_vence_el', 'reserva_vence_el', 'diferido_vence_el', 'observaciones', 'datos_ventana1', 'fecha_cierre',
     'creado_por', 'datos_ventana2', 'foto_clave', 'foto_sha256', 'foto_tamano', 'foto_subida_el',
     'contacto_pendiente_desde', 'requiere_presupuesto', 'requiere_direccion_general',
-    'reingreso_pasivo',
+    'reingreso_pasivo', 'periodo_id', 'bloques_ventana1',
 )
 
 
@@ -28,9 +28,11 @@ def postulante_a_entidad(m) -> Postulante:
 
 
 def expediente_a_entidad(m) -> ExpedientePostulacion:
+    datos = {c: getattr(m, c) for c in CAMPOS_EXPEDIENTE}
+    datos['periodo_id'] = str(m.periodo_id) if m.periodo_id else None
     return ExpedientePostulacion(
         id=str(m.pk), numero=m.numero, postulante_id=str(m.postulante_id), estado=EstadoExpediente(m.estado),
-        fecha_apertura=m.fecha_apertura, **{c: getattr(m, c) for c in CAMPOS_EXPEDIENTE},
+        fecha_apertura=m.fecha_apertura, **datos,
     )
 
 

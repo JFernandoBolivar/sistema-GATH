@@ -99,8 +99,10 @@ test.describe("D10: bitácora de auditoría", () => {
       await expect(page.getByRole("heading", { name: /Bitácora de auditoría/i })).toBeVisible();
       await expect(page.getByRole("tab", { name: /Bitácora/i })).toBeVisible();
 
-      await page.getByLabel("Módulo").selectOption("configuracion");
-      await page.getByLabel("Acción").selectOption("configuracion.parametro_actualizado");
+      await page.getByLabel("Módulo").click();
+      await page.getByRole("option", { name: "Configuración", exact: true }).click();
+      await page.getByLabel("Acción").click();
+      await page.getByRole("option", { name: /Actualización de parámetro general/i }).click();
       await page.getByRole("button", { name: /^Filtrar/ }).click();
       await expect(page.getByRole("table").first()).toContainText("configuracion.parametro_actualizado", {
         timeout: 20_000,

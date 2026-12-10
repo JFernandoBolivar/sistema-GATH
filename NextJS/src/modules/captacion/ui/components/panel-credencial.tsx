@@ -82,9 +82,9 @@ export function PanelCredencial({ credencial, esReingreso = false, onEntendido }
 
       <div
         role="alert"
-        className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning-soft p-3 text-sm text-warning"
+        className="flex items-start gap-2 rounded-lg border border-warning/30 bg-card p-3 text-sm"
       >
-        <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
         <p>
           <strong>Esta contraseña no se volverá a mostrar.</strong> Entréguela en persona al postulante antes de
           cerrar este panel. Si se pierde, deberá reponer la credencial.

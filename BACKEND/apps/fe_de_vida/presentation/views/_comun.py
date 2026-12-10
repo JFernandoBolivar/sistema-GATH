@@ -10,8 +10,7 @@ from apps.fe_de_vida.domain.entities.solicitud import ActorRevision, SolicitudFe
 from apps.fe_de_vida.domain.value_objects.estados import RolRevision
 from apps.fe_de_vida.presentation.permissions import fe_de_vida_permissions as permisos
 from apps.fe_de_vida.presentation.serializers.fe_de_vida_serializers import pagina
-from core.domain.exceptions import NotFoundError, PermissionDeniedError, ValidationError
-from core.infrastructure.error_utils import extract_first_error
+from core.domain.exceptions import NotFoundError, PermissionDeniedError
 from core.infrastructure.models.auditoria import AuditoriaLog
 from core.presentation.audit import origen_de_peticion, registrar_auditoria
 from core.presentation.permissions import usuario_tiene_permiso

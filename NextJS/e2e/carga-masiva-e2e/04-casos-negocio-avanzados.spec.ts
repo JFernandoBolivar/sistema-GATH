@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import path from "path";
 import { execSync } from "child_process";
 import { iniciarSesion, tomarCaptura, verificarSinDesborde } from "./helpers";
@@ -18,7 +18,7 @@ test.describe("Suite 04: Casos de Negocio Avanzados", () => {
   });
 
   // Helper para subir archivo en el Asistente
-  async function subirArchivo(page: any, rutaRelativa: string) {
+  async function subirArchivo(page: Page, rutaRelativa: string) {
     const btnListo = page.getByRole("button", { name: /ya tengo el archivo listo/i });
     if (await btnListo.isVisible()) {
       await btnListo.click();

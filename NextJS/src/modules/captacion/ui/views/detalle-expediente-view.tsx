@@ -5,7 +5,7 @@ import Link from "next/link";
 import useSWR from "swr";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
-import { ArrowLeft, Camera, ClipboardCheck, FileText, History, Undo2, KeyRound, Loader2, Mail, MapPinned, Stethoscope, UserRound } from "lucide-react";
+import { ArrowLeft, Briefcase, Camera, ClipboardCheck, FileCheck2, FileText, History, ListChecks, Undo2, KeyRound, Loader2, Mail, MapPinned, Stethoscope, UserRound } from "lucide-react";
 import PageLayout from "@/components/layout/page-layout";
 import {
   AlertDialog,
@@ -73,6 +73,9 @@ import { InsigniaEstado } from "../components/insignia-estado";
 import { PanelCredencial } from "../components/panel-credencial";
 import { SelectorEntrega } from "../components/selector-entrega";
 import { SeccionDatos } from "../components/seccion-datos";
+import { SeccionCargosExpediente } from "../components/seccion-cargos-expediente";
+import { SeccionOnboarding } from "../components/seccion-onboarding";
+import { SeccionVerificacionDocumental } from "../components/seccion-verificacion-documental";
 import { SeccionPsicofisico } from "../components/seccion-psicofisico";
 
 const PERMISO_PSICOFISICO = "postulacion.registrar_psicofisico";
@@ -296,55 +299,75 @@ export function DetalleExpedienteView({ expedienteId }: { expedienteId: string }
           <VistaError mensaje={error instanceof Error ? error.message : "No fue posible cargar el expediente."} onReintentar={() => void mutate()} />
         ) : (
           <>
-            <section className="flex flex-col gap-4 rounded-xl border bg-card p-4 shadow-sm sm:p-5" aria-label="Resumen del expediente">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm text-muted-foreground">Postulante</p>
-                  <h2 className="break-words text-2xl font-bold">{nombreCompleto(detalle.postulante)}</h2>
-                  <p className="font-mono text-sm text-muted-foreground">C.I. {detalle.postulante.cedula}</p>
-                </div>
-                <div className="flex flex-col items-start gap-2 sm:items-end">
-                  <InsigniaEstado estado={detalle.expediente.estado} />
-                  {detalle.expediente.esReingreso ? (
-                    <span className="rounded-full border border-info/40 bg-info-soft px-3 py-0.5 text-xs font-semibold text-info">Reingreso</span>
-                  ) : null}
-                  {detalle.postulante.esPasivo ? <InsigniaReingresoPasivo /> : null}
-                </div>
-              </div>
-
-              {detalle.postulante.esPasivo ? <AvisoReingresoPasivo opcion={detalle.flujo.reingresoPasivo} /> : null}
-
-              <div className="flex flex-col gap-3 border-t pt-4">
-                <h3 className="text-sm font-semibold text-muted-foreground">¿Qué desea hacer?</h3>
-                <BarraAcciones acciones={detalle.acciones} ocupado={pendiente} causaEnAviso onElegir={elegirAccion} />
-                {errorAccion && activa?.modo === "directa" ? (
-                  <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{errorAccion}</p>
-                ) : null}
-                {tienePermiso(permisos, PERMISO_CREDENCIAL) && ESTADOS_CON_VENTANA_ABIERTA.has(detalle.expediente.estado) ? (
-                  <div className="flex flex-wrap gap-2">
-                    <Button type="button" variant="ghost" size="sm" onClick={() => abrirAcceso(false)} disabled={pendiente}>
-                      {pendiente && !activa ? <Loader2 className="animate-spin" aria-hidden /> : <KeyRound aria-hidden />}
-                      Reponer credencial
-                    </Button>
-                    {detalle.enlaceActivacion ? (
-                      <Button type="button" variant="ghost" size="sm" onClick={() => abrirAcceso(true)} disabled={pendiente}>
-                        <Mail aria-hidden />
-                        Reenviar enlace
-                      </Button>
-                    ) : null}
+            <section className="overflow-hidden rounded-xl border border-border/70 bg-card shadow-sm" aria-label="Resumen del expediente">
+              <div className="flex flex-col gap-4 p-4 sm:p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Postulante</p>
+                    <h2 className="break-words text-2xl font-bold">{nombreCompleto(detalle.postulante)}</h2>
+                    <p className="font-mono text-sm text-muted-foreground">C.I. {detalle.postulante.cedula}</p>
                   </div>
-                ) : null}
-                {detalle.enlaceActivacion ? (
-                  <p className="text-sm text-muted-foreground" data-testid="estado-enlace">
-                    Último enlace de acceso: enviado a <strong className="break-all font-mono text-foreground">{detalle.enlaceActivacion.enviadoA}</strong>
-                    {detalle.enlaceActivacion.enviadoEl ? ` el ${formatearFechaHora(detalle.enlaceActivacion.enviadoEl)}` : ""}
-                    {detalle.enlaceActivacion.venceEl ? `, vence el ${formatearFechaHora(detalle.enlaceActivacion.venceEl)}` : ""}
-                    {" — "}
-                    {ETIQUETA_ENLACE[detalle.enlaceActivacion.estado] ?? detalle.enlaceActivacion.estado}
-                    {detalle.enlaceActivacion.usadoEl ? ` (${formatearFechaHora(detalle.enlaceActivacion.usadoEl)})` : ""}.
-                  </p>
-                ) : null}
+                  <div className="flex flex-col items-start gap-2 sm:items-end">
+                    <InsigniaEstado estado={detalle.expediente.estado} />
+                    {detalle.expediente.esReingreso ? (
+                      <span className="rounded-full border border-info/40 bg-info-soft px-3 py-0.5 text-xs font-semibold text-info">Reingreso</span>
+                    ) : null}
+                    {detalle.postulante.esPasivo ? <InsigniaReingresoPasivo /> : null}
+                  </div>
+                </div>
+
+                {detalle.postulante.esPasivo ? <AvisoReingresoPasivo opcion={detalle.flujo.reingresoPasivo} /> : null}
+
+                <dl className="grid gap-x-6 gap-y-2 border-t pt-3 text-sm sm:grid-cols-3">
+                  <div className="min-w-0">
+                    <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Expediente</dt>
+                    <dd className="break-all font-mono font-medium">{detalle.expediente.numero}</dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Apertura</dt>
+                    <dd className="font-medium">{formatearFechaHora(detalle.expediente.fechaApertura)}</dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Ventana</dt>
+                    <dd className="font-medium">{detalle.expediente.ventana ? `Ventana ${detalle.expediente.ventana}` : "Sin ventana activa"}</dd>
+                  </div>
+                </dl>
               </div>
+            </section>
+
+            <section className="flex flex-col gap-3 rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-5" aria-label="Acciones del expediente">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="text-base font-semibold">Acciones</h3>
+                <p className="text-xs text-muted-foreground">Disponibles según el estado y sus permisos</p>
+              </div>
+              <BarraAcciones acciones={detalle.acciones} ocupado={pendiente} causaEnAviso onElegir={elegirAccion} />
+              {errorAccion && activa?.modo === "directa" ? (
+                <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{errorAccion}</p>
+              ) : null}
+              {tienePermiso(permisos, PERMISO_CREDENCIAL) && ESTADOS_CON_VENTANA_ABIERTA.has(detalle.expediente.estado) ? (
+                <div className="flex flex-wrap gap-2 border-t pt-3">
+                  <Button type="button" variant="ghost" size="sm" onClick={() => abrirAcceso(false)} disabled={pendiente}>
+                    {pendiente && !activa ? <Loader2 className="animate-spin" aria-hidden /> : <KeyRound aria-hidden />}
+                    Reponer credencial
+                  </Button>
+                  {detalle.enlaceActivacion ? (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => abrirAcceso(true)} disabled={pendiente}>
+                      <Mail aria-hidden />
+                      Reenviar enlace
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+              {detalle.enlaceActivacion ? (
+                <p className="text-sm text-muted-foreground" data-testid="estado-enlace">
+                  Último enlace de acceso: enviado a <strong className="break-all font-mono text-foreground">{detalle.enlaceActivacion.enviadoA}</strong>
+                  {detalle.enlaceActivacion.enviadoEl ? ` el ${formatearFechaHora(detalle.enlaceActivacion.enviadoEl)}` : ""}
+                  {detalle.enlaceActivacion.venceEl ? `, vence el ${formatearFechaHora(detalle.enlaceActivacion.venceEl)}` : ""}
+                  {" — "}
+                  {ETIQUETA_ENLACE[detalle.enlaceActivacion.estado] ?? detalle.enlaceActivacion.estado}
+                  {detalle.enlaceActivacion.usadoEl ? ` (${formatearFechaHora(detalle.enlaceActivacion.usadoEl)})` : ""}.
+                </p>
+              ) : null}
             </section>
 
             <IndicadorEtapasExpediente detalle={detalle} />
@@ -365,7 +388,7 @@ export function DetalleExpedienteView({ expedienteId }: { expedienteId: string }
             />
 
             {detalle.expediente.estado === "EN_CORRECCION_CARGO" ? (
-              <div role="note" className="flex items-start gap-3 rounded-xl border border-warning/40 bg-warning-soft p-4 text-sm" data-testid="aviso-correccion-cargo">
+              <div role="note" className="flex items-start gap-3 rounded-xl border border-warning/30 bg-card p-4 text-sm shadow-sm" data-testid="aviso-correccion-cargo">
                 <Undo2 className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
                 <div className="min-w-0">
                   <p className="font-semibold">Presupuesto devolvió este expediente para corregir el cargo o la oficina.</p>
@@ -386,22 +409,28 @@ export function DetalleExpedienteView({ expedienteId }: { expedienteId: string }
             <Tabs value={pestana} onValueChange={(v) => setPestana(v as PestanaDetalle)} className="gap-4">
               <div className="relative">
               <div ref={refPestanas} className="-mx-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <TabsList className="w-max min-w-full justify-start group-data-[orientation=horizontal]/tabs:h-auto sm:min-w-0">
-                <TabsTrigger value="datos" className="min-h-10 flex-1 whitespace-nowrap px-2 sm:flex-none sm:px-3"><UserRound aria-hidden /> Datos</TabsTrigger>
-                {tieneVentana2 ? <TabsTrigger value="ventana2" className="min-h-10 flex-1 whitespace-nowrap px-2 sm:flex-none sm:px-3"><ClipboardCheck aria-hidden /> Datos complementarios{pestanasPendientes.has("ventana2") ? <PuntoPendiente /> : null}</TabsTrigger> : null}
-                {tieneVentana2 ? <TabsTrigger value="foto" className="min-h-10 flex-1 whitespace-nowrap px-2 sm:flex-none sm:px-3"><Camera aria-hidden /> Foto{pestanasPendientes.has("foto") ? <PuntoPendiente /> : null}</TabsTrigger> : null}
-                {tieneVentana2 ? <TabsTrigger value="documentos" className="min-h-10 flex-1 whitespace-nowrap px-2 sm:flex-none sm:px-3"><FileText aria-hidden /> Documentos{pestanasPendientes.has("documentos") ? <PuntoPendiente /> : null}</TabsTrigger> : null}
-                {conPestanaIngreso ? <TabsTrigger value="ingreso" className="min-h-10 flex-1 whitespace-nowrap px-2 sm:flex-none sm:px-3"><MapPinned aria-hidden /> Puesto y Punto de Cuenta{pestanasPendientes.has("ingreso") ? <PuntoPendiente /> : null}</TabsTrigger> : null}
-                <TabsTrigger value="psicofisico" className="min-h-10 flex-1 whitespace-nowrap px-2 sm:flex-none sm:px-3"><Stethoscope aria-hidden /> Psicofísico{pestanasPendientes.has("psicofisico") ? <PuntoPendiente /> : null}</TabsTrigger>
-                <TabsTrigger value="historial" className="min-h-10 flex-1 whitespace-nowrap px-2 sm:flex-none sm:px-3"><History aria-hidden /> Historial</TabsTrigger>
+              <TabsList className="h-auto w-max min-w-full justify-start gap-1 rounded-xl border bg-muted/30 p-1 group-data-[orientation=horizontal]/tabs:h-auto sm:min-w-0">
+                <TabsTrigger value="datos" className="min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm sm:flex-none"><UserRound aria-hidden /> Datos</TabsTrigger>
+                <TabsTrigger value="cargos" className="min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm sm:flex-none"><Briefcase aria-hidden /> Cargos</TabsTrigger>
+                {tieneVentana2 ? <TabsTrigger value="ventana2" className="min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm sm:flex-none"><ClipboardCheck aria-hidden /> Datos complementarios{pestanasPendientes.has("ventana2") ? <PuntoPendiente /> : null}</TabsTrigger> : null}
+                {tieneVentana2 ? <TabsTrigger value="foto" className="min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm sm:flex-none"><Camera aria-hidden /> Foto{pestanasPendientes.has("foto") ? <PuntoPendiente /> : null}</TabsTrigger> : null}
+                {tieneVentana2 ? <TabsTrigger value="documentos" className="min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm sm:flex-none"><FileText aria-hidden /> Documentos{pestanasPendientes.has("documentos") ? <PuntoPendiente /> : null}</TabsTrigger> : null}
+                <TabsTrigger value="verificacion" className="min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm sm:flex-none"><FileCheck2 aria-hidden /> Verificación</TabsTrigger>
+                <TabsTrigger value="onboarding" className="min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm sm:flex-none"><ListChecks aria-hidden /> Onboarding</TabsTrigger>
+                {conPestanaIngreso ? <TabsTrigger value="ingreso" className="min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm sm:flex-none"><MapPinned aria-hidden /> Puesto y Punto de Cuenta{pestanasPendientes.has("ingreso") ? <PuntoPendiente /> : null}</TabsTrigger> : null}
+                <TabsTrigger value="psicofisico" className="min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm sm:flex-none"><Stethoscope aria-hidden /> Psicofísico{pestanasPendientes.has("psicofisico") ? <PuntoPendiente /> : null}</TabsTrigger>
+                <TabsTrigger value="historial" className="min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm sm:flex-none"><History aria-hidden /> Historial</TabsTrigger>
               </TabsList>
               </div>
               <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent sm:hidden" aria-hidden />
               </div>
               <TabsContent value="datos"><SeccionDatos detalle={detalle} /></TabsContent>
+              <TabsContent value="cargos"><SeccionCargosExpediente expedienteId={expedienteId} /></TabsContent>
               <TabsContent value="ventana2"><SeccionVentana2 detalle={detalle} /></TabsContent>
               <TabsContent value="foto"><SeccionFotoExpediente foto={detalle.foto} /></TabsContent>
               <TabsContent value="documentos"><SeccionDocumentosExpediente expedienteId={expedienteId} /></TabsContent>
+              <TabsContent value="verificacion"><SeccionVerificacionDocumental expedienteId={expedienteId} /></TabsContent>
+              <TabsContent value="onboarding"><SeccionOnboarding expedienteId={expedienteId} /></TabsContent>
               {conPestanaIngreso ? (
                 <TabsContent value="ingreso">
                   <SeccionIngresoCorto

@@ -44,27 +44,25 @@ describe("cuerpo del borrador", () => {
     expect(c).toMatchObject({ nombres: "Ana María", apellidos: "Pérez Gómez", correo: "", telefono_movil: "" });
   });
 
-  it("incluye solo las partes del contacto que se escribieron y normaliza espacios", () => {
+  it("incluye solo los datos básicos y normaliza espacios", () => {
     const c = construirCuerpoBorrador({
       ...completo,
       nombres: "  Ana   María ",
-      contactoEmergencia: { nombre: "Luis  Pérez", telefono: "", parentesco: "Padre" },
     });
     expect(c.nombres).toBe("Ana María");
-    expect(c.datos_ventana1.contacto_emergencia).toEqual({ nombre: "Luis Pérez", parentesco: "Padre" });
+    expect(c.datos_ventana1).toEqual({ fecha_nacimiento: "1995-04-12", sexo: "F" });
   });
 
   it("solo usa claves que acepta el backend", () => {
     const permitidas = new Set([
       "fecha_nacimiento", "sexo", "nacionalidad", "estado_civil",
-      "telefono_alterno", "contacto_emergencia",
+      "telefono_alterno",
     ]);
     const c = construirCuerpoBorrador({
       ...completo,
       nacionalidad: "V",
       estadoCivil: "Soltero(a)",
       telefonoAlterno: "+584121234567",
-      contactoEmergencia: { nombre: "A", telefono: "+584121234567", parentesco: "B" },
     });
     for (const k of Object.keys(c.datos_ventana1)) expect(permitidas.has(k)).toBe(true);
   });
@@ -77,7 +75,7 @@ describe("valores iniciales", () => {
       { fecha_nacimiento: "1990-01-02", sexo: "M", contacto_emergencia: { nombre: "Luis" }, sexo_raro: 1 },
     );
     expect(v).toMatchObject({ nombres: "Ana", fechaNacimiento: "1990-01-02", sexo: "M" });
-    expect(v.contactoEmergencia).toEqual({ nombre: "Luis", telefono: "", parentesco: "" });
+    expect(v).not.toHaveProperty("contactoEmergencia");
   });
 
   it("un sexo desconocido queda sin elegir", () => {

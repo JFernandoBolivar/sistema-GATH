@@ -19,6 +19,8 @@ class ExpedientePostulacion:
     postulante_id: str
     estado: EstadoExpediente
     creado_por: str = ''
+    # Período de captación al que pertenece (A4). Nullable en expedientes históricos.
+    periodo_id: str | None = None
     # Propuesta de Captación: ids de catálogos heredados (sin FK dura) y/o texto libre.
     cargo_propuesto_id: int | None = None
     cargo_especifico_propuesto_id: int | None = None
@@ -55,6 +57,8 @@ class ExpedientePostulacion:
     # `captacion.requiere_*`). Cambiar los parámetros no altera los expedientes ya abiertos.
     requiere_presupuesto: bool = True
     requiere_direccion_general: bool = True
+    # A5: bloques de la Ventana 1 copiados del período al asignarlo.
+    bloques_ventana1: dict = field(default_factory=dict)
     # C-9: opción vigente de `captacion.reingreso_pasivo` al abrirse (permitir / cerrar_al_contratar / no_permitir).
     reingreso_pasivo: str = 'permitir'
 

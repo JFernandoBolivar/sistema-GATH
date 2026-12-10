@@ -77,16 +77,16 @@ function FilaDocumento({ doc, expedienteId }: { doc: DocumentoExpedienteDTO; exp
             {doc.trabajadorCedula ? ` · trabajador C.I. ${doc.trabajadorCedula}` : ""}
           </p>
         </div>
-        <Badge variant={firmado || doc.estado === "generado" ? "default" : "outline"} className={sinFirmar ? "border-amber-400 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-100" : undefined} data-testid="estado-documento">
+        <Badge variant={firmado || doc.estado === "generado" ? "default" : "outline"} className={sinFirmar ? "border-warning/40 bg-warning-soft text-warning" : undefined} data-testid="estado-documento">
           {firmado ? <CheckCircle2 aria-hidden /> : null}
           {etiquetaDe(doc)}
         </Badge>
       </div>
 
       {doc.faltan.length > 0 && (
-        <p className="text-sm text-amber-900 dark:text-amber-200">Faltan datos del postulante: {doc.faltan.join(", ")}.</p>
+        <p className="text-sm text-warning">Faltan datos del postulante: {doc.faltan.join(", ")}.</p>
       )}
-      {doc.firmaInvalidada && <p className="text-sm text-amber-900 dark:text-amber-200">La firma anterior quedó sin efecto porque el postulante cambió datos del documento.</p>}
+      {doc.firmaInvalidada && <p className="text-sm text-warning">La firma anterior quedó sin efecto porque el postulante cambió datos del documento.</p>}
 
       {llenados.length > 0 && (
         <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
@@ -100,7 +100,7 @@ function FilaDocumento({ doc, expedienteId }: { doc: DocumentoExpedienteDTO; exp
       )}
 
       {doc.firma && (
-        <div className="rounded-lg border bg-muted/40 p-3 text-sm" data-testid="evidencia-firma">
+        <div className="rounded-lg bg-muted/30 p-3 text-sm" data-testid="evidencia-firma">
           <p className="flex items-center gap-2 font-semibold text-emerald-800 dark:text-emerald-300">
             <ShieldCheck className="size-4" aria-hidden /> Evidencia de la firma por clic
           </p>

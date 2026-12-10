@@ -137,4 +137,63 @@ def solicitudes_de_evento(e: EventoAutogestion, correo_a_bienestar: bool = False
             titulo='Reemisión de carnet pendiente',
             mensaje=f'El trabajador C.I. {e.cedula} actualizó su foto, por lo que su carnet debe reemitirse. Ingrese al sistema para generarlo.',
         )]
+    if e.tipo is TipoEvento.PROCESO_ABIERTO:
+        proceso = e.proceso_id or str(d.get('proceso_id', ''))
+        fin_proceso = d.get('cierre', '')
+        return [SolicitudNotificacion(
+            tipo=e.tipo.value, ref_tipo='proceso_actualizacion', ref_id=proceso, clave='apertura',
+            cedula_destino=e.cedula, enlace='/autogestion/solicitudes', modulo='autogestion',
+            titulo='Actualización de su expediente habilitada',
+            mensaje=(f'Recursos Humanos abrió el proceso "{d.get("nombre", "")}" para actualizar sus datos. '
+                     f'Ingrese al sistema, complete la información y envíela antes del {_fecha(fin_proceso)}.'),
+            correo=CorreoSolicitado('Actualice sus datos: proceso habilitado - GATH CONATEL')
+            if d.get('correo', True) else None,
+        )]
+    if e.tipo is TipoEvento.PROCESO_PRORROGA:
+        proceso = e.proceso_id or str(d.get('proceso_id', ''))
+        fin_proceso = d.get('cierre', '')
+        return [SolicitudNotificacion(
+            tipo=e.tipo.value, ref_tipo='proceso_actualizacion', ref_id=proceso, clave=f'prorroga:{fin_proceso}',
+            cedula_destino=e.cedula, enlace='/autogestion/solicitudes', modulo='autogestion',
+            titulo='Se extendió el plazo de actualización',
+            mensaje=(f'El proceso "{d.get("nombre", "")}" amplió su plazo hasta el {_fecha(fin_proceso)}. '
+                      'Ingrese al sistema para completar y enviar su actualización.'),
+            correo=CorreoSolicitado('Plazo de actualización extendido - GATH CONATEL')
+            if d.get('correo', True) else None,
+        )]
+    if e.tipo is TipoEvento.PROCESO_RECORDATORIO:
+        proceso = e.proceso_id or str(d.get('proceso_id', ''))
+        dias = d.get('dias')
+        cuando = 'mañana' if dias == 1 else f'en {dias} días'
+        return [SolicitudNotificacion(
+            tipo=e.tipo.value, ref_tipo='proceso_actualizacion', ref_id=proceso, clave=f'recordatorio:{dias}',
+            cedula_destino=e.cedula, enlace='/autogestion/solicitudes', modulo='autogestion',
+            titulo='Su actualización de datos está pendiente',
+            mensaje=(f'El proceso "{d.get("nombre", "")}" cierra {cuando} y aún no ha enviado su actualización. '
+                      'Ingrese al sistema y envíela antes del cierre.'),
+            correo=CorreoSolicitado('Recordatorio: actualización de datos pendiente - GATH CONATEL')
+            if d.get('correo', True) else None,
+        )]
+    if e.tipo is TipoEvento.PROCESO_ANULADO:
+        proceso = e.proceso_id or str(d.get('proceso_id', ''))
+        return [SolicitudNotificacion(
+            tipo=e.tipo.value, ref_tipo='proceso_actualizacion', ref_id=proceso, clave='anulacion',
+            cedula_destino=e.cedula, enlace='/autogestion/solicitudes', modulo='autogestion',
+            titulo='Proceso de actualización anulado',
+            mensaje=(f'El proceso "{d.get("nombre", "")}" fue anulado. Motivo: {d.get("motivo", "no indicado")}. '
+                      'No es necesario realizar cambios adicionales.'),
+            correo=CorreoSolicitado('Proceso de actualización anulado - GATH CONATEL')
+            if d.get('correo', True) else None,
+        )]
+    if e.tipo is TipoEvento.PROCESO_CERRADO:
+        proceso = e.proceso_id or str(d.get('proceso_id', ''))
+        return [SolicitudNotificacion(
+            tipo=e.tipo.value, ref_tipo='proceso_actualizacion', ref_id=proceso, clave='cierre',
+            cedula_destino=e.cedula, enlace='/autogestion/solicitudes', modulo='autogestion',
+            titulo='El plazo de actualización de su expediente cerró',
+            mensaje=(f'El proceso "{d.get("nombre", "")}" cerró sin que su actualización fuera enviada. '
+                      'Si aún necesita actualizar sus datos, comuníquese con Recursos Humanos.'),
+            correo=CorreoSolicitado('Cierre del proceso de actualización de datos - GATH CONATEL')
+            if d.get('correo', True) else None,
+        )]
     return []

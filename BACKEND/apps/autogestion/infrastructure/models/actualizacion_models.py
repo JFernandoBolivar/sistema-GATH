@@ -40,6 +40,12 @@ class SolicitudActualizacionModel(BaseModel):
     motivo_devolucion = models.TextField(blank=True, default='')
     devuelta_por = models.CharField(max_length=15, blank=True, default='')
     fecha_devolucion = models.DateTimeField(null=True, blank=True)
+    # Proceso iniciado por RRHH que abrió la ventana; vacío si la solicitó el trabajador.
+    proceso = models.ForeignKey(
+        'autogestion.ProcesoActualizacionModel', on_delete=models.PROTECT,
+        null=True, blank=True, related_name='solicitudes', db_column='proceso_id',
+    )
+    origen = models.CharField(max_length=12, default='TRABAJADOR')  # TRABAJADOR | PROCESO
 
     class Meta:
         db_table = 'autogestion_solicitud_actualizacion'
@@ -47,6 +53,7 @@ class SolicitudActualizacionModel(BaseModel):
         indexes = [
             models.Index(fields=['cedula', 'estado'], name='ag_sol_cedula_estado_idx'),
             models.Index(fields=['estado', 'ventana_fin'], name='ag_sol_estado_fin_idx'),
+            models.Index(fields=['proceso', 'estado'], name='ag_sol_proceso_estado_idx'),
         ]
 
     def __str__(self) -> str:

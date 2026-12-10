@@ -18,3 +18,29 @@ if (!("ResizeObserver" in globalThis)) {
     writable: true,
   });
 }
+
+// Radix Select/Popover usan Pointer Capture y scrollIntoView, que jsdom no implementa.
+if (!Element.prototype.hasPointerCapture) {
+  Object.defineProperty(Element.prototype, "hasPointerCapture", {
+    value: () => false,
+    configurable: true,
+  });
+}
+if (!Element.prototype.setPointerCapture) {
+  Object.defineProperty(Element.prototype, "setPointerCapture", {
+    value: () => undefined,
+    configurable: true,
+  });
+}
+if (!Element.prototype.releasePointerCapture) {
+  Object.defineProperty(Element.prototype, "releasePointerCapture", {
+    value: () => undefined,
+    configurable: true,
+  });
+}
+if (!HTMLElement.prototype.scrollIntoView) {
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    value: () => undefined,
+    configurable: true,
+  });
+}

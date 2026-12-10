@@ -1,13 +1,14 @@
 "use client";
 
 import React from "react";
-import { Filter, RotateCcw, Search, X } from "lucide-react";
+import { Filter, RotateCcw, Search, SlidersHorizontal, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/shared/ui/components/badge";
 import { Button } from "@/shared/ui/components/button";
 import { Card, CardContent } from "@/shared/ui/components/card";
 import { Input } from "@/shared/ui/components/input";
 import { FiltrosColapsables } from "@/shared/ui/components/filtros-movil-colapsable";
+import { useMediaQuery } from "@/shared/hooks/use-media-query";
 
 export interface FiltroActivoChip {
   id: string;
@@ -23,6 +24,8 @@ export interface BarraFiltrosProps {
   onBusquedaChange?: (valor: string) => void;
   /** Texto placeholder de la búsqueda */
   placeholderBusqueda?: string;
+  /** Tipo de teclado que abre el campo de búsqueda en móvil. */
+  inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
 
   /** Total de registros/resultados tras aplicar los filtros */
   totalResultados?: number;
@@ -49,6 +52,18 @@ export interface BarraFiltrosProps {
   /** Título del bloque de filtros en vista móvil colapsable */
   tituloFiltrosMovil?: string;
 
+  /**
+   * Cabecera opcional del panel. Al indicarla, el contador y «Limpiar filtros»
+   * se mueven a la cabecera y la búsqueda ocupa una fila completa.
+   */
+  titulo?: string;
+  /** Línea de apoyo de la cabecera (qué se puede filtrar). */
+  descripcion?: string;
+  /** Ícono de la cabecera. */
+  icono?: LucideIcon;
+  /** Columnas de los filtros en escritorio. Por defecto, 4. */
+  columnasEscritorio?: 2 | 3 | 4;
+
   /** Clases CSS adicionales para el contenedor principal */
   className?: string;
 }
@@ -57,15 +72,17 @@ export interface BarraFiltrosProps {
  * Componente compartido BarraFiltros (FIX-DIS1).
  *
  * Provee un diseño unificado y profesional para bandejas de consulta:
- *  - Fila superior: Búsqueda rápida con icono + Contador de resultados + Botón «Limpiar filtros»
- *  - Fila de filtros: Grilla responsive (1 col teléfono, 2 tablet, 4 PC) con altura estandarizada (h-10)
- *  - Chips removibles: Indicador visual de los filtros actualmente aplicados bajo la barra
- *  - Soporte móvil: Integrado con FiltrosColapsables para optimizar espacio en pantallas táctiles
+ *  - Cabecera opcional con ícono, título, contador y «Limpiar filtros».
+ *  - Búsqueda rápida con icono y contador de resultados.
+ *  - Fila de filtros: grilla responsive (1 col teléfono, 2 tablet, 2–4 PC) con altura estandarizada.
+ *  - Chips removibles: Indicador visual de los filtros actualmente aplicados bajo la barra.
+ *  - Soporte móvil: Integrado con FiltrosColapsables para optimizar espacio en pantallas táctiles.
  */
 export function BarraFiltros({
   busqueda,
   onBusquedaChange,
   placeholderBusqueda = "Buscar por cédula, nombre o descripción…",
+  inputMode,
   totalResultados,
   etiquetaResultados = "resultados",
   hayFiltrosActivos = false,
@@ -75,98 +92,144 @@ export function BarraFiltros({
   children,
   accionesSuperiores,
   tituloFiltrosMovil = "Filtros de consulta",
+  titulo,
+  descripcion,
+  icono: Icono = SlidersHorizontal,
+  columnasEscritorio = 4,
   className,
 }: BarraFiltrosProps) {
   const tieneBusqueda = onBusquedaChange !== undefined;
   const conteoChips = conteoFiltrosActivos ?? chipsActivos.length;
+  // Un solo árbol: en móvil se colapsa, en escritorio se muestra la grilla.
+  const esMovil = useMediaQuery("(max-width: 639px)");
+
+  const clasesGrilla =
+    columnasEscritorio === 2
+      ? "sm:grid-cols-2"
+      : columnasEscritorio === 3
+        ? "sm:grid-cols-2 lg:grid-cols-3"
+        : "sm:grid-cols-2 lg:grid-cols-4";
+
+  const contador =
+    totalResultados !== undefined ? (
+      <Badge
+        variant="outline"
+        className={cn(
+          "h-8 shrink-0 gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium",
+          hayFiltrosActivos
+            ? "border-primary/25 bg-primary/10 text-primary"
+            : "border-border/60 bg-muted/40 text-muted-foreground",
+        )}
+      >
+        <span className="font-semibold tabular-nums text-foreground">{totalResultados}</span>
+        {etiquetaResultados}
+      </Badge>
+    ) : null;
+
+  const limpiar =
+    hayFiltrosActivos && onLimpiarFiltros ? (
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={onLimpiarFiltros}
+        className="min-h-11 gap-1.5 px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-destructive"
+        title="Restablecer todos los filtros a sus valores iniciales"
+        aria-label="Limpiar todos los filtros"
+      >
+        <RotateCcw className="size-3.5" aria-hidden="true" />
+        <span>Limpiar filtros</span>
+      </Button>
+    ) : null;
+
+  const campoBusqueda = tieneBusqueda ? (
+    <div className="relative min-w-0 flex-1">
+      <Search
+        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        aria-hidden="true"
+      />
+      <Input
+        type="search"
+        inputMode={inputMode}
+        autoComplete="off"
+        value={busqueda ?? ""}
+        onChange={(e) => onBusquedaChange(e.target.value)}
+        placeholder={placeholderBusqueda}
+        className="h-11 w-full border-input bg-background pl-9 pr-9 text-base shadow-xs sm:text-sm [&::-webkit-search-cancel-button]:appearance-none"
+        aria-label={placeholderBusqueda}
+      />
+      {busqueda && busqueda.length > 0 && (
+        <button
+          type="button"
+          onClick={() => onBusquedaChange("")}
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-sm p-0.5 text-muted-foreground transition-colors hover:text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+          aria-label="Borrar texto de búsqueda"
+        >
+          <X className="size-3.5" aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  ) : null;
 
   return (
     <div className={cn("space-y-3", className)}>
-      <Card className="border-border/60 shadow-sm bg-card">
-        <CardContent className="p-4 space-y-4">
-          {/* Fila superior: Búsqueda ancha + Contador + Limpiar filtros + Acciones */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            {tieneBusqueda ? (
-              <div className="relative flex-1 min-w-0">
-                <Search
-                  className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
-                  aria-hidden="true"
-                />
-                <Input
-                  type="search"
-                  value={busqueda ?? ""}
-                  onChange={(e) => onBusquedaChange(e.target.value)}
-                  placeholder={placeholderBusqueda}
-                  className="pl-9 pr-8 h-10 w-full text-sm bg-background border-input [&::-webkit-search-cancel-button]:appearance-none"
-                  aria-label={placeholderBusqueda}
-                />
-                {busqueda && busqueda.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => onBusquedaChange("")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-sm focus:outline-none focus:ring-1 focus:ring-ring"
-                    aria-label="Borrar texto de búsqueda"
-                  >
-                    <X className="size-3.5" aria-hidden="true" />
-                  </button>
-                )}
+      <Card
+        className={cn("overflow-hidden border-border/60 bg-card shadow-sm", titulo && "gap-0 py-0")}
+      >
+        {titulo ? (
+          <div className="flex flex-col gap-3 border-b border-border/60 bg-muted/30 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-3">
+              <span
+                className="grid size-9 shrink-0 place-items-center rounded-lg border border-primary/15 bg-primary/10 text-primary"
+                aria-hidden="true"
+              >
+                <Icono className="size-4" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold leading-5 text-foreground">{titulo}</h2>
+                {descripcion ? (
+                  <p className="line-clamp-2 text-xs text-muted-foreground sm:truncate">
+                    {descripcion}
+                  </p>
+                ) : null}
               </div>
-            ) : null}
-
-            {/* Acciones y Conteo en fila superior */}
-            <div className="flex flex-wrap items-center justify-between gap-2 min-w-0 sm:flex-nowrap sm:justify-end sm:shrink-0">
-              {totalResultados !== undefined && (
-                <Badge
-                  variant="outline"
-                  className="h-8 px-2.5 text-xs font-medium text-muted-foreground bg-muted/30 border-border/60 whitespace-nowrap"
-                >
-                  <span className="font-semibold text-foreground mr-1">
-                    {totalResultados}
-                  </span>{" "}
-                  {etiquetaResultados}
-                </Badge>
-              )}
-
-              {hayFiltrosActivos && onLimpiarFiltros && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={onLimpiarFiltros}
-                  className="h-8 px-2.5 text-xs font-medium text-muted-foreground hover:text-destructive gap-1.5 transition-colors cursor-pointer"
-                  title="Restablecer todos los filtros a sus valores iniciales"
-                  aria-label="Limpiar todos los filtros"
-                >
-                  <RotateCcw className="size-3.5" aria-hidden="true" />
-                  <span>Limpiar filtros</span>
-                </Button>
-              )}
-
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {contador}
+              {limpiar}
               {accionesSuperiores}
             </div>
           </div>
+        ) : null}
 
-          {/* Fila de controles de filtros: Colapsable en móvil (<640px) y grilla directa en escritorio */}
-          {children ? (
-            <div>
-              {/* Vista Móvil (< 640px): colapsable mediante FiltrosColapsables */}
-              <div className="block sm:hidden">
-                <FiltrosColapsables
-                  conteoActivos={conteoChips}
-                  titulo={tituloFiltrosMovil}
-                  className="border-0 shadow-none bg-transparent p-0"
-                >
-                  <div className="grid grid-cols-1 gap-3 pt-3">
-                    {children}
-                  </div>
-                </FiltrosColapsables>
-              </div>
-
-              {/* Vista Escritorio / Tablet (>= 640px): grilla fija y legible */}
-              <div className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
-                {children}
-              </div>
+        <CardContent className="space-y-4 p-4">
+          {/* Fila superior: búsqueda ancha; sin cabecera, también contador y limpiar */}
+          {tieneBusqueda || (!titulo && (contador || limpiar || accionesSuperiores)) ? (
+            <div className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
+              {campoBusqueda}
+              {!titulo ? (
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:shrink-0 sm:justify-end">
+                  {contador}
+                  {limpiar}
+                  {accionesSuperiores}
+                </div>
+              ) : null}
             </div>
+          ) : null}
+
+          {/* Fila de controles de filtros: colapsable en móvil y grilla directa en escritorio */}
+          {children ? (
+            esMovil ? (
+              <FiltrosColapsables
+                conteoActivos={conteoChips}
+                titulo={tituloFiltrosMovil}
+                className="border-0 bg-transparent p-0 shadow-none"
+              >
+                <div className="grid grid-cols-1 gap-3 pt-3">{children}</div>
+              </FiltrosColapsables>
+            ) : (
+              <div className={cn("grid gap-4 pt-1", clasesGrilla)}>{children}</div>
+            )
           ) : null}
         </CardContent>
       </Card>
@@ -178,7 +241,7 @@ export function BarraFiltros({
           role="region"
           aria-label="Filtros aplicados actualmente"
         >
-          <span className="text-muted-foreground font-medium flex items-center gap-1 mr-1">
+          <span className="mr-1 flex items-center gap-1 font-medium text-muted-foreground">
             <Filter className="size-3 text-primary" aria-hidden="true" />
             Filtros aplicados:
           </span>
@@ -186,14 +249,14 @@ export function BarraFiltros({
             <Badge
               key={chip.id}
               variant="secondary"
-              className="inline-flex items-center gap-1.5 py-1 px-2.5 text-xs font-normal bg-secondary/80 hover:bg-secondary text-secondary-foreground border border-border/40 shadow-2xs transition-colors"
+              className="inline-flex items-center gap-1.5 border border-border/40 bg-secondary/80 px-2.5 py-1 text-xs font-normal text-secondary-foreground shadow-2xs transition-colors hover:bg-secondary"
             >
               <span className="font-semibold text-foreground/80">{chip.label}:</span>
               <span>{chip.valorLegible}</span>
               <button
                 type="button"
                 onClick={chip.onRemover}
-                className="ml-0.5 rounded-full p-0.5 hover:bg-background/80 hover:text-destructive focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer transition-colors"
+                className="ml-0.5 cursor-pointer rounded-full p-1.5 transition-colors hover:bg-background/80 hover:text-destructive focus:outline-none focus:ring-1 focus:ring-ring"
                 aria-label={`Quitar filtro ${chip.label}: ${chip.valorLegible}`}
                 title={`Quitar filtro ${chip.label}`}
               >
@@ -205,7 +268,7 @@ export function BarraFiltros({
             <button
               type="button"
               onClick={onLimpiarFiltros}
-              className="text-xs text-muted-foreground hover:text-destructive underline decoration-dotted underline-offset-2 ml-1 cursor-pointer focus:outline-none"
+              className="ml-1 cursor-pointer text-xs text-muted-foreground underline decoration-dotted underline-offset-2 hover:text-destructive focus:outline-none"
             >
               Borrar todos
             </button>

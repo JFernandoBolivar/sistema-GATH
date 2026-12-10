@@ -1,4 +1,5 @@
 import type {
+  CargosPostulanteDTO,
   EnvioDTO,
   ExpedienteDTO,
   FaltanteDTO,
@@ -104,6 +105,7 @@ export function mapearCatalogosVentana2(crudo: unknown): CatalogosVentana2 {
     : [];
   return {
     parentescos,
+    parentescosEmergencia: opciones(d.parentescos_emergencia),
     sexos: opciones(d.sexos),
     condicionesVivienda: opciones(d.condiciones_vivienda),
     estados: opciones(d.estados),
@@ -138,6 +140,12 @@ export function mapearMiExpediente(crudo: unknown): MiExpedienteDTO {
       telefonoMovil: texto(p.telefono_movil),
     },
     datosVentana1: objeto(d.datos_ventana1),
+    bloquesVentana1: Object.fromEntries(
+      ["academico", "experiencia", "cv", "disponibilidad", "idiomas", "certificaciones", "referencias"].map((b) => {
+        const v = objeto(d.bloques_ventana1)[b];
+        return [b, v === "OBLIGATORIO" || v === "OPCIONAL" ? v : "OCULTO"];
+      }),
+    ) as MiExpedienteDTO["bloquesVentana1"],
     camposPendientes: Array.isArray(d.campos_pendientes) ? d.campos_pendientes.map(texto) : [],
     formulario: d.formulario === "ventana1" || d.formulario === "ventana2" ? d.formulario : null,
     datosVentana2: objeto(d.datos_ventana2),
@@ -168,4 +176,36 @@ export function mapearSesionInvitado(crudo: unknown): SesionInvitadoDTO {
 export function mapearEnvio(crudo: unknown): EnvioDTO {
   const d = objeto(crudo);
   return { sesionCerrada: d.sesion_cerrada === true, expediente: mapearExpediente(d.expediente) };
+}
+
+export function mapearPostulacionSeleccion(crudo: unknown): CargosPostulanteDTO["postulaciones"][number] {
+  const o = objeto(crudo);
+  return {
+    id: texto(o.id), puestoId: texto(o.puesto_id),
+    prioridad: (texto(o.prioridad) || "ALTERNATIVA") as "PRINCIPAL" | "ALTERNATIVA" | "REASIGNADA",
+    estado: (texto(o.estado) || "ACTIVA") as "ACTIVA" | "REASIGNADA",
+    puestoTitulo: texto(o.puesto_titulo), puestoCodigo: texto(o.puesto_codigo),
+  };
+}
+
+export function mapearMisCargos(crudo: unknown): CargosPostulanteDTO {
+  const d = objeto(crudo);
+  const periodo = d.periodo ? objeto(d.periodo) : null;
+  const puestos = Array.isArray(d.puestos) ? d.puestos : [];
+  const postulaciones = Array.isArray(d.postulaciones) ? d.postulaciones : [];
+  return {
+    puedeElegir: d.puede_elegir === true,
+    motivo: texto(d.motivo),
+    periodo: periodo ? {
+      id: texto(periodo.id), nombre: texto(periodo.nombre),
+      permiteAlternativas: periodo.permite_alternativas === true,
+      permitePostulanteElegir: periodo.permite_postulante_elegir === true,
+      maxAlternativas: Number(periodo.max_alternativas ?? 0),
+    } : null,
+    puestos: puestos.map((p) => {
+      const o = objeto(p);
+      return { id: texto(o.id), titulo: texto(o.titulo), codigo: texto(o.codigo), plazas: Number(o.plazas ?? 1) };
+    }),
+    postulaciones: postulaciones.map(mapearPostulacionSeleccion),
+  };
 }

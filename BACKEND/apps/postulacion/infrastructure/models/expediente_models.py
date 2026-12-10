@@ -33,6 +33,11 @@ class ExpedientePostulacionModel(BaseModel):
 
     numero = models.CharField(max_length=20, unique=True)  # EXP-2026-00001
     postulante = models.ForeignKey(PostulanteModel, on_delete=models.PROTECT, related_name='expedientes')
+    # Período de captación al que pertenece el expediente (A4). Nullable por los expedientes históricos.
+    periodo = models.ForeignKey(
+        'postulacion.PeriodoCaptacionModel', null=True, blank=True, on_delete=models.PROTECT,
+        related_name='expedientes',
+    )
     estado = models.CharField(max_length=30, choices=ESTADOS, db_index=True)
     creado_por = models.CharField(max_length=15, blank=True, default='')
     # Propuesta de Captación: ids de catálogos heredados SIN FK dura, y/o texto libre.
@@ -62,6 +67,8 @@ class ExpedientePostulacionModel(BaseModel):
     # M-1: copia de `captacion.requiere_presupuesto` / `requiere_direccion_general` vigentes al abrirse el expediente.
     requiere_presupuesto = models.BooleanField(default=True)
     requiere_direccion_general = models.BooleanField(default=True)
+    # A5: copia de los bloques de la Ventana 1 del período al asignarlo (OCULTO/OPCIONAL/OBLIGATORIO).
+    bloques_ventana1 = models.JSONField(default=dict, blank=True)
     # C-9: copia de `captacion.reingreso_pasivo` vigente al abrirse el expediente.
     reingreso_pasivo = models.CharField(max_length=30, default='permitir')
     fecha_apertura = models.DateTimeField(default=timezone.now)

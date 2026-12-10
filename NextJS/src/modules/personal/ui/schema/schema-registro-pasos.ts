@@ -245,7 +245,9 @@ export type PasoBackgroundType = z.infer<typeof pasoBackgroundSchema>;
 // --- Paso 5: Perfil de salud ----------------------------------------------
 export const pasoHealthSchema = z.object({
   perfil_salud: z.object({
-    grupoSanguineo: z.number({ message: "Debe seleccionar un grupo sanguíneo" }).optional(),
+    grupoSanguineo: z
+      .number({ message: "Debe seleccionar un grupo sanguíneo" })
+      .refine((valor) => valor > 0, { message: "Debe seleccionar un grupo sanguíneo" }),
     patologiaCronica: z.array(z.number()).optional(),
     alergias: z.array(z.number()).optional(),
     discapacidad: z.array(z.number()).optional(),

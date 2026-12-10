@@ -146,7 +146,7 @@ def test_bandeja_exige_permiso_y_sesion():
     assert cliente('postulacion.ver_bandeja').get(f'{BASE}/').status_code == 200
 
 
-def test_bandeja_ordena_pendientes_primero_y_luego_por_antiguedad(captacion):
+def test_bandeja_ordena_pendientes_primero_y_luego_por_fecha_mas_reciente(captacion):
     ahora = timezone.now()
     viejo_en_presupuesto = crear('1000001', estado='EN_PRESUPUESTO', cambio=ahora - timedelta(days=30))
     nuevo_enviado = crear('1000002', estado='ENVIADO_CAPTACION', cambio=ahora - timedelta(days=1))
@@ -156,10 +156,10 @@ def test_bandeja_ordena_pendientes_primero_y_luego_por_antiguedad(captacion):
     r = captacion.get(f'{BASE}/')
     assert r.status_code == 200
     ids = [f['id'] for f in datos(r)['resultados']]
-    assert ids == [viejo_enviado, revision, nuevo_enviado, viejo_en_presupuesto, en_captura]
+    assert ids == [nuevo_enviado, revision, viejo_enviado, en_captura, viejo_en_presupuesto]
     fila = datos(r)['resultados'][0]
     assert set(fila) >= {'numero', 'postulante', 'estado', 'ventana', 'vence_el', 'ultimo_cambio', 'es_reingreso'}
-    assert fila['postulante']['cedula'] == '1000003' and fila['pendiente_de_captacion'] is True
+    assert fila['postulante']['cedula'] == '1000002' and fila['pendiente_de_captacion'] is True
     assert datos(r)['total'] == 5 and r['Cache-Control'] == 'no-store'
 
 

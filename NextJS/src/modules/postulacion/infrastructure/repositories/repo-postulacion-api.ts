@@ -9,6 +9,8 @@ import {
   mapearCatalogosVentana2,
   mapearEnvio,
   mapearMiExpediente,
+  mapearMisCargos,
+  mapearPostulacionSeleccion,
   mapearSesionInvitado,
   mapearVentana2,
 } from "../mappers/mapper-postulacion";
@@ -80,5 +82,14 @@ export const repoPostulacionApi: RepoPostulacion = {
         cuerpo: { acepto },
       }),
     );
+  },
+  async misCargos(token) {
+    return mapearMisCargos(await llamarPostulacion<unknown>("mi-expediente/cargos/", { token }));
+  },
+  async guardarMisCargos(token, principalId, alternativasIds) {
+    const datos = await llamarPostulacion<unknown[]>("mi-expediente/cargos/", {
+      metodo: "POST", token, cuerpo: { principal_id: principalId, alternativas_ids: alternativasIds },
+    });
+    return (datos ?? []).map(mapearPostulacionSeleccion);
   },
 };

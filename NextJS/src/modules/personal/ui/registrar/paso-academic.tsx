@@ -27,6 +27,8 @@ import { useCatalogoDependiente } from "../use-catalogo-dependiente";
 import { ID_OTRA, OPCION_OTRA, esNivelNoPosee } from "../catalogo-otra";
 import { CampoNuevoNombre } from "./campo-nuevo-nombre";
 import { useErroresDelPaso, type ErroresServidor } from "./errores-registro";
+import { AccionesPaso, type AccionesBorradorPaso } from "./acciones-paso";
+import { useAutoguardadoPaso } from "./use-autoguardado-paso";
 
 const filaVacia = {
   nivel_Academico_id: 0,
@@ -228,12 +230,14 @@ export function PasoAcademic({
   catalogos,
   isLoadingCatalogos,
   erroresServidor,
+  acciones,
 }: {
   defaultValues: PasoAcademyType;
   onSubmit: (values: PasoAcademyType) => void;
   catalogos: CatalogosExpedienteDTO | null;
   isLoadingCatalogos: boolean;
   erroresServidor?: ErroresServidor | null;
+  acciones?: AccionesBorradorPaso;
 }) {
   const form = useForm<PasoAcademyType>({
     resolver: zodResolver(pasoAcademySchema),
@@ -241,6 +245,7 @@ export function PasoAcademic({
     mode: "onChange",
   });
   useErroresDelPaso(form, erroresServidor, 1);
+  useAutoguardadoPaso(form, acciones?.onCambio);
   const { fields, append, remove } = useFieldArray({ name: "formacion_academica", control: form.control });
   const isError = Object.keys(form.formState.errors).length === 0;
 
@@ -300,7 +305,16 @@ export function PasoAcademic({
                 formación academica.
               </Badge>
             )}
-            <Button className="mt-2 w-full cursor-pointer">Siguiente</Button>
+            <AccionesPaso
+              onAtras={acciones?.onAtras ? () => acciones.onAtras?.(form.getValues()) : undefined}
+              onGuardar={acciones?.onGuardar ? () => acciones.onGuardar?.(form.getValues()) : undefined}
+              onCancelar={acciones?.onCancelar ? () => acciones.onCancelar?.(form.getValues()) : undefined}
+              esUltimo={acciones?.esUltimo}
+              guardando={acciones?.guardando}
+                puedeGuardar={acciones?.hayCambios}
+              guardadoEn={acciones?.guardadoEn}
+              errorGuardado={acciones?.errorGuardado}
+            />
           </form>
         </Form>
       </CardContent>

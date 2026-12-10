@@ -18,18 +18,18 @@ class NotificacionModel(BaseModel):
     ref_id = models.CharField(max_length=64, blank=True, default='')
     # Bandeja (módulo) en que se muestra; se fija en el origen. Las filas previas son del trabajador.
     modulo = models.CharField(max_length=30, default='autogestion')
-    leida = models.BooleanField(default=False)
-    fecha_lectura = models.DateTimeField(null=True, blank=True)
-    # Dedupe por destinatario: el mismo hecho no genera dos avisos (nulo = sin dedupe).
-    clave_unica = models.CharField(max_length=160, null=True, blank=True)
-
     # Bandeja compartida (H-4): `grupo` agrupa las copias de un aviso enviado por permiso; al actuar
     # alguien sobre el expediente, todas las copias quedan atendidas por esa persona.
     grupo = models.CharField(max_length=32, blank=True, default='')
+    # Gestión de la bandeja (marcar como atendida). Columnas presentes en la BD institucional.
     atendida = models.BooleanField(default=False)
     atendida_por_cedula = models.CharField(max_length=20, blank=True, default='')
     atendida_por_nombre = models.CharField(max_length=200, blank=True, default='')
     fecha_atendida = models.DateTimeField(null=True, blank=True)
+    leida = models.BooleanField(default=False)
+    fecha_lectura = models.DateTimeField(null=True, blank=True)
+    # Dedupe por destinatario: el mismo hecho no genera dos avisos (nulo = sin dedupe).
+    clave_unica = models.CharField(max_length=160, null=True, blank=True)
 
     class Meta:
         db_table = 'notificaciones_notificacion'

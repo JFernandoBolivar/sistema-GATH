@@ -56,6 +56,23 @@ def test_borrador_normaliza_y_acepta_secciones_parciales():
     assert set(limpio) == {'familiares', 'salud', 'tallas'}                        # solo las secciones enviadas
 
 
+def test_contacto_emergencia_es_opcional_y_se_normaliza():
+    assert validar_datos_ventana2({'contacto_emergencia': {}}, HOY)['contacto_emergencia'] == {}
+    limpio = validar_datos_ventana2({'contacto_emergencia': {
+        'nombre': '  María   Pérez ', 'parentesco_id': '3', 'telefono': '0414-7654321',
+    }}, HOY)
+    assert limpio['contacto_emergencia'] == {
+        'nombre': 'María Pérez', 'parentesco_id': 3, 'telefono': '+584147654321',
+    }
+    assert ids_de_catalogo(limpio)['parentesco'] == [3]
+
+
+def test_contacto_emergencia_incompleto_se_rechaza():
+    with pytest.raises(ValidationError) as e:
+        validar_datos_ventana2({'contacto_emergencia': {'nombre': 'Ana'}}, HOY)
+    assert e.value.campo == 'datos_ventana2.contacto_emergencia'
+
+
 @pytest.mark.parametrize('datos', [
     [], 'x', {'otra': 1}, {'familiares': {}}, {'familiares': ['x']}, {'familiares': [{'raro': 1}]},
     {'familiares': [{'fecha_nacimiento': '2026-11-25'}]}, {'familiares': [{'fecha_nacimiento': '24/11/2020'}]},

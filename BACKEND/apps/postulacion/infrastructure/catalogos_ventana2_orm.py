@@ -68,6 +68,9 @@ class CatalogosVentana2ORM:
                     tallas[clave].append({'id': t.pk, 'valor': t.valor, 'region': t.region.codigo})
         datos = {
             'parentescos': parentescos,
+            'parentescos_emergencia': _opciones(
+                ParentescoModel.objects.order_by('descripcion_parentesco'), 'descripcion_parentesco',
+            ),
             'sexos': _opciones(SexoModel.objects.order_by('sexo'), 'sexo'),
             'condiciones_vivienda': _opciones(CondicionViviendaModel.objects.order_by('condicion'), 'condicion'),
             'estados': _opciones(EstadoModel.objects.order_by('estado'), 'estado'),
@@ -137,6 +140,9 @@ class CatalogosVentana2ORM:
             if f.get('sexo_id') and f['sexo_id'] not in existen['sexo']:
                 errores[f'familiares.{i}.sexo_id'] = "El sexo indicado no existe."
         v, s = datos.get('vivienda') or {}, datos.get('salud') or {}
+        ce = datos.get('contacto_emergencia') or {}
+        if ce.get('parentesco_id') and ce['parentesco_id'] not in existen['parentesco']:
+            errores['contacto_emergencia.parentesco_id'] = "El parentesco indicado no existe."
         if v.get('condicion_vivienda_id') and v['condicion_vivienda_id'] not in existen['condicion_vivienda']:
             errores['vivienda.condicion_vivienda_id'] = "El tipo y tenencia de vivienda indicado no existe."
         if s.get('grupo_sanguineo_id') and s['grupo_sanguineo_id'] not in existen['grupo_sanguineo']:
@@ -283,6 +289,7 @@ class CatalogosVentana2ORM:
             return dict(modelo.objects.filter(pk__in=set(lista)).values_list('pk', campo)) if lista else {}
 
         parentescos = nombres(ParentescoModel, 'descripcion_parentesco', ids['parentesco'])
+        ce = datos.get('contacto_emergencia') or {}
         sexos = nombres(SexoModel, 'sexo', ids['sexo'])
         v, s, t = datos.get('vivienda') or {}, datos.get('salud') or {}, datos.get('tallas') or {}
         condiciones = nombres(CondicionViviendaModel, 'condicion', ids['condicion_vivienda'])
@@ -339,6 +346,9 @@ class CatalogosVentana2ORM:
             ],
             'sin_idiomas': bool(datos.get('sin_idiomas')),
             'rif': datos.get('rif') or '',
+            'contacto_emergencia': {
+                **ce, 'parentesco': ref(ce.get('parentesco_id'), parentescos),
+            } if ce else {},
             'familiares': [
                 {
                     **f, 'parentesco': {'id': f.get('parentesco_id'), 'nombre': parentescos.get(f.get('parentesco_id'), '')},

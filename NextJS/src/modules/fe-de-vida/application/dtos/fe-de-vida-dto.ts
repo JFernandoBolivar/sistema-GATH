@@ -28,6 +28,12 @@ export type SolicitudDTO = SolicitudEntity;
 export type CambioDTO = CambioEntity;
 export type DetalleSolicitudDTO = DetalleSolicitudEntity;
 export type DetalleRevisionDTO = DetalleRevisionEntity;
+export interface ParticipanteProrrogaDTO {
+  cedula: string;
+  nombres: string;
+  apellidos: string;
+}
+
 export type ProcesoDTO = ProcesoEntity;
 export type VigenteDTO = VigenteEntity;
 export type ProrrogaDTO = ProrrogaEntity;

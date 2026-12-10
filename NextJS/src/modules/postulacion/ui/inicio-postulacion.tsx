@@ -7,6 +7,7 @@ import { valoresDesdeExpediente } from "../domain/ventana1";
 import { CuentaRegresiva } from "./cuenta-regresiva";
 import { FormularioVentana1 } from "./formulario-ventana1";
 import { LineaPasos } from "./linea-pasos";
+import { SeleccionCargos } from "./seleccion-cargos";
 
 const COLOR_ESTADO = {
   info: "bg-primary/10 text-primary border-primary/20",
@@ -58,7 +59,13 @@ export function InicioPostulacion({ vista }: { vista: MiExpedienteDTO }) {
       )}
 
       {editable ? (
-        <FormularioVentana1 inicial={valoresDesdeExpediente(postulante, vista.datosVentana1)} />
+        <>
+          <SeleccionCargos />
+          <FormularioVentana1
+            inicial={valoresDesdeExpediente(postulante, vista.datosVentana1)}
+            bloquesConfig={vista.bloquesVentana1}
+          />
+        </>
       ) : (
         <section className="flex flex-col items-center gap-3 rounded-2xl border border-dashed bg-card px-6 py-10 text-center">
           <ClipboardList className="size-10 text-muted-foreground" aria-hidden />

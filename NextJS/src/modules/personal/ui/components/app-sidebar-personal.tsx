@@ -30,6 +30,7 @@ import {
   FolderOpenDot,
   HeartPulse,
   CalendarClock,
+  CalendarRange,
   MailX,
   Home,
   IdCard,
@@ -297,6 +298,13 @@ const items: MenuItem[] = [
         activoEnSubrutas: true,
       },
       {
+        title: "Períodos de captación",
+        url: "/captacion/periodos",
+        icon: CalendarRange,
+        permiso: "postulacion.ver_periodos",
+        activoEnSubrutas: true,
+      },
+      {
         title: "Solicitudes de Presupuesto",
         url: "/presupuesto/solicitudes",
         icon: Wallet,
@@ -344,6 +352,12 @@ const items: MenuItem[] = [
         url: "/personal/bienestar/solicitudes",
         icon: ListCheck,
         permiso: "bienestar.ver_solicitudes",
+      },
+      {
+        title: "Procesos de actualización",
+        url: "/personal/bienestar/procesos",
+        icon: CalendarClock,
+        permiso: "bienestar.gestionar_procesos_actualizacion",
       },
       {
         title: "Reportes de Error Laboral",

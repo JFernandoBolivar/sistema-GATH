@@ -25,7 +25,7 @@ LIMITE_MAX = 50
 
 def _listar_acotado(
     repo: RepoSolicitudes, *, estado: str | None, cedula: str | None, limite: int, desplazamiento: int,
-    desde: date | None, hasta: date | None,
+    desde: date | None, hasta: date | None, proceso_id: str | None = None,
 ) -> tuple[list[SolicitudActualizacion], int]:
     """Filtros validados y página acotada en el servidor (10 por defecto, tope 50)."""
     if estado:
@@ -36,7 +36,7 @@ def _listar_acotado(
     if desde and hasta and desde > hasta:
         raise ValidationError("La fecha inicial no puede ser posterior a la final.")
     limite = max(1, min(limite, LIMITE_MAX))
-    return repo.listar(estado, cedula, limite, max(0, desplazamiento), desde, hasta)
+    return repo.listar(estado, cedula, limite, max(0, desplazamiento), desde, hasta, proceso_id)
 
 
 def listar_mis_solicitudes(
@@ -51,17 +51,17 @@ def listar_mis_solicitudes(
 
 def listar_bandeja(
     repo: RepoSolicitudes, *, estado: str | None, cedula: str | None, limite: int, desplazamiento: int,
-    desde: date | None = None, hasta: date | None = None,
+    desde: date | None = None, hasta: date | None = None, proceso_id: str | None = None,
 ) -> tuple[list[SolicitudActualizacion], int]:
     return _listar_acotado(
         repo, estado=estado, cedula=(cedula or '').strip() or None, limite=limite, desplazamiento=desplazamiento,
-        desde=desde, hasta=hasta,
+        desde=desde, hasta=hasta, proceso_id=proceso_id,
     )
 
 
-def resumen_bandeja(repo: RepoSolicitudes) -> dict[str, int]:
-    """Indicadores globales del panel de Bienestar (sin cambiar la bandeja)."""
-    conteo = repo.contar_por_estado()
+def resumen_bandeja(repo: RepoSolicitudes, proceso_id: str | None = None) -> dict[str, int]:
+    """Indicadores del panel de Bienestar (global o de un proceso)."""
+    conteo = repo.contar_por_estado(proceso_id)
     return {
         'total': sum(conteo.values()),
         'pendientes': sum(conteo.get(e, 0) for e in ('SOLICITADA', 'HABILITADA', 'DEVUELTA')),

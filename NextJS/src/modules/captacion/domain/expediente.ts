@@ -268,6 +268,7 @@ export interface DatosAltaPostulante {
   correo?: string;
   telefonoMovil?: string;
   entrega?: TipoEntrega;
+  periodoId?: string;
 }
 
 /** Cuerpo `datos` de la transición hacia Presupuesto (claves del backend). */

@@ -48,7 +48,7 @@ export function DialogoContratar({
 
 const TONO = {
   exito: "border-success/40 bg-success-soft text-success",
-  atencion: "border-warning/40 bg-warning-soft text-warning",
+  atencion: "border-warning/30 bg-card text-foreground",
   info: "border-info/40 bg-info-soft text-info",
 } as const;
 

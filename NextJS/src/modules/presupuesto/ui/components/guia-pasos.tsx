@@ -28,11 +28,11 @@ const CLASE_CIRCULO: Record<EstadoPaso, string> = {
 };
 
 const CLASE_TARJETA: Record<EstadoPaso, string> = {
-  hecho: "border-success/40 bg-success-soft/50",
-  pendiente: "border-primary/50 bg-card",
-  bloqueado: "bg-muted/40",
+  hecho: "border-success/30 bg-card",
+  pendiente: "border-border bg-card",
+  bloqueado: "border-border bg-muted/20",
   actual: "border-primary bg-primary/5 shadow-sm",
-  fuera_sistema: "border-dashed bg-muted/20",
+  fuera_sistema: "border-dashed border-border bg-muted/10",
 };
 
 /** Guía de pasos: cada uno dice con texto (no solo color) si está hecho, en curso, pendiente, en espera o fuera del sistema. */

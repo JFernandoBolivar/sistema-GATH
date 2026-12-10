@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import path from "path";
 import { iniciarSesion, tomarCaptura, verificarSinDesborde } from "./helpers";
 
@@ -10,7 +10,7 @@ test.describe("Suite 03: Validaciones de Errores y Casos Borde", () => {
   });
 
   // Helper para subir archivo en el Asistente
-  async function subirArchivoEnAsistente(page: any, nombreArchivo: string, esperaMs = 8000) {
+  async function subirArchivoEnAsistente(page: Page, nombreArchivo: string, esperaMs = 8000) {
     const btnListo = page.getByRole("button", { name: /ya tengo el archivo listo/i });
     if (await btnListo.isVisible()) {
       await btnListo.click();
@@ -26,7 +26,7 @@ test.describe("Suite 03: Validaciones de Errores y Casos Borde", () => {
   }
 
   // Helper para ir a Historial y abrir detalle de la última carga
-  async function abrirDetalleUltimaCarga(page: any, nombreArchivo: string) {
+  async function abrirDetalleUltimaCarga(page: Page, nombreArchivo: string) {
     const tabHistorial = page.getByRole("tab", { name: /historial de cargas/i });
     await tabHistorial.click();
     await page.waitForLoadState("networkidle").catch(() => {});

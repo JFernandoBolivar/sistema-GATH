@@ -20,6 +20,11 @@ from apps.postulacion.application.use_cases.mi_expediente import (
     enviar_expediente,
     guardar_borrador,
 )
+from apps.postulacion.application.use_cases.postulaciones_cargo import (
+    cargos_disponibles_postulante,
+    elegir_cargos_postulante,
+    exigir_cargo_principal,
+)
 from apps.postulacion.application.use_cases.ventana2 import (
     VistaVentana2,
     consultar_ventana2,
@@ -34,6 +39,7 @@ from apps.postulacion.infrastructure.documentos_expediente_orm import Documentos
 from apps.postulacion.infrastructure.foto_carnet import preparar_foto_carnet
 from apps.postulacion.infrastructure.hasheador_django import HasheadorDjango
 from apps.postulacion.infrastructure.repositories.repo_postulacion_orm import RepoPostulacionORM
+from apps.postulacion.infrastructure.repositories.repo_periodos_orm import RepoPeriodosCaptacionORM
 from apps.postulacion.infrastructure.tokens.sesion_invitado import emitir_token_invitado
 from apps.postulacion.presentation.authentication import PostulanteJWTAuthentication
 from apps.postulacion.presentation.permissions.postulante_permissions import EsPostulante
@@ -51,6 +57,11 @@ from apps.postulacion.presentation.serializers.postulacion_serializers import (
     SesionInvitadoSerializer,
     Ventana2RespuestaSerializer,
     Ventana2Serializer,
+)
+from apps.postulacion.presentation.serializers.periodo_serializers import (
+    ElegirCargosPostulanteSerializer,
+    a_dict_cargos_postulante,
+    a_dict_postulacion,
 )
 from apps.postulacion.presentation.views._comun import (
     ErroresAccesoMixin,
@@ -224,6 +235,42 @@ class MiExpedienteView(VistaPostulante):
         return sin_cache(ok(a_dict_mi_expediente(vista)))
 
 
+class MisCargosView(VistaPostulante):
+    """Cargos del período del expediente. El postulante elige solo si el período lo permite."""
+
+    @extend_schema(
+        tags=TAG, summary='Cargos disponibles para mi postulación',
+        description=(
+            "Devuelve el período, sus cargos activos y la selección actual. `puede_elegir=false` cuando Captación "
+            "asigna el cargo o el período ya no admite cambios."
+        ),
+        responses={200: dict, **ERRORES},
+    )
+    def get(self, request):
+        sesion = request.user
+        cargos = cargos_disponibles_postulante(
+            RepoPeriodosCaptacionORM(), RepoPostulacionORM(), expediente_id=sesion.expediente_id,
+        )
+        return sin_cache(ok(a_dict_cargos_postulante(cargos)))
+
+    @extend_schema(
+        tags=TAG, summary='Elegir mi cargo principal y alternativas', request=ElegirCargosPostulanteSerializer,
+        responses={200: dict, **ERRORES},
+    )
+    def post(self, request):
+        datos = validar_entrada(ElegirCargosPostulanteSerializer, request.data)
+        sesion = request.user
+        postulaciones = elegir_cargos_postulante(
+            RepoPeriodosCaptacionORM(), RepoPostulacionORM(), expediente_id=sesion.expediente_id,
+            principal_id=str(datos['principal_id']),
+            alternativas_ids=[str(a) for a in datos.get('alternativas_ids', [])],
+            actor_cedula=sesion.cedula,
+        )
+        return sin_cache(ok(
+            [a_dict_postulacion(p) for p in postulaciones], 'Cargos guardados.',
+        ))
+
+
 class BorradorView(VistaPostulante):
     @extend_schema(
         tags=TAG, summary='Guardar el borrador de la ventana actual', request=BorradorSerializer,
@@ -256,6 +303,7 @@ class EnviarView(VistaPostulante):
     def post(self, request):
         sesion = request.user
         repo = RepoPostulacionORM()
+        exigir_cargo_principal(RepoPeriodosCaptacionORM(), repo, expediente_id=sesion.expediente_id)
         enviar_expediente(
             repo, configuracion(), expediente_id=sesion.expediente_id, cedula=sesion.cedula, ahora=ahora(),
             notificador=obtener_notificador(), catalogos=CatalogosVentana2ORM(), documentos=DocumentosExpedienteORM(),

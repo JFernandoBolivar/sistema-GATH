@@ -35,12 +35,43 @@ export interface MiExpedienteDTO {
   expediente: ExpedienteDTO;
   postulante: PostulanteDTO;
   datosVentana1: Record<string, unknown>;
+  bloquesVentana1: Record<string, "OCULTO" | "OPCIONAL" | "OBLIGATORIO">;
   camposPendientes: string[];
   /** Qué formulario toca: el de la Ventana 1 o el de la 2. */
   formulario: "ventana1" | "ventana2" | null;
   datosVentana2: Record<string, unknown>;
   tieneFoto: boolean;
   faltantesVentana2: FaltanteDTO[];
+}
+
+export interface PuestoOpcionDTO {
+  id: string;
+  titulo: string;
+  codigo: string;
+  plazas: number;
+}
+
+export interface PostulacionSeleccionDTO {
+  id: string;
+  puestoId: string;
+  prioridad: "PRINCIPAL" | "ALTERNATIVA" | "REASIGNADA";
+  estado: "ACTIVA" | "REASIGNADA";
+  puestoTitulo: string;
+  puestoCodigo: string;
+}
+
+export interface CargosPostulanteDTO {
+  puedeElegir: boolean;
+  motivo: string;
+  periodo: {
+    id: string;
+    nombre: string;
+    permiteAlternativas: boolean;
+    permitePostulanteElegir: boolean;
+    maxAlternativas: number;
+  } | null;
+  puestos: PuestoOpcionDTO[];
+  postulaciones: PostulacionSeleccionDTO[];
 }
 
 /** `GET/PUT ventana2/`: borrador de la Ventana 2, lo que falta y el estado de la foto. */

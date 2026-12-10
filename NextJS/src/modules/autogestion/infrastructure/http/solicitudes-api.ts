@@ -30,6 +30,8 @@ export interface SolicitudApi {
   motivo_devolucion: string;
   devuelta_por: string;
   fecha_devolucion: string | null;
+  origen?: string;
+  proceso?: string | null;
 }
 
 export interface CambioApi {
@@ -173,7 +175,7 @@ export const solicitudesApi = {
     apiClient.get<ApiResponse<DatosComplementariosApi>>(`${BASE}/mis-datos-complementarios/`),
 
   // Bienestar
-  listarBandeja: (params: { estado?: string; cedula?: string; limit: number; offset: number }) =>
+  listarBandeja: (params: { estado?: string; cedula?: string; proceso?: string; limit: number; offset: number }) =>
     apiClient.get<ApiResponse<PaginaSolicitudesApi>>(`${BASE}/bienestar/solicitudes/`, { params }),
   obtenerDetalle: (id: string) =>
     apiClient.get<ApiResponse<DetalleSolicitudApi>>(`${BASE}/bienestar/solicitudes/${id}/`),

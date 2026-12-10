@@ -155,7 +155,7 @@ export function DialogoPropuesta({ inicial, titulo, etiquetaConfirmar, pendiente
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
             {falloCatalogos ? (
-              <p className="sm:col-span-2 rounded-md border border-warning/40 bg-warning-soft p-3 text-sm text-warning">
+              <p className="sm:col-span-2 rounded-lg border border-warning/30 bg-card p-3 text-sm">
                 No se pudieron cargar los catálogos de cargos y oficinas. Describa la propuesta con texto libre.
               </p>
             ) : null}

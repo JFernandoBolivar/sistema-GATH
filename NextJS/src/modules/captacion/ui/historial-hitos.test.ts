@@ -30,11 +30,12 @@ describe("asientos del enlace de activación", () => {
 
 describe("datos de la Ventana 1 legibles", () => {
   it("traduce sexo y nacionalidad y marca lo vacío como «No informado»", () => {
-    const campos = camposDeVentana1({ sexo: "F", nacionalidad: "V", contacto_emergencia: { nombre: "Ana", telefono: "0412", parentesco: "Madre" } });
+    const campos = camposDeVentana1({ sexo: "F", nacionalidad: "V" });
     const por = Object.fromEntries(campos.map((c) => [c.etiqueta, c.valor]));
     expect(por["Sexo"]).toBe("Femenino");
     expect(por["Nacionalidad"]).toBe("Venezolano(a)");
     expect(por["Estado civil"]).toBe("No informado");
-    expect(por["Contacto de emergencia"]).toBe("Ana (Madre) 0412");
+    expect(por).not.toHaveProperty("Contacto de emergencia");
+    expect(por).not.toHaveProperty("Dirección de habitación");
   });
 });

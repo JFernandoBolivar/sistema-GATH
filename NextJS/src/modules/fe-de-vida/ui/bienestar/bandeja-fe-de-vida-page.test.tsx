@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SWRConfig } from "swr";
 import { solicitudFake } from "../../domain/services/fixtures-fe-de-vida";
@@ -70,6 +70,7 @@ describe("BandejaFeDeVidaPage", () => {
   });
 
   it("por defecto muestra solicitudes del proceso ABIERTO y el filtro proceso no incluye cerrados", async () => {
+    const user = userEvent.setup();
     mockListarProcesos.mockImplementation(async (f: { estado?: string }) => {
       if (f?.estado === "ABIERTO") {
         return { ok: true, datos: { count: 1, results: [PROCESO_ABIERTO] } };
@@ -95,8 +96,13 @@ describe("BandejaFeDeVidaPage", () => {
     // En el select de procesos solo aparece la opción abierta
     const selectProceso = screen.getByLabelText(/^proceso$/i);
     expect(selectProceso).toHaveTextContent("Todos los procesos vigentes");
-    expect(selectProceso).toHaveTextContent("Proceso 2026 Abierto");
-    expect(selectProceso).not.toHaveTextContent("Proceso 2025 Cerrado");
+    await user.click(selectProceso);
+    const opcionesProceso = within(await screen.findByRole("listbox")).getAllByRole("option");
+    const nombresProceso = opcionesProceso.map((opcion) => opcion.textContent);
+    expect(nombresProceso).toContain("Todos los procesos vigentes");
+    expect(nombresProceso).toContain("Proceso 2026 Abierto");
+    expect(nombresProceso).not.toContain("Proceso 2025 Cerrado");
+    await user.keyboard("{Escape}");
 
     // Enlace abrir
     expect(screen.getByRole("link", { name: /abrir la fe de vida de pasivo uno/i })).toBeInTheDocument();
@@ -126,6 +132,7 @@ describe("BandejaFeDeVidaPage", () => {
   });
 
   it("un proceso cerrado con prórroga vigente sigue en la bandeja vigente y sus filas se marcan", async () => {
+    const user = userEvent.setup();
     mockListarProcesos.mockImplementation(async (f: { estado?: string }) => {
       if (f?.estado === "CERRADO") {
         return { ok: true, datos: { count: 1, results: [PROCESO_CERRADO] } };
@@ -144,7 +151,13 @@ describe("BandejaFeDeVidaPage", () => {
     });
 
     // El proceso cerrado con prórroga aparece en el filtro de la ventana vigente.
-    expect(screen.getByLabelText(/^proceso$/i)).toHaveTextContent("Proceso 2025 Cerrado");
+    await user.click(screen.getByLabelText(/^proceso$/i));
+    expect(
+      within(await screen.findByRole("listbox")).getByRole("option", {
+        name: "Proceso 2025 Cerrado",
+      }),
+    ).toBeInTheDocument();
+    await user.keyboard("{Escape}");
     expect(screen.queryByText("No hay un proceso de fe de vida vigente")).toBeNull();
     expect(screen.getByText("Prórroga")).toBeInTheDocument();
   });
@@ -186,7 +199,12 @@ describe("BandejaFeDeVidaPage", () => {
 
     const selectProceso = screen.getByLabelText(/^proceso$/i);
     expect(selectProceso).toHaveTextContent("Todos los procesos cerrados");
-    expect(selectProceso).toHaveTextContent("Proceso 2025 Cerrado");
+    await user.click(selectProceso);
+    const opcionesHistorico = within(await screen.findByRole("listbox")).getAllByRole("option");
+    const nombresHistorico = opcionesHistorico.map((opcion) => opcion.textContent);
+    expect(nombresHistorico).toContain("Todos los procesos cerrados");
+    expect(nombresHistorico).toContain("Proceso 2025 Cerrado");
+    await user.keyboard("{Escape}");
 
     expect(screen.getByRole("link", { name: /ver detalle de la fe de vida de pasivo dos/i })).toBeInTheDocument();
   });

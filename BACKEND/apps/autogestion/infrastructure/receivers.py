@@ -26,6 +26,25 @@ def notificar_evento_autogestion(sender, evento, **kwargs):
         logger.warning('sin Notificador registrado: el evento %s no genera avisos', evento.tipo.value)
         return
     lector = obtener_lector_configuracion()
+    cedulas = evento.detalle.get('cedulas')
+    if cedulas is not None:
+        # Apertura/cierre/prórroga/recordatorio masivo: se reparte en tareas por lotes
+        # para no bloquear la transacción del negocio con miles de avisos.
+        from apps.autogestion.infrastructure.tasks.procesos_actualizacion_tasks import (
+            notificar_evento_proceso_lote,
+        )
+
+        detalle = {clave: valor for clave, valor in evento.detalle.items() if clave != 'cedulas'}
+        tamano = 200
+        for inicio in range(0, len(cedulas), tamano):
+            lote = list(cedulas[inicio:inicio + tamano])
+            transaction.on_commit(
+                lambda lote=lote: notificar_evento_proceso_lote.delay(
+                    evento.tipo.value, evento.proceso_id, lote, detalle,
+                )
+            )
+        return
+
     try:
         with transaction.atomic():
             correo_bienestar = (

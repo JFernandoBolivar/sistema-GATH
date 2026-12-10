@@ -9,6 +9,15 @@ import { toast } from "sonner";
 import { ZodObject, type ZodTypeAny } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { VALOR_VACIO } from "@/shared/ui/components/select-constantes";
+import { Checkbox } from "@/shared/ui/components/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/components/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
 import { CampoTelefono } from "@/shared/ui/components/campo-telefono";
@@ -98,7 +107,7 @@ export function FormularioRegistro({
       ]),
     ),
   });
-  const { register, handleSubmit, watch, setValue, formState } = form;
+  const { control, register, handleSubmit, watch, setValue, formState } = form;
 
   // Regla de familiares: el hijo(a) menor de 9 años no lleva cédula (se genera al aplicar el cambio).
   const esFamiliar = definicion.entidad === "familiar";
@@ -398,7 +407,6 @@ export function FormularioRegistro({
           dependeDePadre={Boolean(padreCampo)}
           requerido={requerido}
           error={error}
-          registro={register(c.campo)}
           valor={watch(c.campo) as string | number | null | undefined}
           onCambio={(v) => {
             setValue(c.campo, v, { shouldValidate: true, shouldDirty: true });
@@ -420,11 +428,25 @@ export function FormularioRegistro({
       return (
         <div key={c.campo} className="flex flex-col gap-1.5">
           {etiqueta}
-          <select className={CLASE_CONTROL} {...comunes} {...register(c.campo)}>
-            <option value="">Sin declarar</option>
-            <option value="true">Sí</option>
-            <option value="false">No</option>
-          </select>
+          <Controller
+            control={control}
+            name={c.campo}
+            render={({ field }) => (
+              <Select
+                value={field.value === "" || field.value == null ? VALOR_VACIO : String(field.value)}
+                onValueChange={(v) => field.onChange(v === VALOR_VACIO ? "" : v)}
+              >
+                <SelectTrigger {...comunes} className={cn(CLASE_CONTROL, error && "border-danger")}>
+                  <SelectValue placeholder="Sin declarar" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={VALOR_VACIO}>Sin declarar</SelectItem>
+                  <SelectItem value="true">Sí</SelectItem>
+                  <SelectItem value="false">No</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          />
           {mensaje}
         </div>
       );
@@ -433,14 +455,28 @@ export function FormularioRegistro({
       return (
         <div key={c.campo} className="flex flex-col gap-1.5">
           {etiqueta}
-          <select className={CLASE_CONTROL} {...comunes} {...register(c.campo)}>
-            <option value="">Seleccione un orden</option>
-            {Array.from({ length: 9 }, (_, i) => i + 1).map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
+          <Controller
+            control={control}
+            name={c.campo}
+            render={({ field }) => (
+              <Select
+                value={field.value === "" || field.value == null ? VALOR_VACIO : String(field.value)}
+                onValueChange={(v) => field.onChange(v === VALOR_VACIO ? "" : v)}
+              >
+                <SelectTrigger {...comunes} className={cn(CLASE_CONTROL, error && "border-danger")}>
+                  <SelectValue placeholder="Seleccione un orden" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={VALOR_VACIO}>Seleccione un orden</SelectItem>
+                  {Array.from({ length: 9 }, (_, i) => i + 1).map((n) => (
+                    <SelectItem key={n} value={String(n)}>
+                      {n}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
           {mensaje}
         </div>
       );
@@ -585,12 +621,7 @@ function SelectorMultiple({
           {(data ?? []).map((o) => (
             <li key={o.id}>
               <label className="flex min-h-9 cursor-pointer items-center gap-2 rounded px-1 hover:bg-accent">
-                <input
-                  type="checkbox"
-                  className="size-4"
-                  checked={seleccion.has(o.id)}
-                  onChange={() => alternar(o.id)}
-                />
+                <Checkbox checked={seleccion.has(o.id)} onCheckedChange={() => alternar(o.id)} />
                 <span className="text-base">{o.nombre}</span>
               </label>
             </li>

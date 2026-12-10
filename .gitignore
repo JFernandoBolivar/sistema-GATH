@@ -75,3 +75,9 @@ NextJS/e2e/auditoria/
 
 # H-1: identidades S3 reales de SeaweedFS (secretos; solo la plantilla se versiona)
 infra-fase2/seaweedfs/identities.json
+
+# Paquetes de datos de prueba (pesados; se regeneran con los scripts de carga)
+planillas-prueba/
+planillas-prueba.zip
+BACKEND/paquete_carga_1000/
+BACKEND/paquete_carga_1000.zip

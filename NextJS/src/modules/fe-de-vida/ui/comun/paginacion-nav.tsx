@@ -2,6 +2,13 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/components/select";
 
 interface Props {
   etiqueta: string;
@@ -25,20 +32,21 @@ export function PaginacionNav({ etiqueta, total, offset, limite, onOffset, taman
       </p>
       <div className="flex flex-wrap items-center gap-2">
         {tamanos && onLimite ? (
-          <label className="flex items-center gap-2 text-base">
+          <span className="flex items-center gap-2 text-base">
             Filas
-            <select
-              className="min-h-11 rounded-md border border-input bg-card px-2 text-base"
-              value={limite}
-              onChange={(e) => onLimite(Number(e.target.value))}
-            >
-              {tamanos.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </label>
+            <Select value={String(limite)} onValueChange={(valor) => onLimite(Number(valor))}>
+              <SelectTrigger size="sm" className="w-20" aria-label="Filas por página">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {tamanos.map((t) => (
+                  <SelectItem key={t} value={String(t)}>
+                    {t}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </span>
         ) : null}
         <Button
           type="button"

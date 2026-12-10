@@ -50,12 +50,12 @@ describe("itemsVisibles", () => {
     ]);
   });
 
-  it("con la configuración apagada se ocultan solicitar y mis solicitudes", () => {
+  it("con la configuración apagada solo se oculta solicitar; mis solicitudes sigue visible", () => {
     const permisos = ["autogestion.ver_propio", "autogestion.solicitar_actualizacion"];
     const visibles = itemsVisibles(permisos, "PASIVO", { autogestionHabilitada: false }).map(
       (i) => i.id,
     );
-    expect(visibles).toEqual(["inicio", "ficha", "mi-carnet"]);
+    expect(visibles).toEqual(["inicio", "ficha", "mi-carnet", "solicitudes"]);
   });
   it("sin permisos solo queda Inicio y no se usa el nombre del rol", () => {
     expect(ids([], "ACTIVO")).toEqual(["inicio"]);

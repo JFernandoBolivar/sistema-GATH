@@ -58,7 +58,7 @@ function FilaTabla({ fila }: { fila: FilaArea }) {
         if ((e.target as HTMLElement).closest("a,button,[role=menuitem]")) return;
         abrir();
       }}
-      className={`cursor-pointer border-b transition-colors hover:bg-muted/40 ${fila.pendiente ? "bg-warning-soft/40" : ""}`}>
+      className="cursor-pointer border-b transition-colors hover:bg-muted/40">
       <td className="whitespace-nowrap p-3 font-mono text-sm">{fila.numero}</td>
       <td className="p-3">
         <Link href={`/presupuesto/solicitudes/${fila.id}`} className="font-semibold hover:underline" aria-label={`Abrir solicitud ${fila.numero} de ${nombreCompleto(fila.postulante)}`}>{nombreCompleto(fila.postulante)}</Link>
@@ -83,7 +83,7 @@ function TarjetaFila({ fila }: { fila: FilaArea }) {
       <Link
         href={`/presupuesto/solicitudes/${fila.id}`}
         aria-label={`Abrir solicitud ${fila.numero} de ${nombreCompleto(fila.postulante)}`}
-        className={`flex flex-col gap-2 rounded-xl border bg-card p-4 shadow-sm active:bg-muted/50 ${fila.pendiente ? "border-l-4 border-l-warning" : ""}`}
+        className="flex flex-col gap-2 rounded-xl border bg-card p-4 shadow-sm active:bg-muted/50"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">

@@ -46,6 +46,8 @@ import { pasoBasicInfoSchema, type PasoBasicInfoType } from "../schema/schema-re
 import { ContactosEmergenciaCampos } from "../contactos-emergencia-campos";
 import { CEDULA_MAX, CORREO_MAX, NOMBRE_MAX } from "../schema/reglas-personas";
 import { useErroresDelPaso, type ErroresServidor } from "./errores-registro";
+import { AccionesPaso, type AccionesBorradorPaso } from "./acciones-paso";
+import { useAutoguardadoPaso } from "./use-autoguardado-paso";
 
 export function PasoBasicInfo({
   defaultValues,
@@ -55,6 +57,7 @@ export function PasoBasicInfo({
   titulo = "Registrar Nuevo Trabajador",
   erroresServidor,
   correoObligatorio = "institucional",
+  acciones,
 }: {
   defaultValues: Partial<PasoBasicInfoType>;
   onSubmit: (values: PasoBasicInfoType) => void;
@@ -64,6 +67,7 @@ export function PasoBasicInfo({
   erroresServidor?: ErroresServidor | null;
   /** Correo que exige la política de acceso: activos = institucional, pasivos = alternativo. */
   correoObligatorio?: "institucional" | "alternativo";
+  acciones?: AccionesBorradorPaso;
 }) {
   const [file, setFile] = useState<File | null>(defaultValues.file ?? null);
 
@@ -73,6 +77,7 @@ export function PasoBasicInfo({
   });
 
   useErroresDelPaso(form, erroresServidor, 0);
+  useAutoguardadoPaso(form, acciones?.onCambio);
 
   const cedula = useWatch({ control: form.control, name: "cedulaidentidad" }) ?? "";
   const cedulaLimpia = cedula.trim();
@@ -371,15 +376,20 @@ export function PasoBasicInfo({
                 isLoading={isLoadingCatalogos}
               />
             </div>
-            <div className="flex gap-3 justify-end pt-4">
-              <Button
-                className="w-full"
-                disabled={validateCedula}
-                variant={validateCedula ? "destructive" : "default"}
-              >
-                {validateCedula ? "Trabajador ya se encuentra registrado" : "Siguiente"}
-              </Button>
-            </div>
+            <AccionesPaso
+              onAtras={acciones?.onAtras ? () => acciones.onAtras?.(form.getValues()) : undefined}
+              onGuardar={acciones?.onGuardar ? () => acciones.onGuardar?.(form.getValues()) : undefined}
+              onCancelar={acciones?.onCancelar ? () => acciones.onCancelar?.(form.getValues()) : undefined}
+              esUltimo={acciones?.esUltimo}
+              deshabilitado={validateCedula}
+              etiquetaSiguiente={
+                validateCedula ? "Trabajador ya se encuentra registrado" : undefined
+              }
+              guardando={acciones?.guardando}
+                puedeGuardar={acciones?.hayCambios}
+              guardadoEn={acciones?.guardadoEn}
+              errorGuardado={acciones?.errorGuardado}
+            />
           </form>
         </Form>
       </CardContent>

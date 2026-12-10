@@ -62,7 +62,6 @@ class EstadisticasView(APIView):
         responses={200: EstadisticasSerializer, 400: MensajeRespuestaSerializer, 403: MensajeRespuestaSerializer},
     )
     def get(self, request):
-        filtros = validar_entrada(FiltroEstadisticasSerializer, request.query_params)
         estadisticas = calcular_estadisticas(
             RepoEstadisticasORM(), RepoProcesosORM(), LectorAlcanceORM(),
             filtro=normalizar_filtros(request.query_params), ahora=ahora(),

@@ -74,6 +74,9 @@ export interface SolicitudEntity {
   motivoDevolucion: string;
   devueltaPor: string;
   fechaDevolucion: string | null;
+  /** TRABAJADOR (la pidió el trabajador) o PROCESO (la abrió RRHH). */
+  origen?: "TRABAJADOR" | "PROCESO";
+  proceso?: string | null;
 }
 
 export type ValorCambio =

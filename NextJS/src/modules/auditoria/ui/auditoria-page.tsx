@@ -13,27 +13,20 @@
  *  - Exportaciones asíncronas en PDF y Excel (sin CSV).
  */
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import useSWR from "swr";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import {
   Activity,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  Download,
   Eye,
   FileSpreadsheet,
   FileText,
   Filter,
-  Layers,
   RotateCcw,
   Shield,
   ShieldAlert,
-  User,
-  XCircle,
 } from "lucide-react";
 
 import PageLayout from "@/components/layout/page-layout";
@@ -43,6 +36,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/components/select";
 import {
   Table,
   TableBody,
@@ -461,22 +461,33 @@ export function AuditoriaPage() {
               <Label htmlFor="aud-modulo" className="text-sm font-medium">
                 Módulo
               </Label>
-              <select
-                id="aud-modulo"
-                {...form.register("modulo")}
-                onChange={(e) => {
-                  form.register("modulo").onChange(e);
-                  aplicar({ ...form.getValues(), modulo: e.target.value });
-                }}
-                className="h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
-              >
-                <option value="">Todos los módulos</option>
-                {(opcionesUtiles?.modulos ?? []).map((modulo) => (
-                  <option key={modulo} value={modulo}>
-                    {NOMBRES_MODULOS[modulo] || modulo}
-                  </option>
-                ))}
-              </select>
+              <Controller
+                control={form.control}
+                name="modulo"
+                render={({ field }) => (
+                  <Select
+                    value={field.value || "todos"}
+                    onValueChange={(valor) => {
+                      const modulo = valor === "todos" ? "" : valor;
+                      const valores = { ...form.getValues(), modulo };
+                      field.onChange(modulo);
+                      aplicar(valores);
+                    }}
+                  >
+                    <SelectTrigger id="aud-modulo" className="h-10 w-full min-w-0 text-sm">
+                      <SelectValue placeholder="Todos los módulos" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="todos">Todos los módulos</SelectItem>
+                      {(opcionesUtiles?.modulos ?? []).map((modulo) => (
+                        <SelectItem key={modulo} value={modulo}>
+                          {NOMBRES_MODULOS[modulo] || modulo}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             </div>
 
             {/* Selector de Resultado */}
@@ -484,22 +495,33 @@ export function AuditoriaPage() {
               <Label htmlFor="aud-resultado" className="text-sm font-medium">
                 Resultado
               </Label>
-              <select
-                id="aud-resultado"
-                {...form.register("resultado")}
-                onChange={(e) => {
-                  form.register("resultado").onChange(e);
-                  aplicar({ ...form.getValues(), resultado: e.target.value });
-                }}
-                className="h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
-              >
-                <option value="">Todos los resultados</option>
-                {(opcionesUtiles?.resultados ?? []).map((resultado) => (
-                  <option key={resultado} value={resultado}>
-                    {ETIQUETA_RESULTADO[resultado] ?? resultado}
-                  </option>
-                ))}
-              </select>
+              <Controller
+                control={form.control}
+                name="resultado"
+                render={({ field }) => (
+                  <Select
+                    value={field.value || "todos"}
+                    onValueChange={(valor) => {
+                      const resultado = valor === "todos" ? "" : valor;
+                      const valores = { ...form.getValues(), resultado };
+                      field.onChange(resultado);
+                      aplicar(valores);
+                    }}
+                  >
+                    <SelectTrigger id="aud-resultado" className="h-10 w-full min-w-0 text-sm">
+                      <SelectValue placeholder="Todos los resultados" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="todos">Todos los resultados</SelectItem>
+                      {(opcionesUtiles?.resultados ?? []).map((resultado) => (
+                        <SelectItem key={resultado} value={resultado}>
+                          {ETIQUETA_RESULTADO[resultado] ?? resultado}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             </div>
 
             {/* Filtro Recurso */}

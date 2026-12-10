@@ -6,11 +6,15 @@ import { SWRConfig } from "swr";
 const listar = vi.fn();
 const extender = vi.fn();
 const conceder = vi.fn();
+const concederLote = vi.fn();
+const participantes = vi.fn();
 
 vi.mock("../../infrastructure/actions/fe-de-vida-actions", () => ({
   listarProrrogasAction: (...a: unknown[]) => listar(...a),
   extenderProrrogaAction: (...a: unknown[]) => extender(...a),
   prorrogarProcesoAction: (...a: unknown[]) => conceder(...a),
+  prorrogarProcesoLoteAction: (...a: unknown[]) => concederLote(...a),
+  buscarParticipantesProrrogaAction: (...a: unknown[]) => participantes(...a),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -52,6 +56,8 @@ describe("DialogoProrrogas", () => {
     listar.mockReset().mockResolvedValue({ ok: true, mensaje: "", datos: [vigente, reemplazada] });
     extender.mockReset().mockResolvedValue({ ok: true, mensaje: "Prórroga extendida.", datos: vigente });
     conceder.mockReset();
+    concederLote.mockReset();
+    participantes.mockReset().mockResolvedValue({ ok: true, mensaje: "", datos: [] });
   });
 
   it("muestra la vigente con Extender y la anterior como reemplazada", async () => {
@@ -100,28 +106,83 @@ describe("DialogoProrrogas", () => {
     expect(screen.queryByText("Historial")).not.toBeInTheDocument();
   });
 
-  it("concede una nueva prórroga desde su propia vista y vuelve al historial", async () => {
+  it("concede una nueva prórroga general desde su propia vista y vuelve al historial", async () => {
     conceder.mockResolvedValue({ ok: true, mensaje: "Prórroga concedida.", datos: vigente });
     renderDialogo();
     await userEvent.click(await screen.findByRole("button", { name: /Conceder nueva prórroga/i }));
 
-    expect(screen.getByLabelText(/Cédula/i)).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /General \(todo el proceso\)/i })).toBeChecked();
     expect(screen.queryByText("Historial")).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/Nueva fecha límite/i, { selector: "#pr-fecha" }), {
       target: { value: "2026-12-15T10:00" },
     });
     await userEvent.type(screen.getByLabelText(/Motivo$/i), "Prórroga general solicitada por Bienestar.");
-    await userEvent.click(screen.getByRole("button", { name: /Conceder prórroga/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^Conceder prórroga$/i }));
 
     await waitFor(() =>
       expect(conceder).toHaveBeenCalledWith("p1", {
         nuevaFechaLimite: "2026-12-15T10:00",
         motivo: "Prórroga general solicitada por Bienestar.",
-        cedula: undefined,
       }),
     );
+    expect(concederLote).not.toHaveBeenCalled();
     expect(await screen.findByText("Historial")).toBeInTheDocument();
+  });
+
+  it("concede una prórroga individual a varios pasivos del alcance", async () => {
+    participantes.mockResolvedValue({
+      ok: true,
+      mensaje: "",
+      datos: [
+        { cedula: "7660372", nombres: "ELIZABETH DEL CARMEN", apellidos: "ACOSTA RAMOS" },
+        { cedula: "10532325", nombres: "GLADY", apellidos: "AGUILAR" },
+      ],
+    });
+    concederLote.mockResolvedValue({
+      ok: true,
+      mensaje: "2 prórroga(s) concedida(s).",
+      datos: [vigente, { ...vigente, id: "pr3", cedula: "10532325", general: false }],
+    });
+    renderDialogo();
+    await userEvent.click(await screen.findByRole("button", { name: /Conceder nueva prórroga/i }));
+    await userEvent.click(screen.getByRole("radio", { name: /Pasivos específicos/i }));
+
+    await userEvent.click(await screen.findByRole("checkbox", { name: /7660372/ }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /10532325/ }));
+    expect(screen.getByText("Seleccionados (2)")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Nueva fecha límite/i, { selector: "#pr-fecha" }), {
+      target: { value: "2026-12-15T10:00" },
+    });
+    await userEvent.type(screen.getByLabelText(/Motivo$/i), "Prórroga individual a pasivos del alcance.");
+    await userEvent.click(screen.getByRole("button", { name: /^Conceder prórrogas$/i }));
+
+    await waitFor(() =>
+      expect(concederLote).toHaveBeenCalledWith("p1", {
+        nuevaFechaLimite: "2026-12-15T10:00",
+        motivo: "Prórroga individual a pasivos del alcance.",
+        cedulas: ["7660372", "10532325"],
+      }),
+    );
+    expect(conceder).not.toHaveBeenCalled();
+    expect(await screen.findByText("Historial")).toBeInTheDocument();
+  });
+
+  it("no permite enviar pasivos específicos sin seleccionar ninguno", async () => {
+    renderDialogo();
+    await userEvent.click(await screen.findByRole("button", { name: /Conceder nueva prórroga/i }));
+    await userEvent.click(screen.getByRole("radio", { name: /Pasivos específicos/i }));
+
+    fireEvent.change(screen.getByLabelText(/Nueva fecha límite/i, { selector: "#pr-fecha" }), {
+      target: { value: "2026-12-15T10:00" },
+    });
+    await userEvent.type(screen.getByLabelText(/Motivo$/i), "Intento sin pasivos seleccionados.");
+    await userEvent.click(screen.getByRole("button", { name: /^Conceder prórrogas$/i }));
+
+    expect(await screen.findByText(/Seleccione al menos un pasivo/i)).toBeInTheDocument();
+    expect(concederLote).not.toHaveBeenCalled();
+    expect(conceder).not.toHaveBeenCalled();
   });
 
   it("extiende la prórroga vigente con nueva fecha y motivo", async () => {

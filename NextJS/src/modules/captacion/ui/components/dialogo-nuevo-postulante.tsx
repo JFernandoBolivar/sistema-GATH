@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useForm, useWatch } from "react-hook-form";
+import useSWR from "swr";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -59,6 +61,7 @@ interface Props {
     correo?: string;
     telefonoMovil?: string;
     entrega?: TipoEntrega;
+    periodoId?: string;
   }) => Promise<ResultadoAccion<AltaPostulanteResultado>>;
 }
 
@@ -70,7 +73,13 @@ export function DialogoNuevoPostulante({ abierto, onCerrar, onCreado, crear }: P
   const [alta, setAlta] = useState<AltaPostulanteResultado | null>(null);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [entrega, setEntrega] = useState<TipoEntrega>(ENTREGA_PERSONA);
+  const [periodoId, setPeriodoId] = useState("");
   const [pendiente, iniciar] = useTransition();
+  const { data: periodos } = useSWR("periodos-abiertos-alta", async () => {
+    const { listarPeriodosAction } = await import("../../infrastructure/actions/periodos-actions");
+    const r = await listarPeriodosAction({ estado: "ABIERTO", limit: 100 });
+    return r.ok ? r.data.results : [];
+  });
 
   const form = useForm<ValoresNuevoPostulante>({
     resolver: zodResolver(esquemaNuevoPostulante),
@@ -83,6 +92,7 @@ export function DialogoNuevoPostulante({ abierto, onCerrar, onCreado, crear }: P
     setAlta(null);
     setErrorGeneral(null);
     setEntrega(ENTREGA_PERSONA);
+    setPeriodoId("");
     form.reset(VALORES_INICIALES_POSTULANTE);
     onCerrar();
   }
@@ -98,6 +108,7 @@ export function DialogoNuevoPostulante({ abierto, onCerrar, onCreado, crear }: P
         correo: valores.correo.trim() || undefined,
         telefonoMovil: valores.telefonoMovil?.trim() || undefined,
         entrega: entregaEfectiva(entrega, valores.correo),
+        periodoId: periodoId || undefined,
       });
       if (!r.ok) {
         const sinUbicar = aplicarErroresServidor(form, r.errores);
@@ -258,6 +269,21 @@ export function DialogoNuevoPostulante({ abierto, onCerrar, onCreado, crear }: P
                     </FormItem>
                   )}
                 />
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="alta-periodo">Período de captación</Label>
+                  <Select value={periodoId || "sin-periodo"} onValueChange={(v) => setPeriodoId(v === "sin-periodo" ? "" : v)}>
+                    <SelectTrigger id="alta-periodo" className="h-11 w-full">
+                      <SelectValue placeholder="Sin período asignado" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="sin-periodo">Sin período asignado</SelectItem>
+                      {(periodos ?? []).map((p) => <SelectItem key={p.id} value={p.id}>{p.nombre}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Si el período permite que el postulante elija, podrá seleccionar su cargo en la Ventana 1.
+                  </p>
+                </div>
                 <SelectorEntrega
                   valor={entregaEfectiva(entrega, correoEscrito)}
                   onCambio={setEntrega}

@@ -30,7 +30,7 @@ export function BannerContacto({ contacto, ahora, pendiente = false, error, onRe
         role="note"
         data-testid="banner-contacto"
         data-atrasado={e.atrasado ? "true" : "false"}
-        className={cn("flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between", e.atrasado ? "border-danger/40 bg-danger-soft" : "border-warning/40 bg-warning-soft")}
+        className={cn("flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between", e.atrasado ? "border-danger/30" : "border-warning/30")}
       >
         <div className="flex min-w-0 items-start gap-3">
           {e.atrasado ? <AlertTriangle className="mt-0.5 size-5 shrink-0 text-danger" aria-hidden /> : <PhoneCall className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />}

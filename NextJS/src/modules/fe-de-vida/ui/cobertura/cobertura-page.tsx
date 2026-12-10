@@ -2,19 +2,24 @@
 
 import { useState } from "react";
 import useSWR from "swr";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { MailX, Search, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/components/select";
 import { PageHeader } from "@/shared/ui/components/page-header";
 import { StatusBadge } from "@/shared/ui/components/status-badge";
 import { TablaDesplegable } from "@/shared/ui/components/tabla-desplegable";
 import { VistaCargando, VistaError, VistaVacia } from "@/shared/ui/components/vista-estados";
 import { LIMITE_PAGINA } from "../../domain/value-objects/estados";
 
-const CLASE_CONTROL =
-  "h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 import {
   listarCoberturaAction,
   listarTiposPensionAction,
@@ -29,12 +34,18 @@ export default function CoberturaPage() {
   const [filtros, setFiltros] = useState<FiltrosCoberturaValores>(VACIOS);
   const [offset, setOffset] = useState(0);
   const [limite, setLimite] = useState(LIMITE_PAGINA);
+  const form = useForm<FiltrosCoberturaValores>({
+    resolver: zodResolver(filtrosCoberturaSchema),
+    defaultValues: VACIOS,
+  });
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors },
-  } = useForm<FiltrosCoberturaValores>({ resolver: zodResolver(filtrosCoberturaSchema), defaultValues: VACIOS });
+  } = form;
+  const tipoNominaId = useWatch({ control: form.control, name: "tipoNominaId" });
 
   // El servidor entrega solo las nóminas de pasivos: no se filtra en el cliente.
   const tipos = useSWR("fe-de-vida-tipos-pension-cobertura", async () => {
@@ -75,12 +86,24 @@ export default function CoberturaPage() {
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="c-tipo" className="text-base font-medium">Tipo de pensión</label>
-          <select id="c-tipo" className={CLASE_CONTROL} {...register("tipoNominaId")}>
-            <option value="">Todos</option>
-            {(tipos.data ?? []).map((t) => (
-              <option key={t.id} value={t.id}>{t.nombre}</option>
-            ))}
-          </select>
+          <Select
+            value={tipoNominaId || "todos"}
+            onValueChange={(valor) =>
+              setValue("tipoNominaId", valor === "todos" ? "" : valor, { shouldDirty: true })
+            }
+          >
+            <SelectTrigger id="c-tipo" className="min-h-11 w-full text-base">
+              <SelectValue placeholder="Todos" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todos</SelectItem>
+              {(tipos.data ?? []).map((t) => (
+                <SelectItem key={t.id} value={String(t.id)}>
+                  {t.nombre}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <fieldset className="flex flex-col gap-1">
           <legend className="text-base font-medium">Mostrar solo</legend>

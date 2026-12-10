@@ -9,6 +9,7 @@ from datetime import datetime
 from apps.autogestion.application.dtos.actualizacion_dtos import ItemCambioDTO
 from apps.autogestion.application.use_cases.solicitud_ciclo import exigir_version, obtener_solicitud
 from apps.autogestion.domain.entities.solicitud_actualizacion import (
+    ORIGEN_PROCESO,
     CambioPropuesto,
     SoporteDocumental,
     SolicitudActualizacion,
@@ -181,9 +182,10 @@ def guardar_borrador(
     solicitud = obtener_solicitud_propia(repo, solicitud_id, cedula, bloquear=True)
     solicitud.exigir_ventana_vigente(ahora)
     exigir_version(solicitud, version)
-    if politica is not None:
+    if politica is not None and solicitud.origen != ORIGEN_PROCESO:
         # La ventana ya existe: no se re-evalúa el interruptor general, solo que las
-        # secciones tocadas sigan permitidas para la condición (O12).
+        # secciones tocadas sigan permitidas para la condición (O12). Un proceso de RRHH
+        # define sus propios campos y no queda limitado por la política de autoservicio.
         politica.exigir_secciones({item.seccion for item in items if item.seccion})
     if len(items) > MAX_CAMBIOS:
         raise ValidationError(f"Máximo {MAX_CAMBIOS} cambios por solicitud.")
@@ -381,7 +383,7 @@ def enviar_solicitud(
     cambios = repo_cambios.listar(ORIGEN_ACTUALIZACION, solicitud.id)
     if not cambios:
         raise ValidationError("No hay cambios que enviar. Guarde al menos un cambio en el borrador.")
-    if politica is not None:
+    if politica is not None and solicitud.origen != ORIGEN_PROCESO:
         politica.exigir_secciones({c.seccion for c in cambios})
     for c in cambios:
         _exigir_accion_habilitada(solicitud, c.entidad_destino, Accion(c.accion))

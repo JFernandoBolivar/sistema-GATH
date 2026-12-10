@@ -142,3 +142,46 @@ def test_correo_a_bienestar_solo_con_el_ajuste_activado(tipo):
     encendido = solicitudes_de_evento(evento(tipo, {'fecha': 'f1'}, TRABAJADOR), correo_a_bienestar=True)[0]
     assert apagado.correo is None and encendido.correo is not None and 'CONATEL' in encendido.correo.asunto
     assert encendido.permiso_destino and not encendido.cedula_destino
+
+
+# ── Procesos de actualización iniciados por RRHH ──
+def evento_proceso(tipo, detalle=None, cedula='12345678', proceso_id='0194c1a0-0000-7000-8000-0000000000aa'):
+    return EventoAutogestion(tipo, '', cedula, '', detalle or {}, proceso_id=proceso_id)
+
+
+def test_proceso_abierto_avisa_al_trabajador_con_correo_por_defecto():
+    s = solicitudes_de_evento(evento_proceso(TipoEvento.PROCESO_ABIERTO, {
+        'nombre': 'Campaña 2026', 'cierre': '2027-01-15T12:00:00+00:00', 'correo': True,
+    }))[0]
+    assert s.cedula_destino == '12345678' and s.modulo == 'autogestion'
+    assert s.ref_tipo == 'proceso_actualizacion' and s.ref_id.endswith('aa')
+    assert s.correo is not None and 'Campaña 2026' in s.mensaje
+    assert s.enlace == '/autogestion/solicitudes'
+
+
+def test_proceso_abierto_respeta_el_ajuste_sin_correo():
+    s = solicitudes_de_evento(evento_proceso(TipoEvento.PROCESO_ABIERTO, {
+        'nombre': 'Campaña 2026', 'cierre': '2027-01-15T12:00:00+00:00', 'correo': False,
+    }))[0]
+    assert s.correo is None
+
+
+def test_recordatorio_de_proceso_dice_cuantos_dias_faltan():
+    s = solicitudes_de_evento(evento_proceso(TipoEvento.PROCESO_RECORDATORIO, {
+        'nombre': 'Campaña 2026', 'dias': 1, 'correo': True,
+    }))[0]
+    assert 'mañana' in s.mensaje and s.clave == 'recordatorio:1'
+
+
+def test_prorroga_de_proceso_avisa_la_nueva_fecha():
+    s = solicitudes_de_evento(evento_proceso(TipoEvento.PROCESO_PRORROGA, {
+        'nombre': 'Campaña 2026', 'cierre': '2027-02-01T12:00:00+00:00', 'correo': True,
+    }))[0]
+    assert 'extendió' in s.titulo.lower() and s.clave == 'prorroga:2027-02-01T12:00:00+00:00'
+
+
+def test_anulacion_de_proceso_incluye_el_motivo():
+    s = solicitudes_de_evento(evento_proceso(TipoEvento.PROCESO_ANULADO, {
+        'nombre': 'Campaña 2026', 'motivo': 'Nueva resolución', 'correo': True,
+    }))[0]
+    assert 'anulado' in s.titulo.lower() and 'Nueva resolución' in s.mensaje

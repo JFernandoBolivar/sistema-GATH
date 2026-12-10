@@ -30,7 +30,8 @@ class RepoNotificacionesORM:
         nuevas = [
             NotificacionModel(
                 destinatario_cedula=n.destinatario_cedula, tipo=n.tipo, titulo=n.titulo, mensaje=n.mensaje,
-                enlace=n.enlace, ref_tipo=n.ref_tipo, ref_id=n.ref_id, clave_unica=n.clave_unica or None, modulo=n.modulo, grupo=n.grupo,
+                enlace=n.enlace, ref_tipo=n.ref_tipo, ref_id=n.ref_id, clave_unica=n.clave_unica or None,
+                modulo=n.modulo, grupo=n.grupo,
             )
             for n in notificaciones
             if (n.destinatario_cedula, n.clave_unica) not in existentes

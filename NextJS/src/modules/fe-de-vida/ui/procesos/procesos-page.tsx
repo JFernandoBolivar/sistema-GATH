@@ -5,6 +5,13 @@ import useSWR from "swr";
 import { CalendarClock, DoorClosed, DoorOpen, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/components/select";
 import { PageHeader } from "@/shared/ui/components/page-header";
 import { StatusBadge } from "@/shared/ui/components/status-badge";
 import { VistaCargando, VistaError, VistaVacia } from "@/shared/ui/components/vista-estados";
@@ -95,19 +102,24 @@ export default function ProcesosPage() {
       />
       <div className="flex max-w-sm flex-col gap-1.5">
         <label htmlFor="pr-estado" className="text-base font-medium">Estado</label>
-        <select
-          id="pr-estado"
-          className="min-h-11 w-full rounded-md border border-input bg-card px-3 text-base"
-          value={estado}
-          onChange={(e) => {
-            setEstado(e.target.value);
+        <Select
+          value={estado || "todos"}
+          onValueChange={(valor) => {
+            setEstado(valor === "todos" ? "" : valor);
             setOffset(0);
           }}
         >
-          {OPCIONES_ESTADO_PROCESO.map((o) => (
-            <option key={o.valor} value={o.valor}>{o.texto}</option>
-          ))}
-        </select>
+          <SelectTrigger id="pr-estado" className="min-h-11 w-full text-base">
+            <SelectValue placeholder="Todos los estados" />
+          </SelectTrigger>
+          <SelectContent>
+            {OPCIONES_ESTADO_PROCESO.map((o) => (
+              <SelectItem key={o.valor || "todos"} value={o.valor || "todos"}>
+                {o.texto}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       <div aria-live="polite" className="flex flex-col gap-3">

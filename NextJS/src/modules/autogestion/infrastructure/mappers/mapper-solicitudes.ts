@@ -63,6 +63,8 @@ export function mapperSolicitud(r: SolicitudApi): SolicitudEntity {
     motivoDevolucion: r.motivo_devolucion ?? "",
     devueltaPor: r.devuelta_por ?? "",
     fechaDevolucion: r.fecha_devolucion ?? null,
+    origen: r.origen === "PROCESO" ? "PROCESO" : "TRABAJADOR",
+    proceso: r.proceso ?? null,
   };
 }
 

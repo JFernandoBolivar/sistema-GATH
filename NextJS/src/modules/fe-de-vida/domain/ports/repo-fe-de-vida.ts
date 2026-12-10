@@ -96,6 +96,13 @@ export interface DatosProrroga {
   cedula?: string;
 }
 
+/** Una prórroga individual por cada cédula, en una sola operación. */
+export interface DatosProrrogaLote {
+  nuevaFechaLimite: string;
+  motivo: string;
+  cedulas: string[];
+}
+
 export interface EvidenciaNueva {
   archivo: File;
   origen: OrigenEvidencia;
@@ -138,6 +145,7 @@ export interface RepoFeDeVida {
   cerrarProceso(id: string): Promise<ProcesoEntity>;
   listarProrrogas(procesoId: string): Promise<ProrrogaEntity[]>;
   prorrogar(procesoId: string, d: DatosProrroga): Promise<ProrrogaEntity>;
+  prorrogarLote(procesoId: string, d: DatosProrrogaLote): Promise<ProrrogaEntity[]>;
   extenderProrroga(procesoId: string, prorrogaId: string, d: DatosProrroga): Promise<ProrrogaEntity>;
   // Cobertura
   listarCobertura(f: FiltrosCobertura): Promise<PaginaEntity<CoberturaEntity>>;

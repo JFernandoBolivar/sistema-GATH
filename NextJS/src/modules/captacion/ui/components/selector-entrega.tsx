@@ -109,10 +109,10 @@ export function SelectorEntrega({
           data-testid="entrega-correo-destino"
           className={cn(
             "flex items-start gap-2 rounded-md border p-3 text-sm",
-            elegido === ENTREGA_CORREO ? "border-warning/50 bg-warning-soft text-foreground" : "bg-muted/40 text-muted-foreground",
+            elegido === ENTREGA_CORREO ? "border-primary/40 bg-primary/5 text-foreground" : "bg-muted/40 text-muted-foreground",
           )}
         >
-          <AlertTriangle className={cn("mt-0.5 size-4 shrink-0", elegido === ENTREGA_CORREO && "text-warning")} aria-hidden />
+          <AlertTriangle className={cn("mt-0.5 size-4 shrink-0", elegido === ENTREGA_CORREO && "text-primary")} aria-hidden />
           <p className="min-w-0">
             Correo de destino: <strong className="break-all text-foreground">{correoLimpio}</strong>.{" "}
             <strong className="text-foreground">{RECORDATORIO_CORREO}.</strong>

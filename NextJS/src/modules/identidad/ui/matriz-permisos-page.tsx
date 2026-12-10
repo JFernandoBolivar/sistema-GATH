@@ -40,6 +40,13 @@ import { Field } from "@/shared/ui/components/field";
 import { Input } from "@/shared/ui/components/input";
 import { Label } from "@/shared/ui/components/label";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/components/select";
+import {
   Table,
   TableBody,
   TableCell,
@@ -267,17 +274,19 @@ export default function MatrizPermisosPage({ rolInicial }: { rolInicial?: number
             </div>
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
               <label htmlFor="matriz-rol" className="font-medium text-foreground">Ver solo un rol</label>
-              <select
-                id="matriz-rol"
-                className="min-h-9 rounded-md border border-input bg-background px-2 text-sm"
-                value={rolFiltro}
-                onChange={(evento) => setRolFiltro(evento.target.value)}
-              >
-                <option value="todos">Todos los roles</option>
-                {matriz.roles.map((rol) => (
-                  <option key={rol.rolId} value={String(rol.rolId)}>{etiquetaRol(rol)}</option>
-                ))}
-              </select>
+              <Select value={rolFiltro} onValueChange={setRolFiltro}>
+                <SelectTrigger id="matriz-rol" className="min-h-9 w-52 text-sm">
+                  <SelectValue placeholder="Todos los roles" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Todos los roles</SelectItem>
+                  {matriz.roles.map((rol) => (
+                    <SelectItem key={rol.rolId} value={String(rol.rolId)}>
+                      {etiquetaRol(rol)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <span>{filasFiltradas.length} de {matriz.filas.length} permisos · {rolesVisibles.length} roles</span>
             </div>
           </div>
@@ -333,22 +342,30 @@ export default function MatrizPermisosPage({ rolInicial }: { rolInicial?: number
             <Label htmlFor="rol-movil" className="mb-1 block text-sm font-medium">
               Rol
             </Label>
-            <select
-              id="rol-movil"
-              className="h-11 w-full rounded-md border border-input bg-background px-3 text-base"
-              value={rolActual ? String(rolActual.rolId) : ""}
-              onChange={(evento) => setRolSeleccionado(Number(evento.target.value))}
+            <Select
+              value={rolActual ? String(rolActual.rolId) : "sin-rol"}
+              onValueChange={(valor) => setRolSeleccionado(Number(valor))}
             >
-              {matriz.roles.map((rol) => {
-                const cambios = cambiosPorRol(rol.rolId, rol.codigos);
-                return (
-                  <option key={rol.rolId} value={String(rol.rolId)}>
-                    {etiquetaRol(rol)} ({totalPorRol(rol.rolId)} activos)
-                    {cambios > 0 ? ` · ${cambios} cambio(s)` : ""}
-                  </option>
-                );
-              })}
-            </select>
+              <SelectTrigger id="rol-movil" className="h-11 w-full text-base">
+                <SelectValue placeholder="Sin roles" />
+              </SelectTrigger>
+              <SelectContent>
+                {matriz.roles.length === 0 ? (
+                  <SelectItem value="sin-rol" disabled>
+                    Sin roles
+                  </SelectItem>
+                ) : null}
+                {matriz.roles.map((rol) => {
+                  const cambios = cambiosPorRol(rol.rolId, rol.codigos);
+                  return (
+                    <SelectItem key={rol.rolId} value={String(rol.rolId)}>
+                      {etiquetaRol(rol)} ({totalPorRol(rol.rolId)} activos)
+                      {cambios > 0 ? ` · ${cambios} cambio(s)` : ""}
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">

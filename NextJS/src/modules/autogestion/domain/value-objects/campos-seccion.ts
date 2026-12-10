@@ -3,12 +3,23 @@
  * (`apps/autogestion/domain/value_objects/secciones.py`): el servidor sigue siendo la fuente de verdad
  * y revalida; aquí solo se describe qué formulario mostrar y cómo rotular cada campo.
  */
-import { ETIQUETA_CODIGO_CARNET_PATRIA, ETIQUETA_SERIAL_CARNET_PATRIA } from "@/shared/domain/etiquetas-carnet-patria";
+import {
+  ETIQUETA_CODIGO_CARNET_PATRIA,
+  ETIQUETA_SERIAL_CARNET_PATRIA,
+} from "@/shared/domain/etiquetas-carnet-patria";
 
 import type { AccionCambio, SeccionCodigo } from "../entities/solicitud-actualizacion";
 
 export type TipoCampo =
-  "texto" | "textarea" | "telefono" | "correo" | "booleano" | "fecha" | "catalogo" | "multiple" | "entero";
+  | "texto"
+  | "textarea"
+  | "telefono"
+  | "correo"
+  | "booleano"
+  | "fecha"
+  | "catalogo"
+  | "multiple"
+  | "entero";
 
 export type ClaveCatalogo =
   | "paises"
@@ -59,6 +70,8 @@ export interface EntidadDef {
 export interface SeccionDef {
   codigo: SeccionCodigo;
   nombre: string;
+  /** Línea corta con los datos incluidos, para tarjetas y resúmenes. */
+  resumen?: string;
   descripcion: string;
   entidades: EntidadDef[];
 }
@@ -80,7 +93,8 @@ export const CODIGOS_SECCION_ORDENADOS = [
 export const SECCIONES_DEF: Record<SeccionCodigo, SeccionDef> = {
   identidad: {
     codigo: "identidad",
-    nombre: "Identidad",
+    nombre: "Datos personales",
+    resumen: "Nombres, apellidos, nacimiento, estado civil y Carnet de la Patria",
     descripcion:
       "Nombres, apellidos y fecha de nacimiento. La cédula no se modifica aquí: si tiene un error, use «Reportar error». La copia de la cédula es obligatoria. El estado civil, el código del Carnet de la Patria y su serial no requieren documento.",
     entidades: [
@@ -112,6 +126,7 @@ export const SECCIONES_DEF: Record<SeccionCodigo, SeccionDef> = {
   foto: {
     codigo: "foto",
     nombre: "Foto",
+    resumen: "Foto de perfil para el carnet",
     descripcion: "Foto de perfil para el carnet (JPG o PNG, hasta 5 MB).",
     entidades: [
       {
@@ -126,6 +141,7 @@ export const SECCIONES_DEF: Record<SeccionCodigo, SeccionDef> = {
   contacto: {
     codigo: "contacto",
     nombre: "Contacto",
+    resumen: "Teléfonos, correo alternativo y contacto de emergencia",
     descripcion: "Teléfonos, correo alternativo y contacto de emergencia.",
     entidades: [
       {
@@ -168,6 +184,7 @@ export const SECCIONES_DEF: Record<SeccionCodigo, SeccionDef> = {
   vivienda: {
     codigo: "vivienda",
     nombre: "Vivienda",
+    resumen: "Dirección y condición de la vivienda",
     descripcion: "Dirección y condición de la vivienda donde reside.",
     entidades: [
       {
@@ -232,6 +249,7 @@ export const SECCIONES_DEF: Record<SeccionCodigo, SeccionDef> = {
   formacion: {
     codigo: "formacion",
     nombre: "Formación académica",
+    resumen: "Títulos y estudios",
     descripcion: "Títulos y estudios. Debe adjuntar el soporte (título o constancia).",
     entidades: [
       {
@@ -262,6 +280,7 @@ export const SECCIONES_DEF: Record<SeccionCodigo, SeccionDef> = {
   complementaria: {
     codigo: "complementaria",
     nombre: "Formación complementaria",
+    resumen: "Cursos y capacitaciones",
     descripcion: "Cursos y capacitaciones. Debe adjuntar el certificado o constancia.",
     entidades: [
       {
@@ -300,6 +319,7 @@ export const SECCIONES_DEF: Record<SeccionCodigo, SeccionDef> = {
   familiar: {
     codigo: "familiar",
     nombre: "Grupo familiar",
+    resumen: "Familiares e hijos",
     descripcion:
       "Familiares y si tiene hijos. Debe adjuntar el soporte (acta de nacimiento o constancia).",
     entidades: [
@@ -364,6 +384,7 @@ export const SECCIONES_DEF: Record<SeccionCodigo, SeccionDef> = {
   salud: {
     codigo: "salud",
     nombre: "Salud y tallas",
+    resumen: "Grupo sanguíneo, alergias, patologías y tallas",
     descripcion:
       "Grupo sanguíneo, alergias, patologías crónicas, discapacidades y tallas. No requiere documento.",
     entidades: [
@@ -431,6 +452,7 @@ export const SECCIONES_DEF: Record<SeccionCodigo, SeccionDef> = {
   antecedentes: {
     codigo: "antecedentes",
     nombre: "Antecedentes de servicio",
+    resumen: "Experiencia previa en la administración pública",
     descripcion:
       "Experiencia laboral previa en la administración pública. Debe adjuntar constancia de trabajo.",
     entidades: [
@@ -559,7 +581,9 @@ export function seccionDeCampo(clave: string): SeccionCodigo | undefined {
 /** Etiqueta legible de un campo solicitable `entidad.campo`. */
 export function etiquetaClaveCampo(clave: string): string {
   const [entidad, ...resto] = clave.split(".");
-  const accion = ACCIONES_SOLICITABLES.find((a) => `${PREFIJO_ACCION}${a.accion}` === resto.join("."));
+  const accion = ACCIONES_SOLICITABLES.find(
+    (a) => `${PREFIJO_ACCION}${a.accion}` === resto.join("."),
+  );
   if (accion && esEntidadDeLista(entidad)) {
     return `Quiere ${accion.frase} ${ENTIDADES_DE_LISTA[entidad].objeto}`;
   }

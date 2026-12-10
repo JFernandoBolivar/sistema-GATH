@@ -177,6 +177,7 @@ def a_dict_mi_expediente(v: VistaMiExpediente) -> dict:
             'telefono_movil': p.telefono_movil,
         },
         'datos_ventana1': exp.datos_ventana1,
+        'bloques_ventana1': exp.bloques_ventana1,
         # Qué formulario toca: el frontend muestra el de la Ventana 1 o el de la 2 (con sus datos, faltantes y foto).
         'ventana_actual': exp.ventana,
         'formulario': {1: 'ventana1', 2: 'ventana2'}.get(exp.ventana),

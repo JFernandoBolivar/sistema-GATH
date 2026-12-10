@@ -7,8 +7,7 @@ from datetime import datetime, timezone
 
 from rest_framework.permissions import IsAuthenticated
 
-from core.domain.exceptions import NotFoundError, ValidationError
-from core.infrastructure.error_utils import extract_first_error
+from core.domain.exceptions import NotFoundError
 from core.presentation.audit import origen_de_peticion, registrar_auditoria
 from core.presentation.permissions import HasPermission
 

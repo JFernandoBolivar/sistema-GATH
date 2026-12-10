@@ -18,6 +18,13 @@ import { Field } from "@/shared/ui/components/field";
 import { Input } from "@/shared/ui/components/input";
 import { Label } from "@/shared/ui/components/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/components/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/components/select";
 import { Switch } from "@/shared/ui/components/switch";
 
 import type { CatalogosFamiliarDTO } from "../application/dtos/familiar-dto";
@@ -39,6 +46,7 @@ export function FamiliarCampos({
   const fechaNac = form.watch("fechaNacimiento");
   const maxOrden = maxOrdenHijo(form.watch("empleadoCedula"));
   const parentescoId = form.watch("parentescoId");
+  const ordenHijo = form.watch("ordenHijo");
   const parentescoNombre =
     catalogos?.parentescos.find((p) => p.id === Number(parentescoId))?.nombre ?? "";
   const esHijo = /HIJO|HIJA/i.test(parentescoNombre);
@@ -190,23 +198,26 @@ export function FamiliarCampos({
                 <Label htmlFor="ordenHijo" className="cursor-pointer">
                   Orden de nacimiento
                 </Label>
-                <select
-                  id="ordenHijo"
-                  className="h-11 w-full rounded-md border bg-transparent px-3 text-base"
-                  value={form.watch("ordenHijo") ? String(form.watch("ordenHijo")) : ""}
-                  onChange={(e) =>
-                    form.setValue("ordenHijo", e.target.value ? Number(e.target.value) : null, {
+                <Select
+                  value={ordenHijo ? String(ordenHijo) : "0"}
+                  onValueChange={(valor) =>
+                    form.setValue("ordenHijo", valor === "0" ? null : Number(valor), {
                       shouldValidate: true,
                     })
                   }
                 >
-                  <option value="">Seleccione un orden</option>
-                  {Array.from({ length: maxOrden }, (_, i) => i + 1).map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger id="ordenHijo" className="h-11 w-full text-base">
+                    <SelectValue placeholder="Seleccione un orden" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="0">Seleccione un orden</SelectItem>
+                    {Array.from({ length: maxOrden }, (_, i) => i + 1).map((n) => (
+                      <SelectItem key={n} value={String(n)}>
+                        {n}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 {form.formState.errors.ordenHijo && (
                   <p role="alert" className="text-sm text-destructive">
                     {form.formState.errors.ordenHijo.message}

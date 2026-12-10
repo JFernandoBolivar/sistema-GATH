@@ -38,6 +38,7 @@ class FiltrosListaSolicitudesSerializer(serializers.Serializer):
     estado = serializers.CharField(required=False, allow_blank=True)
     fecha_desde = serializers.DateField(required=False, help_text='Inclusive, AAAA-MM-DD (fecha de solicitud).')
     fecha_hasta = serializers.DateField(required=False, help_text='Inclusive, AAAA-MM-DD.')
+    proceso = serializers.UUIDField(required=False, help_text='Filtra las solicitudes de un proceso de RRHH.')
     limit = serializers.IntegerField(required=False, min_value=1)
     offset = serializers.IntegerField(required=False, min_value=0)
 
@@ -147,6 +148,8 @@ class SolicitudSerializer(serializers.Serializer):
     motivo_devolucion = serializers.CharField(help_text='Motivo de la última devolución de Bienestar.')
     devuelta_por = serializers.CharField()
     fecha_devolucion = serializers.DateTimeField(allow_null=True)
+    origen = serializers.CharField(help_text='TRABAJADOR | PROCESO')
+    proceso = serializers.UUIDField(allow_null=True)
 
 
 class CambioPropuestoSerializer(serializers.Serializer):
@@ -229,6 +232,7 @@ def a_dict_solicitud(s) -> dict:
         'fecha_envio': s.fecha_envio, 'fecha_decision': s.fecha_decision,
         'campos_solicitados': list(s.campos_solicitados), 'campos_habilitados': list(s.campos_habilitados),
         'motivo_devolucion': s.motivo_devolucion, 'devuelta_por': s.devuelta_por, 'fecha_devolucion': s.fecha_devolucion,
+        'origen': s.origen, 'proceso': s.proceso_id,
     }
 
 

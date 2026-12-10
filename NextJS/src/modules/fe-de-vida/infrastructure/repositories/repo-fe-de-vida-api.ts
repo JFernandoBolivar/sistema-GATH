@@ -160,6 +160,16 @@ export const repoFeDeVidaApi: RepoFeDeVida = {
       ).data,
     );
   },
+  async prorrogarLote(procesoId, d) {
+    const data = (
+      await feDeVidaApi.prorrogarLote(procesoId, {
+        nueva_fecha_limite: aIso(d.nuevaFechaLimite),
+        motivo: d.motivo,
+        cedulas: d.cedulas,
+      })
+    ).data;
+    return (Array.isArray(data) ? data : []).map(mapperProrroga);
+  },
   async extenderProrroga(procesoId, prorrogaId, d) {
     return mapperProrroga(
       (

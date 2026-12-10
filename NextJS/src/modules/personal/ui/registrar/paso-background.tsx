@@ -19,6 +19,8 @@ import type { CatalogosExpedienteDTO } from "../../application/dtos/empleado-dto
 import { pasoBackgroundSchema, type PasoBackgroundType } from "../schema/schema-registro-pasos";
 import { CampoFecha } from "./campo-fecha";
 import { useErroresDelPaso, type ErroresServidor } from "./errores-registro";
+import { AccionesPaso, type AccionesBorradorPaso } from "./acciones-paso";
+import { useAutoguardadoPaso } from "./use-autoguardado-paso";
 
 const filaVacia = { fecha_ingreso: undefined, fecha_egreso: undefined, organismo_id: undefined };
 
@@ -27,17 +29,20 @@ export function PasoBackground({
   onSubmit,
   catalogos,
   erroresServidor,
+  acciones,
 }: {
   defaultValues: PasoBackgroundType;
   onSubmit: (values: PasoBackgroundType) => void;
   catalogos: CatalogosExpedienteDTO | null;
   erroresServidor?: ErroresServidor | null;
+  acciones?: AccionesBorradorPaso;
 }) {
   const form = useForm<PasoBackgroundType>({
     resolver: zodResolver(pasoBackgroundSchema),
     defaultValues,
   });
   useErroresDelPaso(form, erroresServidor, 3);
+  useAutoguardadoPaso(form, acciones?.onCambio);
   const { fields, append, remove } = useFieldArray({ name: "antecedentes", control: form.control });
   const isError = Object.keys(form.formState.errors).length === 0;
 
@@ -48,7 +53,7 @@ export function PasoBackground({
       </CardHeader>
 
       <CardContent>
-        <CardAction className="text-gray-600">Paso 3: Datos Laborales</CardAction>
+        <CardAction className="text-gray-600">Paso 4: Antecedentes Laborales</CardAction>
       </CardContent>
 
       <CardContent className="">
@@ -155,7 +160,16 @@ export function PasoBackground({
                 antecedente.
               </Badge>
             )}
-            <Button className="mt-2 w-full cursor-pointer">Siguiente</Button>
+            <AccionesPaso
+              onAtras={acciones?.onAtras ? () => acciones.onAtras?.(form.getValues()) : undefined}
+              onGuardar={acciones?.onGuardar ? () => acciones.onGuardar?.(form.getValues()) : undefined}
+              onCancelar={acciones?.onCancelar ? () => acciones.onCancelar?.(form.getValues()) : undefined}
+              esUltimo={acciones?.esUltimo}
+              guardando={acciones?.guardando}
+                puedeGuardar={acciones?.hayCambios}
+              guardadoEn={acciones?.guardadoEn}
+              errorGuardado={acciones?.errorGuardado}
+            />
           </form>
         </Form>
       </CardContent>

@@ -61,6 +61,27 @@ class ExportarBandejaSerializer(FiltroBandejaSerializer):
     formato = serializers.ChoiceField(choices=['pdf', 'excel'], required=False, default='excel')
 
 
+class FiltroParticipantesProrrogaSerializer(serializers.Serializer):
+    q = serializers.CharField(required=False, allow_blank=True, max_length=160)
+    limit = serializers.IntegerField(required=False, min_value=1, max_value=200)
+
+
+class ProrrogarLoteSerializer(serializers.Serializer):
+    cedulas = serializers.ListField(
+        child=serializers.CharField(max_length=15), allow_empty=False, max_length=200,
+        error_messages={'max_length': 'Se pueden prorrogar hasta 200 pasivos a la vez.'},
+        help_text='Cédulas de pasivos del alcance.',
+    )
+    nueva_fecha_limite = serializers.DateTimeField()
+    motivo = serializers.CharField(min_length=5, max_length=500)
+
+
+class ParticipanteProrrogaSerializer(serializers.Serializer):
+    cedula = serializers.CharField()
+    nombres = serializers.CharField()
+    apellidos = serializers.CharField()
+
+
 class FiltroProcesosSerializer(PaginaSerializer):
     estado = serializers.ChoiceField(required=False, choices=[e.value for e in EstadoProceso])
 

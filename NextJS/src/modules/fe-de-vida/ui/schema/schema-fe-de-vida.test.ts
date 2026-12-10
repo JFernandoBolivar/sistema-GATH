@@ -76,11 +76,23 @@ describe("procesoSchema", () => {
 });
 
 describe("prorrogaSchema", () => {
-  it("la cédula es opcional (general) y el motivo obligatorio", () => {
-    const base = { cedula: "", nuevaFechaLimite: "2026-12-10T08:00", motivo: "Caso especial" };
+  const base = {
+    modo: "general" as const,
+    cedulas: [] as string[],
+    nuevaFechaLimite: "2026-12-10T08:00",
+    motivo: "Caso especial",
+  };
+  it("la prórroga general no exige pasivos y el motivo es obligatorio", () => {
     expect(prorrogaSchema.safeParse(base).success).toBe(true);
-    expect(prorrogaSchema.safeParse({ ...base, cedula: "12345678" }).success).toBe(true);
-    expect(prorrogaSchema.safeParse({ ...base, cedula: "V-12" }).success).toBe(false);
     expect(prorrogaSchema.safeParse({ ...base, motivo: "" }).success).toBe(false);
+  });
+  it("los pasivos específicos exigen al menos una cédula válida", () => {
+    expect(prorrogaSchema.safeParse({ ...base, modo: "especificos" }).success).toBe(false);
+    expect(prorrogaSchema.safeParse({ ...base, modo: "especificos", cedulas: ["12345678"] }).success).toBe(true);
+    expect(prorrogaSchema.safeParse({ ...base, modo: "especificos", cedulas: ["V-12"] }).success).toBe(false);
+  });
+  it("limita el lote a 200 pasivos", () => {
+    const cedulas = Array.from({ length: 201 }, (_, i) => String(10_000_000 + i));
+    expect(prorrogaSchema.safeParse({ ...base, modo: "especificos", cedulas }).success).toBe(false);
   });
 });

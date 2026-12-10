@@ -31,7 +31,6 @@ from core.infrastructure.pdf.paleta import (
     COLOR_BARRAS_ESTADO,
     COLOR_FALTANTES,
     COLOR_RESPONDIDOS,
-    GRIS_BORDE,
     GRIS_MUTED,
     GRIS_TEXTO,
 )

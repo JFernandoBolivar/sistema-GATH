@@ -1,6 +1,5 @@
 "use client";
 
-import { ContadorCaracteres } from "@/components/contador-caracteres";
 import {
   ETIQUETA_CODIGO_CARNET_PATRIA,
   ETIQUETA_SERIAL_CARNET_PATRIA,
@@ -51,6 +50,15 @@ import {
 } from "@/shared/ui/components/card";
 import { Badge } from "@/shared/ui/components/badge";
 import { Button } from "@/shared/ui/components/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/components/select";
+import { Textarea } from "@/shared/ui/components/textarea";
+import { MOTIVOS_CARNET_BASE } from "../domain/value-objects/motivos-carnet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/components/tabs";
 import { ScrollArea, ScrollBar } from "@/shared/ui/components/scroll-area";
 import { VistaCargando, VistaError, VistaVacia } from "@/shared/ui/components/vista-estados";
@@ -137,6 +145,8 @@ function formatearLista(items: unknown[] | undefined): string {
 interface MiExpedienteViewProps {
   initialTab?: string;
 }
+
+
 
 export default function MiExpedienteView({ initialTab = "personal" }: MiExpedienteViewProps) {
   const { data, error, isLoading, mutate } = useSWR("mi-expediente-trabajador", () =>
@@ -320,7 +330,7 @@ export default function MiExpedienteView({ initialTab = "personal" }: MiExpedien
       {/* Cabecera Institucional CONATEL */}
       <Card
         data-guia-id="inicio-cabecera"
-        className="min-w-0 overflow-hidden border-border/50 shadow-2xl bg-card rounded-2xl border-t-4 border-t-amber-500 py-0 gap-0"
+        className="min-w-0 overflow-hidden border-border/50 shadow-2xl bg-card rounded-2xl py-0 gap-0"
       >
         <div className="bg-gradient-to-r from-[#001737] via-[#002b5c] to-[#0a1e3f] p-4 sm:p-6 md:p-8 text-white relative overflow-hidden">
           <div className="absolute top-0 right-0 h-1.5 w-48 bg-gradient-to-r from-amber-400 via-blue-500 to-red-500 rounded-bl-full opacity-80" />
@@ -1670,34 +1680,32 @@ export default function MiExpedienteView({ initialTab = "personal" }: MiExpedien
                   >
                     Motivo de la Emisión / Solicitud:
                   </label>
-                  <select
-                    id="motivo_id"
-                    value={motivoSeleccionado}
-                    onChange={(e) => setMotivoSeleccionado(Number(e.target.value))}
-                    className="w-full h-11 px-3 bg-background border border-border rounded-lg text-foreground text-sm focus:ring-2 focus:ring-primary focus:outline-none"
+                  <Select
+                    value={String(motivoSeleccionado)}
+                    onValueChange={(valor) => setMotivoSeleccionado(Number(valor))}
                   >
-                    {motivos_carnet.length > 0 ? (
-                      motivos_carnet.map((m) => {
-                        const esRepetido =
-                          !m.descripcion ||
-                          m.nombre.trim().toUpperCase() === m.descripcion.trim().toUpperCase();
-                        const texto = esRepetido ? m.nombre : `${m.nombre} — ${m.descripcion}`;
-                        return (
-                          <option key={m.id} value={m.id}>
-                            {texto}
-                          </option>
-                        );
-                      })
-                    ) : (
-                      <>
-                        <option value={1}>PRIMERA EMISIÓN — Nuevo ingreso a CONATEL</option>
-                        <option value={2}>RENOVACIÓN — Vencimiento de credencial</option>
-                        <option value={3}>PÉRDIDA — Extravío de credencial previa</option>
-                        <option value={4}>DAÑO — Deterioro del material físico</option>
-                        <option value={5}>ACTUALIZACIÓN — Cambio de cargo o adscripción</option>
-                      </>
-                    )}
-                  </select>
+                    <SelectTrigger id="motivo_id" className="h-11 w-full text-sm">
+                      <SelectValue placeholder="Seleccione un motivo" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(motivos_carnet.length > 0
+                        ? motivos_carnet.map((m) => {
+                            const esRepetido =
+                              !m.descripcion ||
+                              m.nombre.trim().toUpperCase() === m.descripcion.trim().toUpperCase();
+                            return {
+                              id: m.id,
+                              texto: esRepetido ? m.nombre : `${m.nombre} — ${m.descripcion}`,
+                            };
+                          })
+                        : MOTIVOS_CARNET_BASE
+                      ).map((m) => (
+                        <SelectItem key={m.id} value={String(m.id)}>
+                          {m.texto}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="space-y-1.5">
@@ -1707,7 +1715,7 @@ export default function MiExpedienteView({ initialTab = "personal" }: MiExpedien
                   >
                     Observaciones / Justificación (Opcional):
                   </label>
-                  <textarea
+                  <Textarea
                     id="observaciones"
                     rows={3}
                     maxLength={LIMITES_TEXTO.observacion.max}
@@ -1715,9 +1723,8 @@ export default function MiExpedienteView({ initialTab = "personal" }: MiExpedien
                     value={observacionesSolicitud}
                     onChange={(e) => setObservacionesSolicitud(e.target.value)}
                     placeholder="Indique detalles relevantes (ej. carnet deteriorado, vencimiento o cambio de adscripción)..."
-                    className="w-full p-3 bg-background border border-border rounded-lg text-foreground text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none resize-none aria-invalid:border-destructive"
+                    className="resize-none"
                   />
-                  <ContadorCaracteres valor={observacionesSolicitud} max={LIMITES_TEXTO.observacion.max} />
                   {errorObservaciones ? (
                     <p role="alert" className="text-sm font-medium text-destructive">
                       {errorObservaciones}

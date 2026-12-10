@@ -7,6 +7,7 @@ import { calcularAvance, SECCIONES_VENTANA2, type CatalogosVentana2, type Seccio
 import { catalogosVentana2Action, guardarVentana2Action } from "../../infrastructure/actions/postulacion-actions";
 import type { ResultadoGuardado } from "./comun";
 import { IndicadorAvance } from "./indicador-avance";
+import { SeccionContactoEmergencia } from "./seccion-contacto-emergencia";
 import { SeccionDocumentos } from "./seccion-documentos";
 import { SeccionCursos } from "./seccion-cursos";
 import { SeccionEstudios } from "./seccion-estudios";
@@ -77,6 +78,7 @@ export function FormularioVentana2({ datosIniciales, faltantesIniciales, tieneFo
       <IndicadorAvance avance={avance} actual={actual} onIr={(s) => ir(s)} />
       <div key={actual}>
         {actual === "familiares" && <SeccionFamiliares {...comunes} />}
+        {actual === "emergencia" && <SeccionContactoEmergencia {...comunes} />}
         {actual === "vivienda" && <SeccionVivienda {...comunes} cargarGeografia={cargarGeografia} />}
         {actual === "salud" && <SeccionSalud {...comunes} />}
         {actual === "tallas" && <SeccionTallas {...comunes} />}

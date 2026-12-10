@@ -19,10 +19,15 @@ RAIZ = Path(__file__).resolve().parents[3]
 def _ejecutar(codigo: str) -> subprocess.CompletedProcess:
     entorno = dict(os.environ)
     entorno.setdefault("DJANGO_SETTINGS_MODULE", "GATH.settings")
+    # `django.test.Client` usa el host «testserver»; el subproceso no pasa por
+    # `setup_test_environment()`, así que se declara aquí para medir el arranque
+    # y no la validación de hosts.
+    entorno["DJANGO_ALLOWED_HOSTS"] = "testserver,127.0.0.1,localhost"
     entorno["PYTHONPATH"] = str(RAIZ) + os.pathsep + entorno.get("PYTHONPATH", "")
     return subprocess.run(
         [sys.executable, "-c", codigo],
         cwd=str(RAIZ),
+        env=entorno,
         capture_output=True,
         text=True,
         timeout=120,

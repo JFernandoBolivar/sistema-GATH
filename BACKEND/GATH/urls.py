@@ -21,6 +21,7 @@ urlpatterns = [
     path('api/v1/cargos/', include('apps.cargos.presentation.urls')),
     path('api/v1/familiares/', include('apps.familiares.presentation.urls')),
     path('api/v1/personal/', include('apps.personal.presentation.urls')),
+    path('api/v1/registros/', include('apps.registros.presentation.urls')),
     path('api/v1/pasivos/', include('apps.pasivos.presentation.urls')),
     path('api/v1/carnetizacion/', include('apps.carnetizacion.presentation.urls')),
     path('api/v1/integraciones/carnet/', include('apps.carnetizacion.presentation.urls_integraciones')),

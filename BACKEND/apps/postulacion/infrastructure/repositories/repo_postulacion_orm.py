@@ -218,7 +218,8 @@ class RepoPostulacionORM:
         if filtros.hasta:
             qs = qs.filter(_cambio__lt=datetime.combine(filtros.hasta, time.min, tzinfo=tz_utc.utc) + timedelta(days=1))
         total = qs.count()
-        pagina = qs.order_by('_atrasado', '_pendiente', '_cambio', 'numero')[paginacion.offset:paginacion.offset + paginacion.tamano]
+        # Prioridad: contactos atrasados y estados que esperan decisión; dentro de cada grupo, el cambio MÁS RECIENTE primero.
+        pagina = qs.order_by('_atrasado', '_pendiente', '-_cambio', '-numero')[paginacion.offset:paginacion.offset + paginacion.tamano]
         filas = [
             FilaBandeja(
                 expediente=expediente_a_entidad(m), postulante=postulante_a_entidad(m.postulante),

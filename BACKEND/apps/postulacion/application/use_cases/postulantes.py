@@ -27,7 +27,8 @@ from core.domain.validacion_personas import validar_cedula
 def crear_postulante_con_expediente(
     repo: RepoPostulacion, empleados: BuscadorEmpleados, config: LectorConfiguracion, *,
     cedula: str, nombres: str, apellidos: str, creado_por: str, correo: str = '', telefono_movil: str = '',
-    nacionalidad: str = 'V', ahora: datetime | None = None,
+    nacionalidad: str = 'V', periodo_id: str | None = None, bloques_ventana1: dict | None = None,
+    ahora: datetime | None = None,
 ) -> tuple[Postulante, ExpedientePostulacion, bool]:
     """Devuelve `(postulante, expediente, es_reingreso)`. El expediente nace PRE_REGISTRADO con la Ventana 1."""
     try:
@@ -77,7 +78,8 @@ def crear_postulante_con_expediente(
         expediente = repo.crear_expediente(ExpedientePostulacion(
             id='', numero='', postulante_id=postulante.id, estado=EstadoExpediente.PRE_REGISTRADO,
             creado_por=creado_por, ventana=1, ventana_vence_el=vencimiento_ventana1(ahora, vigencias),
-            fecha_apertura=ahora, datos_ventana1={'nacionalidad': nacionalidad}, **flujo_vigente(config),
+            fecha_apertura=ahora, datos_ventana1={'nacionalidad': nacionalidad},
+            periodo_id=periodo_id, bloques_ventana1=bloques_ventana1 or {}, **flujo_vigente(config),
         ))
         repo.registrar_transicion(TransicionRegistrada(
             id='', expediente_id=expediente.id, estado_origen='', estado_destino=expediente.estado.value,

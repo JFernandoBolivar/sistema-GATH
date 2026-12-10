@@ -20,6 +20,21 @@ from apps.autogestion.presentation.views.catalogos_views import (
     TiposSoporteAutogestionView,
 )
 from apps.autogestion.presentation.views.guia_vista_views import GuiasVistasView
+from apps.autogestion.presentation.views.proceso_actualizacion_views import (
+    AbrirProcesoView,
+    AnularProcesoView,
+    CatalogoAlcanceView,
+    CerrarProcesoView,
+    CoberturaExportView,
+    CoberturaView,
+    ExtenderProrrogaView,
+    ParticipantesProcesoView,
+    ProcesoView,
+    ProcesosView,
+    ProrrogasLoteView,
+    ProrrogasView,
+    TrabajadoresAlcanceView,
+)
 from apps.autogestion.presentation.views.solicitud_bienestar_views import (
     BandejaView,
     ComparativoView,
@@ -61,6 +76,36 @@ urlpatterns = [
     path('secciones/', SeccionesView.as_view(), name='secciones'),
     path('mi-politica/', MiPoliticaAutogestionView.as_view(), name='mi-politica'),
     path('mis-datos-complementarios/', MisDatosComplementariosView.as_view(), name='mis-datos-complementarios'),
+
+    # Bienestar Social · procesos de actualización iniciados por RRHH
+    path('bienestar/procesos/', ProcesosView.as_view(), name='bienestar-procesos'),
+    path('bienestar/procesos/catalogo-alcance/', CatalogoAlcanceView.as_view(), name='bienestar-procesos-alcance'),
+    path(
+        'bienestar/procesos/trabajadores/',
+        TrabajadoresAlcanceView.as_view(), name='bienestar-procesos-trabajadores',
+    ),
+    path('bienestar/procesos/<uuid:proceso_id>/', ProcesoView.as_view(), name='bienestar-proceso'),
+    path('bienestar/procesos/<uuid:proceso_id>/abrir/', AbrirProcesoView.as_view(), name='bienestar-proceso-abrir'),
+    path('bienestar/procesos/<uuid:proceso_id>/cerrar/', CerrarProcesoView.as_view(), name='bienestar-proceso-cerrar'),
+    path('bienestar/procesos/<uuid:proceso_id>/anular/', AnularProcesoView.as_view(), name='bienestar-proceso-anular'),
+    path('bienestar/procesos/<uuid:proceso_id>/prorrogas/', ProrrogasView.as_view(), name='bienestar-proceso-prorrogas'),
+    path(
+        'bienestar/procesos/<uuid:proceso_id>/prorrogas/lote/',
+        ProrrogasLoteView.as_view(), name='bienestar-proceso-prorrogas-lote',
+    ),
+    path(
+        'bienestar/procesos/<uuid:proceso_id>/participantes/',
+        ParticipantesProcesoView.as_view(), name='bienestar-proceso-participantes',
+    ),
+    path(
+        'bienestar/procesos/<uuid:proceso_id>/prorrogas/<uuid:prorroga_id>/extender/',
+        ExtenderProrrogaView.as_view(), name='bienestar-proceso-prorroga-extender',
+    ),
+    path('bienestar/procesos/<uuid:proceso_id>/cobertura/', CoberturaView.as_view(), name='bienestar-proceso-cobertura'),
+    path(
+        'bienestar/procesos/<uuid:proceso_id>/cobertura/exportar/',
+        CoberturaExportView.as_view(), name='bienestar-proceso-cobertura-exportar',
+    ),
 
     # Bienestar Social
     path('bienestar/solicitudes/', BandejaView.as_view(), name='bienestar-bandeja'),

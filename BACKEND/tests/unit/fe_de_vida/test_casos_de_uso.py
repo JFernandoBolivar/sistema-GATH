@@ -78,6 +78,52 @@ def test_prorroga_valida_fecha_motivo_y_estado(m):
             procesos.prorrogar_proceso(m.procesos, m.solicitudes, cedula=PASIVO, actor='1', ahora=AHORA, **kw)
 
 
+def test_prorroga_en_lote_crea_una_por_cedula_y_rehabilita_sus_solicitudes(m):
+    a, b = iniciar(m), iniciar(m, OTRO_PASIVO)
+    procesos.cerrar_proceso(m.procesos, m.solicitudes, proceso_id=m.proceso.id, actor='1', ahora=AHORA)
+    assert m.solicitudes.obtener(a.id).estado is E.EXPIRADA
+    assert m.solicitudes.obtener(b.id).estado is E.EXPIRADA
+    futuro = AHORA + timedelta(days=5)
+    creadas = procesos.prorrogar_proceso_varias(
+        m.procesos, m.solicitudes, m.alcance, m.publicador,
+        proceso_id=m.proceso.id, cedulas=[PASIVO, OTRO_PASIVO, PASIVO],
+        nueva_fecha_limite=futuro, motivo='trámite en lote', actor='1', ahora=AHORA,
+    )
+    assert [p.cedula for p in creadas] == [PASIVO, OTRO_PASIVO]
+    assert all(not p.general and p.nueva_fecha_limite == futuro for p in creadas)
+    assert m.solicitudes.obtener(a.id).estado is E.BORRADOR
+    assert m.solicitudes.obtener(b.id).estado is E.BORRADOR
+    assert m.publicador.tipos().count('fe_de_vida.prorroga_concedida') == 2
+
+
+def test_prorroga_en_lote_exige_pasivos_del_alcance_y_sin_vigente(m):
+    futuro = AHORA + timedelta(days=5)
+    with pytest.raises(ValidationError, match='al menos un pasivo'):
+        procesos.prorrogar_proceso_varias(
+            m.procesos, m.solicitudes, m.alcance, m.publicador,
+            proceso_id=m.proceso.id, cedulas=['', ' '], nueva_fecha_limite=futuro,
+            motivo='sin pasivos', actor='1', ahora=AHORA,
+        )
+    with pytest.raises(ValidationError, match='no pertenecen al alcance'):
+        procesos.prorrogar_proceso_varias(
+            m.procesos, m.solicitudes, m.alcance, m.publicador,
+            proceso_id=m.proceso.id, cedulas=[PASIVO, '999'], nueva_fecha_limite=futuro,
+            motivo='cédula ajena', actor='1', ahora=AHORA,
+        )
+    procesos.prorrogar_proceso(
+        m.procesos, m.solicitudes, proceso_id=m.proceso.id, cedula=PASIVO,
+        nueva_fecha_limite=futuro, motivo='ya vigente', actor='1', ahora=AHORA,
+    )
+    with pytest.raises(ConflictError, match=f'C.I. {PASIVO} ya tiene'):
+        procesos.prorrogar_proceso_varias(
+            m.procesos, m.solicitudes, m.alcance, m.publicador,
+            proceso_id=m.proceso.id, cedulas=[PASIVO, OTRO_PASIVO], nueva_fecha_limite=futuro + timedelta(days=1),
+            motivo='duplicada', actor='1', ahora=AHORA,
+        )
+    # La validación es previa: ninguna cédula del lote quedó prorrogada por el intento fallido.
+    assert [p.cedula for p in m.procesos.listar_prorrogas(m.proceso.id)] == [PASIVO]
+
+
 def test_prorroga_individual_rehabilita_solo_a_su_cedula_y_la_general_a_todos(m):
     a, b = iniciar(m), m.solicitudes.crear(
         __import__('apps.fe_de_vida.domain.entities.solicitud', fromlist=['x']).SolicitudFeDeVida(

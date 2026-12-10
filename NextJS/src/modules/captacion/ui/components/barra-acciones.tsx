@@ -70,12 +70,12 @@ export function BarraAcciones({ acciones, ocupado = false, onElegir, causaEnAvis
             title={item.deshabilitada ? item.motivoBloqueo : undefined}
             data-destacada={item.destacada ? "true" : undefined}
             onClick={() => onElegir(item)}
-            className={cn("h-auto min-h-10 w-full whitespace-normal text-center sm:w-auto", item.destacada && "ring-2 ring-warning ring-offset-2")}
+            className={cn("h-auto min-h-10 w-full whitespace-normal text-center sm:w-auto", item.destacada && "ring-2 ring-primary/50 ring-offset-2")}
           >
             {item.deshabilitada ? <Lock aria-hidden /> : item.destacada ? <Sparkles aria-hidden /> : null}
             {item.etiqueta}
           </Button>
-          {item.destacada ? <span className="text-xs font-medium text-warning max-sm:hidden">Acción sugerida</span> : null}
+          {item.destacada ? <span className="text-xs font-medium text-primary max-sm:hidden">Acción sugerida</span> : null}
           {item.deshabilitada ? (
             <span id={`bloqueo-${item.clave}`} className={cn("max-w-xs text-xs text-muted-foreground", causaEnAviso && "sr-only")}>
               {item.motivoBloqueo}

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { telefonoZod } from "@/shared/domain/validation/telefono";
 import {
   edadEnAnios,
   LIMITES_VENTANA2,
@@ -311,5 +312,26 @@ export function crearEsquemaIdiomas({ estricto }: OpcionesEsquema) {
         }
         vistos.add(clave);
       });
+    });
+}
+
+/** Contacto de emergencia (opcional): vacío, o completo con nombre, parentesco y teléfono. */
+export function crearEsquemaContactoEmergencia(_: OpcionesEsquema = { estricto: false }) {
+  return z
+    .object({
+      nombre: nombre(),
+      parentescoId: z.string(),
+      telefono: z.string(),
+    })
+    .superRefine((c, ctx) => {
+      const falta = (path: keyof typeof c, message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
+      const alguno = c.nombre || c.parentescoId || c.telefono;
+      if (!alguno) return;
+      if (!c.nombre) falta("nombre", "Escribe el nombre del contacto");
+      if (!c.parentescoId) falta("parentescoId", "Elige el parentesco");
+      if (!c.telefono) falta("telefono", "Escribe el teléfono del contacto");
+      else if (!telefonoZod({ tipo: "cualquiera" }).safeParse(c.telefono).success) {
+        falta("telefono", "Escribe un teléfono válido");
+      }
     });
 }

@@ -15,6 +15,7 @@ CLAVE_AVISAR_CUENTA_CREADA_POR_CORREO = 'notificaciones.correos_de_acceso'
 CLAVE_PASSWORD_INICIAL_DIAS = 'plazos.password_inicial_dias'
 CLAVE_AUTOGESTION_MAX_PRORROGAS = 'plazos.autogestion_max_prorrogas'
 CLAVE_AUTOGESTION_AVISO_DIAS = 'plazos.autogestion_aviso_dias'
+CLAVE_REGISTRO_BORRADOR_DIAS = 'plazos.registro_borrador_dias'
 
 CLAVE_GENERAR_PUNTOS_CUENTA = 'puntocuenta.generar'
 

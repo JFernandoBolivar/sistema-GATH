@@ -42,7 +42,8 @@ class BorradorSerializer(serializers.Serializer):
         required=False,
         help_text=(
             "Esquema (todas las claves opcionales): fecha_nacimiento (AAAA-MM-DD), sexo (M|F), nacionalidad (V|E), "
-            "estado_civil, direccion_habitacion, telefono_alterno, contacto_emergencia {nombre, telefono, parentesco}. "
+            "estado_civil, telefono_alterno. La dirección estructurada y el contacto de emergencia se capturan en la "
+            "Ventana 2. "
             "Omitido = sin cambios; presente = reemplaza. Para enviar la Ventana 1 se exigen fecha_nacimiento y sexo."
         ),
     )
@@ -90,6 +91,7 @@ class AltaPostulanteSerializer(serializers.Serializer):
     )
     correo = serializers.EmailField(max_length=254, required=False, allow_blank=True, default='')
     telefono_movil = serializers.CharField(max_length=30, required=False, allow_blank=True, default='')
+    periodo_id = serializers.UUIDField(required=False, allow_null=True)
     entrega = serializers.ChoiceField(
         choices=['persona', 'correo'], required=False, default='persona',
         help_text="`persona` (contraseña temporal mostrada una vez) o `correo` (enlace de activación; requiere correo).",
@@ -131,6 +133,7 @@ class MiExpedienteSerializer(serializers.Serializer):
     expediente = serializers.JSONField()
     postulante = serializers.JSONField()
     datos_ventana1 = serializers.JSONField()
+    bloques_ventana1 = serializers.JSONField()
     ventana_actual = serializers.IntegerField(allow_null=True, help_text="1 o 2: la ventana en que está el expediente.")
     formulario = serializers.CharField(allow_null=True, help_text="`ventana1` o `ventana2`: qué formulario mostrar.")
     datos_ventana2 = serializers.JSONField()

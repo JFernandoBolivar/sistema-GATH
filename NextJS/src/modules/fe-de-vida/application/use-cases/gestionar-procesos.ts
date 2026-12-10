@@ -1,6 +1,7 @@
 import type {
   DatosProceso,
   DatosProrroga,
+  DatosProrrogaLote,
   FiltrosCobertura,
   FiltrosProcesos,
   RepoFeDeVida,
@@ -80,6 +81,27 @@ export async function prorrogarProceso(
     nuevaFechaLimite: datos.nuevaFechaLimite,
     motivo: exigirTexto(datos.motivo, "El motivo"),
     cedula: cedula || undefined,
+  });
+}
+
+/** Concede una prórroga individual a cada cédula seleccionada, en una sola operación. */
+export async function prorrogarProcesoLote(
+  repo: RepoFeDeVida,
+  procesoId: string,
+  datos: DatosProrrogaLote,
+): Promise<ProrrogaDTO[]> {
+  if (Number.isNaN(Date.parse(datos.nuevaFechaLimite))) {
+    throw new Error("La nueva fecha límite es obligatoria.");
+  }
+  const cedulas = [...new Set(datos.cedulas.map((c) => c.trim()).filter(Boolean))];
+  if (cedulas.length === 0) throw new Error("Seleccione al menos un pasivo.");
+  if (cedulas.length > 200) throw new Error("Se pueden prorrogar hasta 200 pasivos a la vez.");
+  const invalidas = cedulas.filter((c) => !/^\d{5,10}$/.test(c));
+  if (invalidas.length > 0) throw new Error("Hay cédulas con formato inválido.");
+  return repo.prorrogarLote(procesoId, {
+    nuevaFechaLimite: datos.nuevaFechaLimite,
+    motivo: exigirTexto(datos.motivo, "El motivo"),
+    cedulas,
   });
 }
 

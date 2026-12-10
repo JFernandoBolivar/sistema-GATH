@@ -15,8 +15,6 @@ export const LIMITES_VENTANA1 = {
   nombres: 150,
   apellidos: 150,
   correo: 254,
-  contactoNombre: 150,
-  contactoParentesco: 40,
 } as const;
 
 /** Campos que el backend exige para enviar la Ventana 1 (además de los nombres). */
@@ -30,11 +28,32 @@ export const ETIQUETA_CAMPO: Record<string, string> = {
   sexo: "Sexo",
 };
 
-export interface ContactoEmergencia {
-  nombre: string;
-  telefono: string;
-  parentesco: string;
+export type EstadoBloqueVentana1 = "OCULTO" | "OPCIONAL" | "OBLIGATORIO";
+export type ConfigBloquesVentana1 = Partial<Record<
+  "academico" | "experiencia" | "cv" | "disponibilidad" | "idiomas" | "certificaciones" | "referencias",
+  EstadoBloqueVentana1
+>>;
+
+export interface BloquesVentana1Valores {
+  academico: { nivel: string; titulo: string; institucion: string; anio: string };
+  experiencia: { empresa: string; cargo: string; desde: string; hasta: string; funciones: string };
+  cv: { url: string };
+  disponibilidad: { fecha: string; modalidad: string; movilidad: string };
+  /** Una línea por idioma: `Idioma | Nivel`. */
+  idiomas: string;
+  /** Una línea por certificación: `Nombre | Institución | Año`. */
+  certificaciones: string;
+  /** Una línea por referencia: `Nombre | Relación | Teléfono`. */
+  referencias: string;
 }
+
+export const BLOQUES_VACIOS: BloquesVentana1Valores = {
+  academico: { nivel: "", titulo: "", institucion: "", anio: "" },
+  experiencia: { empresa: "", cargo: "", desde: "", hasta: "", funciones: "" },
+  cv: { url: "" },
+  disponibilidad: { fecha: "", modalidad: "", movilidad: "" },
+  idiomas: "", certificaciones: "", referencias: "",
+};
 
 /** Valores del formulario (todo texto; vacío = no informado). */
 export interface ValoresVentana1 {
@@ -47,7 +66,7 @@ export interface ValoresVentana1 {
   nacionalidad: "" | "V" | "E";
   estadoCivil: string;
   telefonoAlterno: string;
-  contactoEmergencia: ContactoEmergencia;
+  bloques: BloquesVentana1Valores;
 }
 
 export const VALORES_VACIOS: ValoresVentana1 = {
@@ -60,7 +79,15 @@ export const VALORES_VACIOS: ValoresVentana1 = {
   nacionalidad: "",
   estadoCivil: "",
   telefonoAlterno: "",
-  contactoEmergencia: { nombre: "", telefono: "", parentesco: "" },
+  bloques: {
+    academico: { ...BLOQUES_VACIOS.academico },
+    experiencia: { ...BLOQUES_VACIOS.experiencia },
+    cv: { ...BLOQUES_VACIOS.cv },
+    disponibilidad: { ...BLOQUES_VACIOS.disponibilidad },
+    idiomas: "",
+    certificaciones: "",
+    referencias: "",
+  },
 };
 
 /** Claves del backend (`datos_ventana1`) → campo del formulario, para marcar errores del servidor. */
@@ -74,10 +101,6 @@ export const CAMPO_FORMULARIO_POR_CLAVE: Record<string, string> = {
   "datos_ventana1.nacionalidad": "nacionalidad",
   "datos_ventana1.estado_civil": "estadoCivil",
   "datos_ventana1.telefono_alterno": "telefonoAlterno",
-  "datos_ventana1.contacto_emergencia": "contactoEmergencia.nombre",
-  "datos_ventana1.contacto_emergencia.nombre": "contactoEmergencia.nombre",
-  "datos_ventana1.contacto_emergencia.telefono": "contactoEmergencia.telefono",
-  "datos_ventana1.contacto_emergencia.parentesco": "contactoEmergencia.parentesco",
 };
 
 /** Campos que aún faltan para poder enviar (los obligatorios del backend y los nombres). */
@@ -100,6 +123,53 @@ export interface CuerpoBorrador {
 
 const recortado = (v: string) => v.trim().replace(/\s+/g, " ");
 
+function lineas(valor: string): string[] {
+  return valor.split("\n").map((l) => l.trim()).filter(Boolean);
+}
+
+function objeto(v: unknown): Record<string, unknown> {
+  return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+}
+
+function bloquesDesdeDatos(datos: Record<string, unknown>): BloquesVentana1Valores {
+  const ac = objeto(datos.academico);
+  const ex = objeto(datos.experiencia);
+  const cv = objeto(datos.cv);
+  const di = objeto(datos.disponibilidad);
+  const idiomas = Array.isArray(datos.idiomas) ? datos.idiomas : [];
+  const certificaciones = Array.isArray(datos.certificaciones) ? datos.certificaciones : [];
+  const referencias = Array.isArray(datos.referencias) ? datos.referencias : [];
+  return {
+    academico: {
+      nivel: aTexto(ac.nivel), titulo: aTexto(ac.titulo), institucion: aTexto(ac.institucion), anio: aTexto(ac.anio),
+    },
+    experiencia: {
+      empresa: aTexto(ex.empresa), cargo: aTexto(ex.cargo), desde: aTexto(ex.desde), hasta: aTexto(ex.hasta),
+      funciones: aTexto(ex.funciones),
+    },
+    cv: { url: aTexto(cv.url) },
+    disponibilidad: {
+      fecha: aTexto(di.fecha), modalidad: aTexto(di.modalidad), movilidad: aTexto(di.movilidad),
+    },
+    idiomas: idiomas.map((i) => `${aTexto(objeto(i).idioma)} | ${aTexto(objeto(i).nivel)}`.trim()).join("\n"),
+    certificaciones: certificaciones.map((c) => {
+      const o = objeto(c);
+      return `${aTexto(o.nombre)} | ${aTexto(o.institucion)} | ${aTexto(o.anio)}`.trim();
+    }).join("\n"),
+    referencias: referencias.map((r) => {
+      const o = objeto(r);
+      return `${aTexto(o.nombre)} | ${aTexto(o.relacion)} | ${aTexto(o.telefono)}`.trim();
+    }).join("\n"),
+  };
+}
+
+function lineasAObjetos(valor: string, claves: readonly string[]): Record<string, string>[] {
+  return lineas(valor).map((linea) => {
+    const partes = linea.split("|").map((p) => p.trim());
+    return Object.fromEntries(claves.map((c, i) => [c, partes[i] ?? ""]).filter(([, v]) => v));
+  });
+}
+
 /**
  * Cuerpo del `PUT borrador/`. `datos_ventana1` REEMPLAZA lo guardado, así que se envía siempre
  * completo y sin claves vacías (un campo vacío equivale a no informado).
@@ -115,12 +185,20 @@ export function construirCuerpoBorrador(valores: ValoresVentana1): CuerpoBorrado
   poner("estado_civil", recortado(valores.estadoCivil));
   poner("telefono_alterno", valores.telefonoAlterno.trim());
 
-  const contacto: Record<string, string> = {};
-  const c = valores.contactoEmergencia;
-  if (recortado(c.nombre)) contacto.nombre = recortado(c.nombre);
-  if (c.telefono.trim()) contacto.telefono = c.telefono.trim();
-  if (recortado(c.parentesco)) contacto.parentesco = recortado(c.parentesco);
-  if (Object.keys(contacto).length > 0) datos.contacto_emergencia = contacto;
+  const b = valores.bloques;
+  const academico = { nivel: recortado(b.academico.nivel), titulo: recortado(b.academico.titulo), institucion: recortado(b.academico.institucion), anio: b.academico.anio.trim() };
+  if (Object.values(academico).some(Boolean)) datos.academico = academico;
+  const experiencia = { empresa: recortado(b.experiencia.empresa), cargo: recortado(b.experiencia.cargo), desde: b.experiencia.desde, hasta: b.experiencia.hasta, funciones: recortado(b.experiencia.funciones) };
+  if (Object.values(experiencia).some(Boolean)) datos.experiencia = experiencia;
+  if (b.cv.url.trim()) datos.cv = { url: b.cv.url.trim() };
+  const disponibilidad = { fecha: b.disponibilidad.fecha, modalidad: recortado(b.disponibilidad.modalidad), movilidad: recortado(b.disponibilidad.movilidad) };
+  if (Object.values(disponibilidad).some(Boolean)) datos.disponibilidad = disponibilidad;
+  const idiomas = lineasAObjetos(b.idiomas, ["idioma", "nivel"]);
+  if (idiomas.length) datos.idiomas = idiomas;
+  const certificaciones = lineasAObjetos(b.certificaciones, ["nombre", "institucion", "anio"]);
+  if (certificaciones.length) datos.certificaciones = certificaciones;
+  const referencias = lineasAObjetos(b.referencias, ["nombre", "relacion", "telefono"]);
+  if (referencias.length) datos.referencias = referencias;
 
   return {
     nombres: recortado(valores.nombres),
@@ -131,17 +209,27 @@ export function construirCuerpoBorrador(valores: ValoresVentana1): CuerpoBorrado
   };
 }
 
-const aTexto = (v: unknown): string => (typeof v === "string" ? v : "");
+const aTexto = (v: unknown): string => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "");
+
+/** Bloques obligatorios que aún no tienen el mínimo requerido (espejo de `faltantes_bloques` del backend). */
+export function faltantesBloques(valores: ValoresVentana1, config: ConfigBloquesVentana1 | undefined): string[] {
+  const b = valores.bloques;
+  const faltan: string[] = [];
+  if (config?.academico === "OBLIGATORIO" && !(b.academico.nivel || b.academico.titulo)) faltan.push("Formación académica");
+  if (config?.experiencia === "OBLIGATORIO" && !(b.experiencia.empresa && b.experiencia.cargo)) faltan.push("Experiencia laboral");
+  if (config?.cv === "OBLIGATORIO" && !b.cv.url.trim()) faltan.push("Currículum (CV)");
+  if (config?.disponibilidad === "OBLIGATORIO" && !(b.disponibilidad.fecha || b.disponibilidad.modalidad)) faltan.push("Disponibilidad");
+  if (config?.idiomas === "OBLIGATORIO" && !lineas(b.idiomas).length) faltan.push("Idiomas");
+  if (config?.certificaciones === "OBLIGATORIO" && !lineas(b.certificaciones).length) faltan.push("Certificaciones");
+  if (config?.referencias === "OBLIGATORIO" && !lineas(b.referencias).length) faltan.push("Referencias");
+  return faltan;
+}
 
 /** Valores iniciales del formulario a partir de lo que ya hay guardado en el expediente. */
 export function valoresDesdeExpediente(
   postulante: { nombres: string; apellidos: string; correo: string; telefonoMovil: string },
   datos: Record<string, unknown>,
 ): ValoresVentana1 {
-  const contacto =
-    datos.contacto_emergencia && typeof datos.contacto_emergencia === "object"
-      ? (datos.contacto_emergencia as Record<string, unknown>)
-      : {};
   const sexo = aTexto(datos.sexo);
   const nacionalidad = aTexto(datos.nacionalidad);
   return {
@@ -154,10 +242,6 @@ export function valoresDesdeExpediente(
     nacionalidad: nacionalidad === "V" || nacionalidad === "E" ? nacionalidad : "",
     estadoCivil: aTexto(datos.estado_civil),
     telefonoAlterno: aTexto(datos.telefono_alterno),
-    contactoEmergencia: {
-      nombre: aTexto(contacto.nombre),
-      telefono: aTexto(contacto.telefono),
-      parentesco: aTexto(contacto.parentesco),
-    },
+    bloques: bloquesDesdeDatos(datos),
   };
 }

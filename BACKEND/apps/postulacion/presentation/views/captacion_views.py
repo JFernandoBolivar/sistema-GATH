@@ -49,6 +49,7 @@ from apps.postulacion.infrastructure.emisor_punto_cuenta import EmisorPuntoCuent
 from apps.postulacion.infrastructure.hasheador_django import HasheadorDjango
 from apps.postulacion.infrastructure.promotor_empleado_orm import PromotorEmpleadoORM
 from apps.postulacion.infrastructure.repositories.puestos_vacantes_orm import PuestosVacantesORM
+from apps.postulacion.infrastructure.repositories.repo_periodos_orm import RepoPeriodosCaptacionORM
 from apps.postulacion.infrastructure.repositories.repo_postulacion_orm import (
     BuscadorEmpleadosORM,
     CatalogoPropuestaORM,
@@ -137,6 +138,12 @@ class AltaPostulanteView(ErroresConCodigoMixin, APIView):
     )
     def post(self, request):
         datos = validar_entrada(AltaPostulanteSerializer, request.data)
+        periodo = None
+        if datos.get('periodo_id'):
+            periodo = RepoPeriodosCaptacionORM().obtener_periodo(str(datos['periodo_id']))
+            if periodo is None or not periodo.abierto:
+                from core.domain.exceptions import ValidationError
+                raise ValidationError("El período indicado no existe o no está abierto.", campo='periodo_id')
         alta = alta_postulante_con_credencial(
             RepoPostulacionORM(), BuscadorEmpleadosORM(), configuracion(), HasheadorDjango(),
             cedula=datos['cedula'], nombres=datos['nombres'], apellidos=datos['apellidos'],
@@ -144,6 +151,8 @@ class AltaPostulanteView(ErroresConCodigoMixin, APIView):
             correo=datos.get('correo', ''), telefono_movil=datos.get('telefono_movil', ''),
             creado_por=_cedula_del_analista(request), ahora=ahora(), entrega=datos['entrega'],
             notificador=obtener_notificador() if datos['entrega'] == 'correo' else None,
+            periodo_id=periodo.id if periodo else None,
+            bloques_ventana1=periodo.bloques_ventana1 if periodo else None,
         )
         auditar_captacion(
             request, 'POSTULANTE_CREADO', alta.expediente.id,
@@ -470,6 +479,7 @@ class AsignarView(ErroresConCodigoMixin, APIView):
             RepoPostulacionORM(), configuracion(), PuestosVacantesORM(), PromotorEmpleadoORM(), obtener_notificador(),
             expediente_id=str(expediente_id), actor=actor_de_captacion(request),
             usuario_id=quien_actua(request).usuario_id, ahora=ahora(), documentos=DocumentosExpedienteORM(),
+            tareas=RepoPeriodosCaptacionORM(), documentacion=RepoPeriodosCaptacionORM(),
         )
         p = resultado.promocion
         auditar_captacion(

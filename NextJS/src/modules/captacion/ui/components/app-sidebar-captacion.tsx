@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, ClipboardList, Home, type LucideIcon } from "lucide-react";
+import { Bell, CalendarRange, ClipboardList, Home, type LucideIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
@@ -34,6 +34,7 @@ const ITEMS: ItemMenu[] = [
   { title: "Inicio", url: "/dashboard", icon: Home },
   { title: "Notificaciones", url: "/captacion/notificaciones", icon: Bell, permiso: "notificaciones.ver_propias" },
   { title: "Expedientes", url: "/captacion/expedientes", icon: ClipboardList, permiso: "postulacion.ver_bandeja" },
+  { title: "Períodos", url: "/captacion/periodos", icon: CalendarRange, permiso: "postulacion.ver_periodos" },
 ];
 
 export function AppSidebarCaptacion() {
@@ -76,7 +77,7 @@ export function AppSidebarCaptacion() {
         </SidebarGroup>
         <SidebarFooter>
           {session ? (
-            <div className="p-2 border-b-3 rounded-2xl">
+            <div className="border-t p-3">
               <h1 className="font-semibold">{session.user.name}</h1>
               <h2 className="text-sm text-muted-foreground font-bold">C.I: {session.user.cedula}</h2>
               <h2 className="font-semibold">Rol: {session.user.role?.nombre_visible || session.user.role?.nombre_rol || "Sin Rol"}</h2>

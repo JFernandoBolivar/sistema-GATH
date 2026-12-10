@@ -562,18 +562,22 @@ export function SolicitudesCarnetView() {
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1.5">
                 <span>Por página:</span>
-                <select
-                  value={filasPorPagina}
-                  onChange={(e) => {
-                    setFilasPorPagina(Number(e.target.value));
+                <Select
+                  value={String(filasPorPagina)}
+                  onValueChange={(valor) => {
+                    setFilasPorPagina(Number(valor));
                     setPaginaActual(1);
                   }}
-                  className="h-8 px-2 bg-background border border-input rounded text-xs text-foreground focus:outline-none"
                 >
-                  <option value={10}>10</option>
-                  <option value={25}>25</option>
-                  <option value={50}>50</option>
-                </select>
+                  <SelectTrigger size="sm" className="h-8 w-20 text-xs" aria-label="Filas por página">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="10">10</SelectItem>
+                    <SelectItem value="25">25</SelectItem>
+                    <SelectItem value="50">50</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="flex items-center gap-1">

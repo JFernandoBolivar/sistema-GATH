@@ -4,7 +4,7 @@ import { ContadorCampo } from "@/components/contador-caracteres";
 import { LIMITES_TEXTO } from "@/shared/validation/limites-texto";
 import { useEffect, useRef, useState, useTransition } from "react";
 import useSWR from "swr";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { ArrowLeft, CalendarPlus } from "lucide-react";
@@ -19,6 +19,8 @@ import {
 } from "@/shared/ui/components/dialog";
 import { StatusBadge } from "@/shared/ui/components/status-badge";
 import { Textarea } from "@/shared/ui/components/textarea";
+import { Label } from "@/shared/ui/components/label";
+import { RadioGroup, RadioGroupItem } from "@/shared/ui/components/radio-group";
 import { aplicarErroresServidor } from "@/shared/ui/forms/aplicar-errores-servidor";
 import { VistaCargando, VistaError, VistaVacia } from "@/shared/ui/components/vista-estados";
 import { cn } from "@/lib/utils";
@@ -27,8 +29,10 @@ import {
   extenderProrrogaAction,
   listarProrrogasAction,
   prorrogarProcesoAction,
+  prorrogarProcesoLoteAction,
 } from "../../infrastructure/actions/fe-de-vida-actions";
 import { aInputLocal, formatearFechaHora } from "../comun/formato";
+import { SelectorPasivoProrroga } from "./selector-pasivo-prorroga";
 import {
   extenderProrrogaSchema,
   prorrogaSchema,
@@ -87,14 +91,17 @@ export function DialogoProrrogas({
 
   const form = useForm<ProrrogaValores>({
     resolver: zodResolver(prorrogaSchema),
-    defaultValues: { cedula: "", nuevaFechaLimite: "", motivo: "" },
+    defaultValues: { modo: "general", cedulas: [], nuevaFechaLimite: "", motivo: "" },
   });
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors },
   } = form;
+  const modo = watch("modo");
 
   const extForm = useForm<ExtenderProrrogaValores>({
     resolver: zodResolver(extenderProrrogaSchema),
@@ -139,18 +146,25 @@ export function DialogoProrrogas({
     enviandoRef.current = true;
     iniciar(async () => {
       try {
-        const res = await prorrogarProcesoAction(proceso.id, {
-          nuevaFechaLimite: v.nuevaFechaLimite,
-          motivo: v.motivo,
-          cedula: v.cedula || undefined,
-        });
+        const especificos = v.modo === "especificos";
+        const res = especificos
+          ? await prorrogarProcesoLoteAction(proceso.id, {
+              nuevaFechaLimite: v.nuevaFechaLimite,
+              motivo: v.motivo,
+              cedulas: v.cedulas,
+            })
+          : await prorrogarProcesoAction(proceso.id, {
+              nuevaFechaLimite: v.nuevaFechaLimite,
+              motivo: v.motivo,
+            });
         if (!res.ok) {
           toast.error(res.mensaje);
           if (res.errores) {
             aplicarErroresServidor(form, res.errores, {
               nueva_fecha_limite: "nuevaFechaLimite",
               motivo: "motivo",
-              cedula: "cedula",
+              cedulas: "cedulas",
+              cedula: "cedulas",
             });
           }
           return;
@@ -159,8 +173,14 @@ export function DialogoProrrogas({
         reset();
         void historial.mutate();
         onCambio?.();
-        setResaltada(res.datos?.id ?? null);
-        setAviso("Prórroga concedida. El historial ya la muestra.");
+        const datos = res.datos;
+        const id = Array.isArray(datos) ? datos[0]?.id : datos?.id;
+        setResaltada(id ?? null);
+        setAviso(
+          especificos
+            ? "Prórrogas concedidas. El historial ya las muestra."
+            : "Prórroga concedida. El historial ya la muestra.",
+        );
         volverAlHistorial();
       } finally {
         enviandoRef.current = false;
@@ -226,7 +246,7 @@ export function DialogoProrrogas({
     vista.tipo === "historial"
       ? "Solo puede haber una prórroga vigente por alcance: una general o una por cédula. Para ampliar el plazo de una vigente, use «Extender»."
       : vista.tipo === "nueva"
-        ? "Defina el alcance y la nueva fecha límite. Si ya existe una prórroga vigente del mismo alcance, el sistema pedirá extenderla."
+        ? "Elija una prórroga general o marque los pasivos que la necesitan. Si ya existe una prórroga vigente del mismo alcance, el sistema pedirá extenderla."
         : `Vigente hasta ${formatearFechaHora(vista.prorroga.nuevaFechaLimite)}. Al extenderla, la anterior quedará en el historial como reemplazada.`;
 
   return (
@@ -258,14 +278,51 @@ export function DialogoProrrogas({
 
           {vista.tipo === "nueva" ? (
             <form noValidate onSubmit={handleSubmit(conceder)} className="flex flex-col gap-3">
-              <p className="text-sm text-muted-foreground">
-                La cédula es opcional: si la deja vacía, la prórroga será general para todo el proceso.
-              </p>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="pr-cedula" className="text-base font-medium">Cédula (opcional)</label>
-                <Input id="pr-cedula" inputMode="numeric" autoComplete="off" maxLength={10} aria-invalid={errors.cedula ? true : undefined} {...register("cedula")} />
-                {errors.cedula ? <p role="alert" className="text-sm font-medium text-danger">{errors.cedula.message}</p> : null}
+              <div className="flex flex-col gap-2">
+                <span className="text-base font-medium">Alcance de la prórroga</span>
+                <RadioGroup
+                  value={modo}
+                  onValueChange={(valor) =>
+                    setValue("modo", valor as ProrrogaValores["modo"], { shouldValidate: true })
+                  }
+                  className="flex flex-wrap gap-4"
+                >
+                  <div className="flex min-h-11 items-center gap-2">
+                    <RadioGroupItem value="general" id="pr-modo-general" />
+                    <Label htmlFor="pr-modo-general" className="font-normal">
+                      General (todo el proceso)
+                    </Label>
+                  </div>
+                  <div className="flex min-h-11 items-center gap-2">
+                    <RadioGroupItem value="especificos" id="pr-modo-especificos" />
+                    <Label htmlFor="pr-modo-especificos" className="font-normal">
+                      Pasivos específicos
+                    </Label>
+                  </div>
+                </RadioGroup>
               </div>
+              {modo === "especificos" ? (
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-base font-medium">Pasivos</span>
+                  <Controller
+                    control={form.control}
+                    name="cedulas"
+                    render={({ field }) => (
+                      <SelectorPasivoProrroga
+                        procesoId={proceso.id}
+                        seleccionadas={field.value ?? []}
+                        onCambiar={field.onChange}
+                        disabled={pendiente}
+                      />
+                    )}
+                  />
+                  {errors.cedulas ? (
+                    <p role="alert" className="text-sm font-medium text-danger">
+                      {errors.cedulas.message}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="pr-fecha" className="text-base font-medium">Nueva fecha límite</label>
                 <Input id="pr-fecha" type="datetime-local" maxLength={35} aria-invalid={errors.nuevaFechaLimite ? true : undefined} {...register("nuevaFechaLimite")} />
@@ -278,7 +335,7 @@ export function DialogoProrrogas({
                 {errors.motivo ? <p role="alert" className="text-sm font-medium text-danger">{errors.motivo.message}</p> : null}
               </div>
               <Button type="submit" className="min-h-11 w-fit" disabled={pendiente}>
-                {pendiente ? "Concediendo…" : "Conceder prórroga"}
+                {pendiente ? "Concediendo…" : modo === "especificos" ? "Conceder prórrogas" : "Conceder prórroga"}
               </Button>
             </form>
           ) : null}

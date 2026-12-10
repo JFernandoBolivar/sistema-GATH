@@ -14,7 +14,11 @@ from apps.postulacion.domain.entities.expediente import ExpedientePostulacion
 from apps.postulacion.domain.entities.postulante import Postulante, TransicionRegistrada
 from apps.postulacion.domain.errores import Ventana2Incompleta
 from apps.postulacion.domain.ports.repos import CatalogosVentana2, DocumentosDelExpediente, RepoPostulacion
-from apps.postulacion.domain.services.datos_ventana import campos_obligatorios_faltantes, validar_datos_ventana1
+from apps.postulacion.domain.services.datos_ventana import (
+    campos_obligatorios_faltantes,
+    faltantes_bloques,
+    validar_datos_ventana1,
+)
 from apps.postulacion.domain.services.datos_ventana2 import faltantes_ventana2
 from apps.postulacion.domain.services.maquina_estados import Actor
 from apps.postulacion.domain.value_objects.estados import EstadoExpediente
@@ -148,6 +152,14 @@ def guardar_borrador(
                 repo, config, expediente_id=exp.id, destino=exp.estado, actor=Actor.postulante(cedula), ahora=ahora,
             )
         if datos is not None:
+            # Compatibilidad: los expedientes anteriores guardaban el contacto de emergencia y la dirección en la
+            # Ventana 1. La captura nueva vive en la Ventana 2; al reemplazar la V1 se conservan esos datos legados
+            # para no perderlos en los expedientes que ya estaban en curso.
+            for clave in ('contacto_emergencia', 'direccion_habitacion'):
+                if clave not in datos:
+                    legado = (exp.datos_ventana1 or {}).get(clave)
+                    if legado:
+                        datos = {**datos, clave: legado}
             exp = repo.guardar_expediente(replace(exp, datos_ventana1=datos))
         postulante = repo.guardar_postulante(replace(
             postulante, nombres=nombres, apellidos=apellidos,
@@ -181,6 +193,12 @@ def enviar_expediente(
             if faltan:
                 raise ValidationError(
                     f"Complete los datos obligatorios antes de enviar: {', '.join(faltan)}.", campo='datos_ventana1',
+                )
+            faltan_bloques = faltantes_bloques(exp.datos_ventana1, exp.bloques_ventana1)
+            if faltan_bloques:
+                raise ValidationError(
+                    f"Complete los bloques obligatorios antes de enviar: {', '.join(faltan_bloques)}.",
+                    campo='datos_ventana1',
                 )
         if exp.ventana == 2:
             faltan = faltantes_de(exp, cedula, catalogos, ahora, documentos)

@@ -125,18 +125,29 @@ export const procesoSchema = z
   });
 export type ProcesoValores = z.infer<typeof procesoSchema>;
 
-export const prorrogaSchema = z.object({
-  cedula: z
-    .string()
-    .trim()
-    .regex(/^(\d{5,10})?$/, "La cédula debe tener entre 5 y 10 dígitos, sin puntos"),
+const prorrogaBaseSchema = z.object({
+  /** General = todo el proceso; específicos = una prórroga individual por cada cédula. */
+  modo: z.enum(["general", "especificos"]),
+  cedulas: z
+    .array(z.string().trim().regex(/^\d{5,10}$/, "La cédula debe tener entre 5 y 10 dígitos, sin puntos"))
+    .max(200, "Máximo 200 pasivos por prórroga"),
   nuevaFechaLimite: z.string().min(1, "La nueva fecha límite es obligatoria").max(35, "Máximo 35 caracteres"),
   motivo: motivo("El motivo"),
 });
+
+export const prorrogaSchema = prorrogaBaseSchema.superRefine((v, ctx) => {
+  if (v.modo === "especificos" && v.cedulas.length === 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Seleccione al menos un pasivo o elija «General»",
+      path: ["cedulas"],
+    });
+  }
+});
 export type ProrrogaValores = z.infer<typeof prorrogaSchema>;
 
-/** Extender la prórroga vigente: misma fecha y motivo, sin cédula (el alcance lo define la vigente). */
-export const extenderProrrogaSchema = prorrogaSchema.omit({ cedula: true });
+/** Extender la prórroga vigente: misma fecha y motivo, sin alcance (lo define la vigente). */
+export const extenderProrrogaSchema = prorrogaBaseSchema.omit({ modo: true, cedulas: true });
 export type ExtenderProrrogaValores = z.infer<typeof extenderProrrogaSchema>;
 
 export const filtrosCoberturaSchema = z.object({

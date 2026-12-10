@@ -27,6 +27,12 @@ class TipoEvento(str, Enum):
     FOTO_APROBADA = 'autogestion.foto_aprobada'                  # -> alerta de reemisión a Carnetización
     VENTANA_EXPIRADA = 'autogestion.ventana_expirada'            # -> avisar al trabajador
     VENTANA_POR_EXPIRAR = 'autogestion.ventana_por_expirar'      # -> recordatorio al trabajador (beat, N horas antes)
+    # ── Procesos de actualización iniciados por RRHH ──
+    PROCESO_ABIERTO = 'autogestion.proceso_abierto'              # -> avisar a los trabajadores del alcance
+    PROCESO_CERRADO = 'autogestion.proceso_cerrado'
+    PROCESO_ANULADO = 'autogestion.proceso_anulado'            # -> cierre anticipado con motivo
+    PROCESO_PRORROGA = 'autogestion.proceso_prorroga'            # -> avisar al alcance o a una cédula
+    PROCESO_RECORDATORIO = 'autogestion.proceso_recordatorio'    # -> pendientes, N días antes del cierre
 
 
 @dataclass(frozen=True)
@@ -36,6 +42,7 @@ class EventoAutogestion:
     cedula: str                      # trabajador dueño de la solicitud
     actor_cedula: str = ''           # quien provocó el evento (vacío si fue el sistema)
     detalle: dict = field(default_factory=dict)
+    proceso_id: str = ''             # procesos de RRHH (sin solicitud propia)
 
 
 class PublicadorEventos(Protocol):

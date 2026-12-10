@@ -61,7 +61,7 @@ export const ITEMS_NAV_AUTOGESTION: ItemNavAutogestion[] = [
     href: "/autogestion/solicitudes",
     icono: ListChecks,
     permiso: "autogestion.ver_propio",
-    requiereAutogestionHabilitada: true,
+    // Visible aunque la autogestión esté apagada: RRHH puede abrir una ventana por proceso.
     excluir: ["/autogestion/solicitudes/nueva"],
   },
   {

@@ -25,6 +25,7 @@ NO abre transacción: corre dentro de la del caso de uso, de modo que cualquier 
 `personal` y las demás apps NO conocen `postulacion`: el origen viaja como id opaco.
 """
 import logging
+import unicodedata
 from datetime import date
 
 from django.conf import settings
@@ -76,6 +77,12 @@ logger = logging.getLogger('gath.postulacion')
 
 # C-9: motivo del egreso del pasivo cuando se cierra al reingresar (categoría EGRESO PASIVO; se crea la primera vez).
 MOTIVO_CIERRE_PASIVO_REINGRESO = 'REINGRESO COMO PERSONAL ACTIVO'
+
+
+def _clave_texto(valor: str) -> str:
+    """Texto comparable: sin tildes, sin mayúsculas y con espacios colapsados."""
+    sin_tildes = unicodedata.normalize('NFKD', str(valor or '')).encode('ascii', 'ignore').decode('ascii')
+    return ' '.join(sin_tildes.casefold().split())
 
 
 def _correo_libre(correo: str, cedula: str) -> bool:
@@ -193,7 +200,14 @@ class PromotorEmpleadoORM:
             if nacionalidad:
                 datos['nacionalidad_id'] = nacionalidad
         if v1.get('estado_civil'):
-            civil = EstadoCivilModel.objects.filter(estadoCivil__iexact=v1['estado_civil']).values_list('pk', flat=True).first()
+            # El catálogo puede estar escrito sin tildes o con otra capitalización («Union Estable de Hecho» vs
+            # «Unión estable de hecho»). Se compara sin acentos, sin mayúsculas y con espacios colapsados.
+            objetivo = _clave_texto(v1['estado_civil'])
+            civil = next(
+                (pk for pk, nombre in EstadoCivilModel.objects.values_list('pk', 'estadoCivil')
+                 if _clave_texto(nombre) == objetivo),
+                None,
+            )
             if civil:
                 datos['estado_civil_id'] = civil
         if s.telefono_movil:
@@ -231,14 +245,17 @@ class PromotorEmpleadoORM:
             datos['perfil_fisico'] = {k: tallas.get(k) for k in (
                 'talla_camisa_id', 'talla_pantalon_id', 'talla_zapatos_id', 'talla_chaqueta_id',
             )}
-        contacto = v1.get('contacto_emergencia') or {}
+        contacto = v2.get('contacto_emergencia') or v1.get('contacto_emergencia') or {}
         tiene_contactos = previo is not None and previo.contacto_emergencia.exists()
         if contacto.get('nombre') and not tiene_contactos:
             partes = contacto['nombre'].split()
-            relacion = (
-                ParentescoModel.objects.filter(descripcion_parentesco__iexact=contacto['parentesco']).values_list('pk', flat=True).first()
-                if contacto.get('parentesco') else None
-            )
+            relacion = contacto.get('parentesco_id')
+            if relacion is None and contacto.get('parentesco'):
+                relacion = (
+                    ParentescoModel.objects.filter(descripcion_parentesco__iexact=contacto['parentesco'])
+                    .values_list('pk', flat=True).first()
+                    if contacto.get('parentesco') else None
+                )
             datos['contacto_emergencia'] = [{
                 'nombres': ' '.join(partes[:-1] if len(partes) > 1 else partes)[:100],
                 'apellidos': (partes[-1] if len(partes) > 1 else '')[:100],

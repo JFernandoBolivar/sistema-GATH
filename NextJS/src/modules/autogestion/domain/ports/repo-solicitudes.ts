@@ -12,6 +12,7 @@ import type {
 export interface FiltrosBandeja {
   estado?: string;
   cedula?: string;
+  proceso?: string;
   limit: number;
   offset: number;
 }

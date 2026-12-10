@@ -10,7 +10,6 @@ import { useForm, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import useSWR from "swr";
 
-import { Button } from "@/shared/ui/components/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/shared/ui/components/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/shared/ui/components/form";
 import {
@@ -27,6 +26,8 @@ import type { CatalogosExpedienteDTO } from "../../application/dtos/empleado-dto
 import { getCatalogoDependienteAction } from "../../infrastructure/actions/registro-actions";
 import { pasoPhysicalProfileSchema, type PasoPhysicalProfileType } from "../schema/schema-registro-pasos";
 import { useErroresDelPaso, type ErroresServidor } from "./errores-registro";
+import { AccionesPaso, type AccionesBorradorPaso } from "./acciones-paso";
+import { useAutoguardadoPaso } from "./use-autoguardado-paso";
 
 const normalizar = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -109,17 +110,20 @@ export function PasoPhysicalProfile({
   onSubmit,
   catalogos,
   erroresServidor,
+  acciones,
 }: {
   defaultValues: PasoPhysicalProfileType;
   onSubmit: (values: PasoPhysicalProfileType) => void;
   catalogos: CatalogosExpedienteDTO | null;
   erroresServidor?: ErroresServidor | null;
+  acciones?: AccionesBorradorPaso;
 }) {
   const form = useForm<PasoPhysicalProfileType>({
     resolver: zodResolver(pasoPhysicalProfileSchema),
     defaultValues,
   });
   useErroresDelPaso(form, erroresServidor, 5);
+  useAutoguardadoPaso(form, acciones?.onCambio);
   const camisas = useTallasPorPrenda(catalogos, "camisa");
   const pantalones = useTallasPorPrenda(catalogos, "pantalon");
   const zapatos = useTallasPorPrenda(catalogos, "zapato");
@@ -131,7 +135,7 @@ export function PasoPhysicalProfile({
         <CardTitle>Vestimenta</CardTitle>
       </CardHeader>
       <CardContent>
-        <CardAction className="text-gray-600">Paso 5: Datos De Vestimenta</CardAction>
+        <CardAction className="text-gray-600">Paso 6: Datos De Vestimenta</CardAction>
         <Form {...form}>
           <form className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2" onSubmit={form.handleSubmit(onSubmit)}>
             <CampoTalla control={form.control} name="perfil_fisico.tallaCamisa" label="Talla De Camisa" requerido {...camisas} />
@@ -144,7 +148,17 @@ export function PasoPhysicalProfile({
               {...zapatos}
             />
             <CampoTalla control={form.control} name="perfil_fisico.tallaChaqueta" label="Talla De Chaqueta" {...chaquetas} />
-            <Button className="w-full sm:col-span-2">Siguiente</Button>
+            <AccionesPaso
+              className="sm:col-span-2"
+              onAtras={acciones?.onAtras ? () => acciones.onAtras?.(form.getValues()) : undefined}
+              onGuardar={acciones?.onGuardar ? () => acciones.onGuardar?.(form.getValues()) : undefined}
+              onCancelar={acciones?.onCancelar ? () => acciones.onCancelar?.(form.getValues()) : undefined}
+              esUltimo={acciones?.esUltimo}
+              guardando={acciones?.guardando}
+                puedeGuardar={acciones?.hayCambios}
+              guardadoEn={acciones?.guardadoEn}
+              errorGuardado={acciones?.errorGuardado}
+            />
           </form>
         </Form>
       </CardContent>

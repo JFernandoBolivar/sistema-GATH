@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { CampoFechaHora } from "@/shared/ui/components/campo-fecha-hora";
 import { Textarea } from "@/components/ui/textarea";
 import { aplicarErroresServidor } from "@/shared/ui/forms/aplicar-errores-servidor";
 import {
@@ -168,6 +169,7 @@ export function DialogoProrrogar({ solicitud, abierto, onAbiertoChange, onHecho 
     defaultValues: { nuevaFechaFin: "", motivo: "" },
   });
   const {
+    control,
     register,
     handleSubmit,
     setError,
@@ -210,13 +212,18 @@ export function DialogoProrrogar({ solicitud, abierto, onAbiertoChange, onHecho 
             <label htmlFor="nuevaFechaFin" className="text-base font-medium">
               Nueva fecha límite
             </label>
-            <Input
-              id="nuevaFechaFin"
-              type="datetime-local"
-              maxLength={35}
-              aria-invalid={errors.nuevaFechaFin ? true : undefined}
-              aria-describedby={errors.nuevaFechaFin ? "fecha-error" : undefined}
-              {...register("nuevaFechaFin")}
+            <Controller
+              control={control}
+              name="nuevaFechaFin"
+              render={({ field }) => (
+                <CampoFechaHora
+                  id="nuevaFechaFin"
+                  valor={field.value}
+                  onCambiar={field.onChange}
+                  invalido={Boolean(errors.nuevaFechaFin)}
+                  describedBy={errors.nuevaFechaFin ? "fecha-error" : undefined}
+                />
+              )}
             />
             <MensajeError id="fecha-error" texto={errors.nuevaFechaFin?.message} />
           </div>

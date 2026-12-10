@@ -76,15 +76,20 @@ describe("MatrizPermisosPage", () => {
     render(<MatrizPermisosPage />);
     await usuario.click(await screen.findByRole("button", { name: /comparar roles/i }));
     await screen.findByText(/2 roles/);
-    await usuario.selectOptions(screen.getByLabelText(/ver solo un rol/i), "2");
+    await usuario.click(screen.getByLabelText(/ver solo un rol/i));
+    await usuario.click(await screen.findByRole("option", { name: "Jefe de RRHH" }));
     expect(await screen.findByText(/1 roles/)).toBeInTheDocument();
   });
 
   it("en vista móvil ofrece selector de rol accesible arriba y lista de permisos debajo (TLF-F)", async () => {
+    const usuario = userEvent.setup();
     render(<MatrizPermisosPage />);
     const selectMovil = await screen.findByLabelText(/^rol$/i);
     expect(selectMovil).toBeInTheDocument();
-    expect(selectMovil.tagName.toLowerCase()).toBe("select");
+    expect(selectMovil.tagName.toLowerCase()).toBe("button");
+    expect(selectMovil).toHaveAttribute("role", "combobox");
+    await usuario.click(selectMovil);
+    expect(await screen.findByRole("option", { name: /Administrador de Bienestar/i })).toBeInTheDocument();
     expect(screen.getByText("Personal activo")).toBeInTheDocument();
   });
 });

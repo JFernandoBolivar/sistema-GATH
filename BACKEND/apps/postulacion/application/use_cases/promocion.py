@@ -18,14 +18,32 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 
 from apps.postulacion.application.use_cases._comun import ahora_utc, obtener_expediente
-from apps.postulacion.application.use_cases.transiciones import HechosExternos, aplicar_transicion_expediente
+from apps.postulacion.application.use_cases.transiciones import (
+    HechosExternos,
+    aplicar_transicion_expediente,
+)
 from apps.postulacion.domain.entities.expediente import ExpedientePostulacion
 from apps.postulacion.domain.entities.postulante import TransicionRegistrada
-from apps.postulacion.domain.entities.promocion import ResultadoPromocion, SolicitudPromocion
-from apps.postulacion.domain.entities.reserva import ACTIVA, CONSUMIDA, MOTIVO_CONTRATACION, ReservaPuesto
+from apps.postulacion.domain.entities.promocion import (
+    ResultadoPromocion,
+    SolicitudPromocion,
+)
+from apps.postulacion.domain.entities.reserva import (
+    ACTIVA,
+    CONSUMIDA,
+    MOTIVO_CONTRATACION,
+    ReservaPuesto,
+)
 from apps.postulacion.domain.entities.vacantes import PuestoVacante
 from apps.postulacion.domain.errores import ConflictoConCodigo
-from apps.postulacion.domain.ports.repos import DocumentosDelExpediente, PromotorEmpleado, PuestosVacantes, RepoPostulacion
+from apps.postulacion.domain.ports.repos import (
+    DocumentosDelExpediente,
+    DocumentosRequeridosDelExpediente,
+    PromotorEmpleado,
+    PuestosVacantes,
+    RepoPostulacion,
+    TareasDeIncorporacion,
+)
 from apps.postulacion.domain.services.maquina_estados import Actor
 from apps.postulacion.domain.value_objects.estados import EstadoExpediente
 from core.domain.configuracion import REINGRESO_PASIVO_CERRAR_AL_CONTRATAR
@@ -78,6 +96,7 @@ def promover_postulante(
     repo: RepoPostulacion, config: LectorConfiguracion, puestos: PuestosVacantes, promotor: PromotorEmpleado,
     notificador: Notificador | None, *, expediente_id: str, actor: Actor, usuario_id: int | None,
     ahora: datetime | None = None, documentos: DocumentosDelExpediente | None = None,
+    tareas: TareasDeIncorporacion | None = None, documentacion: DocumentosRequeridosDelExpediente | None = None,
 ) -> ResultadoContratacion:
     ahora = ahora or ahora_utc()
     capturado: dict = {}
@@ -91,6 +110,16 @@ def promover_postulante(
             externos = HechosExternos(
                 puesto_reservado=True, puesto_revalidado=True, reserva_vence_el=reserva.vence_el,
             )
+        if documentacion is not None and exp.periodo_id:
+            pendientes = documentacion.pendientes_para_contratar(exp.id)
+            if pendientes:
+                nombres = ', '.join(p['nombre'] for p in pendientes[:5])
+                resto = '…' if len(pendientes) > 5 else ''
+                raise ConflictoConCodigo(
+                    f"Faltan {len(pendientes)} documento(s) obligatorio(s) por verificar o cubrir con excepción: "
+                    f"{nombres}{resto}. Verifique los documentos o registre una excepción documental autorizada.",
+                    codigo='DOCUMENTOS_PENDIENTES',
+                )
         # En cualquier otro estado la máquina rechaza la transición (final, no permitida, sin permiso) antes del hook.
 
         def promover(actual: ExpedientePostulacion, nuevo: ExpedientePostulacion) -> dict:
@@ -112,6 +141,10 @@ def promover_postulante(
                 generados = documentos.generar_de_contratacion(actual.id, postulante.cedula, usuario_id)
                 vinculados = documentos.vincular_trabajador(actual.id, postulante.cedula)
                 capturado['documentos'] = {'generados_contratacion': generados, 'vinculados': vinculados}
+            if tareas is not None:
+                # Híbrido aprobado: las tareas viven en el expediente durante el proceso y, al contratar, quedan también
+                # visibles desde la ficha del trabajador (por cédula). Misma transacción.
+                capturado['tareas_vinculadas'] = tareas.vincular_empleado(actual.id, postulante.cedula)
             capturado['reserva'] = repo.guardar_reserva(replace(
                 capturado['reserva'], estado=CONSUMIDA, cerrada_el=ahora, motivo_liberacion=MOTIVO_CONTRATACION,
             ))
