@@ -376,7 +376,7 @@ export function FiltrosPanel({
   const { data: discapacidades } = useSWR(mostrarMas ? "rg:discapacidades" : null, getDisability);
   const { data: gruposSanguineos } = useSWR(mostrarMas ? "rg:grupos-sanguineos" : null, getBloodGroup);
   const { data: patologias } = useSWR(mostrarMas ? "rg:patologias" : null, getPatologys);
-  const { data: organismos } = useSWR(mostrarMas ? "rg:organismos" : null, getOrganismosAds);
+  const { data: organismos } = useSWR("rg:organismos", getOrganismosAds);
 
   const mapaOpciones: Partial<Record<keyof FiltrosGraficoTipo, Opcion[]>> = {
     dependencia_id: opciones(dependencias),
