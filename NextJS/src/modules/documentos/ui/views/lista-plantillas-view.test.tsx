@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PlantillaResumen } from "../../domain/entities/plantilla";
@@ -85,32 +86,39 @@ beforeEach(() => {
 });
 
 describe("ListaPlantillasView", () => {
-  it("filtra por grupo y proceso, y enlaza las alertas con el diseñador", () => {
+  it("filtra por grupo y proceso, y enlaza las alertas con el diseñador", async () => {
+    const user = userEvent.setup();
     render(<ListaPlantillasView filtrosIniciales={{ grupo: "punto_cuenta" }} />);
 
     expect(usePlantillasMock).toHaveBeenCalledWith({ grupo: "punto_cuenta", proceso: undefined });
-    expect(screen.getByRole("heading", { name: "Procesos del Punto de Cuenta" })).toBeInTheDocument();
     expect(screen.getByText("Falta la plantilla del Punto de Cuenta de cambio de nivel")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Diseñar plantilla" })).toHaveAttribute(
       "href",
       "/documentos/plantillas?crear=1&proceso=punto_cuenta%3Acambio_nivel&grupo=punto_cuenta",
     );
 
-    fireEvent.change(screen.getByLabelText("Filtrar por proceso"), { target: { value: "punto_cuenta:cambio_nivel" } });
+    // La configuración del Punto de Cuenta queda plegada para no competir con la biblioteca.
+    expect(screen.queryByRole("heading", { name: "Procesos del Punto de Cuenta" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Configurar procesos del Punto de Cuenta/ }));
+    expect(screen.getByRole("heading", { name: "Procesos del Punto de Cuenta" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("combobox", { name: "Proceso" }));
+    await user.click(await screen.findByRole("option", { name: "Punto de Cuenta: cambio de nivel" }));
     expect(usePlantillasMock).toHaveBeenLastCalledWith({
       grupo: "punto_cuenta",
       proceso: "punto_cuenta:cambio_nivel",
     });
   });
 
-  it("permite reintentar el catálogo y no ofrece diseño sin procesos", () => {
+  it("permite reintentar el catálogo y no ofrece diseño sin procesos", async () => {
+    const user = userEvent.setup();
     const recargar = vi.fn();
     useVariablesMock.mockReturnValue({ catalogo: null, error: "Catálogo no disponible", recargar });
     render(<ListaPlantillasView />);
 
     expect(screen.getByRole("alert")).toHaveTextContent("No se pudo cargar el catálogo de procesos");
     expect(screen.queryByRole("button", { name: "Nueva plantilla" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+    await user.click(screen.getByRole("button", { name: "Reintentar" }));
     expect(recargar).toHaveBeenCalledOnce();
   });
 });

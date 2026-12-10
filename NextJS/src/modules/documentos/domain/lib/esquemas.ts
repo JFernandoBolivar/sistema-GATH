@@ -70,11 +70,17 @@ export type MetadatosPlantilla = {
   requiere_firma_clic: boolean;
 };
 
+/** El backend acepta letras, números, guion y guion bajo (máx. 60) y lo guarda en mayúsculas. */
+export const REGEX_CODIGO_PLANTILLA = /^[A-Z0-9][A-Z0-9_-]*$/;
+
 export function esquemaMetadatosPlantilla(procesos: readonly ProcesoPlantilla[]) {
   return z.object({
-    codigo: obligatoria(60),
-    nombre: obligatoria(160),
-    descripcion: etiqueta(1000),
+    codigo: obligatoria(60)
+      .refine((s) => REGEX_CODIGO_PLANTILLA.test(s), "Use mayúsculas, números, guion o guion bajo; empiece con letra o número.")
+      .refine((s) => s.trim() === s, "El código no puede empezar ni terminar con espacios."),
+    nombre: obligatoria(160).refine((s) => s.trim() === s, "El nombre no puede empezar ni terminar con espacios."),
+    // La columna del backend guarda 400: no se ofrece escribir más de lo que se conserva.
+    descripcion: etiqueta(400),
     proceso: z.string().min(1, "Seleccione el proceso en el que se usa la plantilla."),
     firmante: z.enum(["postulante", "conatel", "ambos"]),
     requiere_firma_clic: z.boolean(),

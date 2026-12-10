@@ -60,4 +60,34 @@ describe("CrearPlantillaDialog", () => {
     });
     expect(onCreada).toHaveBeenCalledWith({ id: "p1" });
   });
+
+  it("limpia el código a mayúsculas y solo caracteres permitidos", async () => {
+    const user = userEvent.setup();
+    render(<CrearPlantillaDialog abierto procesos={procesos} onCerrar={vi.fn()} onCreada={vi.fn()} />);
+
+    await user.type(screen.getByLabelText("Código"), "abc-123ñ!");
+    expect(screen.getByLabelText("Código")).toHaveValue("ABC-123");
+  });
+
+  it("avisa de un código repetido antes de enviar", async () => {
+    const user = userEvent.setup();
+    crearMock.mockResolvedValue({ success: true, data: { id: "p1" } });
+    render(
+      <CrearPlantillaDialog
+        abierto
+        procesos={procesos}
+        codigosExistentes={["CONSTANCIA"]}
+        onCerrar={vi.fn()}
+        onCreada={vi.fn()}
+      />,
+    );
+
+    await user.type(screen.getByLabelText("Nombre"), "Constancia");
+    await user.click(screen.getByRole("combobox", { name: "¿En qué proceso se usa?" }));
+    await user.click(await screen.findByRole("option", { name: /Bajo demanda.*Documentos solicitados/ }));
+    await user.click(screen.getByRole("button", { name: "Crear y diseñar" }));
+
+    expect(await screen.findAllByText("Ya existe una plantilla con ese código.")).not.toHaveLength(0);
+    expect(crearMock).not.toHaveBeenCalled();
+  });
 });
