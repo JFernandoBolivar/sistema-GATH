@@ -6,12 +6,16 @@
  * caso de uso. Captura errores y llama `handleSessionExpired` (R7) y registra
  * la auditoría en `logs/frontend/audit_frontend.txt` (D-04/C-5).
  */
+import { auth } from "#/auth";
 import { generateTraceId } from "@/shared/infrastructure/logging/trace-context";
 import { logAudit } from "@/shared/infrastructure/logging/logger-server";
 import { handleSessionExpired } from "@/shared/infrastructure/http/errors";
+import { tienePermiso } from "@/shared/lib/evaluador-iam";
+import { PERMISO_REPORTES } from "../../domain/value-objects/permisos-reportes";
 import {
   generarReporteCodigos,
   generarReporteFamiliares,
+  generarReporteGrafico,
   generarReportePasivos,
   generarReportePersonal,
   generarReporteVacantes,
@@ -26,6 +30,10 @@ import {
   reporteFilterSchema,
   tipoReporteSchema,
 } from "../../ui/schema/schema-reporte";
+import {
+  entradaReporteGraficoSchema,
+  type EntradaReporteGraficoTipo,
+} from "../../ui/schema/schema-filtros-graficos";
 
 export async function getReportePersonalAction(filtros?: {
   dependenciaId?: number;
@@ -150,6 +158,57 @@ export async function getReporteEgresadosAction(filtros?: {
     return result;
   } catch (error) {
     await logAudit({ traceId, action: "getReporteEgresadosAction", status: "FAILED", durationMs: Date.now() - startedAt });
+    handleSessionExpired(error);
+    throw error;
+  }
+}
+
+export async function getReporteGraficoAction(entrada: EntradaReporteGraficoTipo) {
+  const validation = entradaReporteGraficoSchema.safeParse(entrada);
+  if (!validation.success) {
+    return { error: "Los parámetros del gráfico no son válidos." };
+  }
+
+  // Defensa en profundidad: el backend exige `reportes.ver` para el endpoint
+  // de conteo; el panel es una vista estadística y exige además
+  // `reportes.estadisticas` antes de ejecutar la consulta.
+  const session = await auth();
+  if (!tienePermiso(session?.user?.permisos, PERMISO_REPORTES.estadisticas)) {
+    return {
+      error: `No tiene permiso para consultar estadísticas (se requiere ${PERMISO_REPORTES.estadisticas}).`,
+    };
+  }
+
+  // Se envían solo las claves con valor: el backend filtra por allowlist y un
+  // `""` o `undefined` no debe viajar en la query string.
+  const filtros: Record<string, string | number | undefined> = {};
+  for (const [clave, valor] of Object.entries(validation.data.filtros ?? {})) {
+    if (valor !== undefined && valor !== "") filtros[clave] = valor as string | number;
+  }
+
+  const traceId = generateTraceId();
+  const startedAt = Date.now();
+  try {
+    const result = await generarReporteGrafico(
+      repoReportesApi,
+      validation.data.condicion,
+      validation.data.agruparPor,
+      filtros,
+    );
+    await logAudit({
+      traceId,
+      action: "getReporteGraficoAction",
+      status: "SUCCESS",
+      durationMs: Date.now() - startedAt,
+    });
+    return result;
+  } catch (error) {
+    await logAudit({
+      traceId,
+      action: "getReporteGraficoAction",
+      status: "FAILED",
+      durationMs: Date.now() - startedAt,
+    });
     handleSessionExpired(error);
     throw error;
   }

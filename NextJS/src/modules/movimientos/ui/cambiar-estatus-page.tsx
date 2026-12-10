@@ -161,7 +161,11 @@ export function CambiarEstatusPage() {
       ) : (
         <Card className="bg-card">
           <CardContent className="gap-5 flex flex-col p-6">
-            <EmployeeSearchForm onSearch={handleSearchEmployee} />
+            <EmployeeSearchForm
+              onSearch={handleSearchEmployee}
+              cargando={isLoadingSearch}
+              error={employeeError}
+            />
 
             <EmployeeInfoBanner
               employee={
@@ -176,6 +180,7 @@ export function CambiarEstatusPage() {
               }
               hasSearched={hasSearched}
               isLoading={isLoadingSearch}
+              onCambiar={clearEmployee}
               errorMessage={employeeError ?? undefined}
             />
 

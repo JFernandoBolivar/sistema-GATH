@@ -216,7 +216,13 @@ export function CambiarPasivoPage() {
       ) : (
         <Card className="bg-card">
           <CardContent className="gap-5 flex flex-col p-6">
-            <EmployeeSearchForm onSearch={handleSearchEmployee} />
+            <EmployeeSearchForm
+              onSearch={handleSearchEmployee}
+              titulo="Trabajador a egresar"
+              ayuda="Escriba la cédula del trabajador que pasará a personal pasivo."
+              cargando={isLoadingSearch}
+              error={employeeError}
+            />
 
             <EmployeeInfoBanner
               employee={
@@ -231,6 +237,7 @@ export function CambiarPasivoPage() {
               }
               hasSearched={hasSearched}
               isLoading={isLoadingSearch}
+              onCambiar={clearEmployee}
               errorMessage={employeeError ?? undefined}
             />
 

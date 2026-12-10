@@ -65,6 +65,19 @@ export const repoReportesApi: RepoReportes = {
     return raw.map(distribucionNominaApiAEntidad);
   },
 
+  async obtenerConteoReporte(condicion, filtros, agruparPor) {
+    const raw =
+      condicion === "pasivo"
+        ? await reportesApi.getConteoPasivos(agruparPor, filtros)
+        : await reportesApi.getConteoPersonal(agruparPor, filtros);
+    return {
+      dimension: agruparPor,
+      items: raw.filas,
+      total: raw.total,
+      truncado: raw.truncado,
+    };
+  },
+
   async descargarPdf(tipo) {
     return reportesApi.getPdf(tipo);
   },

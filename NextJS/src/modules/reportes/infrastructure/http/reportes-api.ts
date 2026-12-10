@@ -117,6 +117,53 @@ async function getFilas<T>(path: string, filtros?: FiltrosReporteApi): Promise<T
   return envelope.data.filas;
 }
 
+interface ResultadoConteoApi {
+  titulo: string;
+  columnas: string[];
+  filas: Array<Record<string, string | number>>;
+  total_registros: number;
+  metadatos: {
+    total_encontrados?: number;
+    truncado?: boolean;
+    [clave: string]: unknown;
+  };
+}
+
+export interface ConteoApiResultado {
+  filas: Array<{ etiqueta: string; total: number }>;
+  /** Personas que cumplen los filtros (denominador del porcentaje). */
+  total: number;
+  truncado: boolean;
+}
+
+/**
+ * Conteo agregado por una dimensión. Reutiliza el mismo endpoint de listados
+ * con `tipo_reporte=conteo`; el backend devuelve una fila por categoría y el
+ * total de personas en `metadatos.total_encontrados`.
+ */
+async function getConteo(
+  path: string,
+  agruparPor: string,
+  filtros?: FiltrosReporteApi,
+): Promise<ConteoApiResultado> {
+  const envelope = await apiClient.get<ApiResponse<ResultadoConteoApi>>(path, {
+    params: {
+      ...filtros,
+      tipo_reporte: "conteo",
+      agrupar_por: agruparPor,
+    },
+  });
+  const data = envelope.data;
+  return {
+    filas: data.filas.map((fila) => ({
+      etiqueta: String(fila[agruparPor] ?? "Sin especificar"),
+      total: Number(fila.total ?? 0),
+    })),
+    total: Number(data.metadatos?.total_encontrados ?? 0),
+    truncado: Boolean(data.metadatos?.truncado),
+  };
+}
+
 export const reportesApi = {
   getReportePersonal: (filtros?: FiltrosReporteApi) =>
     getFilas<ReportePersonalApiItem>("/api/v1/reportes/personal-activo/", filtros),
@@ -137,6 +184,12 @@ export const reportesApi = {
 
   getDistribucionNomina: () =>
     getFilas<DistribucionNominaApiItem>("/api/v1/reportes/distribucion-nomina/"),
+
+  getConteoPersonal: (agruparPor: string, filtros?: FiltrosReporteApi) =>
+    getConteo("/api/v1/reportes/personal-activo/", agruparPor, filtros),
+
+  getConteoPasivos: (agruparPor: string, filtros?: FiltrosReporteApi) =>
+    getConteo("/api/v1/reportes/pasivos/", agruparPor, filtros),
 
   getPdf: (tipo: TipoReportePersonal) => apiClient.getBlob(RUTA_PDF_REPORTE[tipo]),
 

@@ -326,7 +326,11 @@ export function AsignarCargoEspecialPage({ onSuccess }: CodigoCatalogFormProps) 
       ) : (
         <Card className="bg-card">
           <CardContent className="flex flex-col gap-5">
-            <EmployeeSearchForm onSearch={handleSearchEmployee} />
+            <EmployeeSearchForm
+              onSearch={handleSearchEmployee}
+              cargando={isLoadingSearch}
+              error={employeeError}
+            />
 
             <EmployeeInfoBanner
               employee={
@@ -341,6 +345,7 @@ export function AsignarCargoEspecialPage({ onSuccess }: CodigoCatalogFormProps) 
               }
               hasSearched={hasSearched}
               isLoading={isLoadingSearch}
+              onCambiar={clearEmployee}
               errorMessage={employeeError ?? undefined}
               extraFields={
                 employee?.estadoCivilNombre

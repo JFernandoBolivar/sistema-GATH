@@ -9,8 +9,9 @@
 import { useEffect, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { BarChart3, FileDown, FileSpreadsheet, Loader2 } from "lucide-react";
+import { ArrowRight, BarChart3, FileDown, FileSpreadsheet, Loader2 } from "lucide-react";
 import { useSession } from "next-auth/react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { tienePermiso } from "@/shared/lib/evaluador-iam";
@@ -246,6 +247,33 @@ export default function ReportesPage({
         <BarChart3 className="size-5 text-muted-foreground" aria-hidden="true" />
         <h1 className="text-xl font-semibold tracking-tight">Reportes</h1>
       </header>
+
+      {puedeVer && puedeEstadisticas && (
+        <Card className="border-primary/20 bg-primary/5">
+          <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span
+                className="grid size-9 shrink-0 place-items-center rounded-lg border border-primary/15 bg-primary/10 text-primary"
+                aria-hidden="true"
+              >
+                <BarChart3 className="size-4" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-foreground">Panel gráfico</p>
+                <p className="text-sm text-muted-foreground">
+                  Explore la plantilla por dependencia, cargo, nómina, sexo, formación y vivienda.
+                </p>
+              </div>
+            </div>
+            <Button asChild variant="outline">
+              <Link href="/reportes/graficos">
+                Abrir panel gráfico
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       {!puedeVer && (
         <div role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive font-medium">

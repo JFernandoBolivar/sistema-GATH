@@ -4,6 +4,7 @@ import type { TipoReportePersonalVO } from "../../domain/value-objects/tipo-repo
 import {
   generarReporteCodigos,
   generarReporteFamiliares,
+  generarReporteGrafico,
   generarReportePasivos,
   generarReportePersonal,
   generarReporteVacantes,
@@ -95,6 +96,25 @@ class RepoReportesMemoria implements RepoReportes {
     ];
   }
 
+  async obtenerConteoReporte(
+    _condicion: "activo" | "pasivo",
+    _filtros: Record<string, string | number | undefined>,
+    agruparPor: string,
+  ) {
+    return {
+      dimension: agruparPor,
+      items:
+        agruparPor === "sexo"
+          ? [
+              { etiqueta: "MASCULINO", total: 3 },
+              { etiqueta: "FEMENINO", total: 2 },
+            ]
+          : [{ etiqueta: "RRHH", total: 5 }],
+      total: 5,
+      truncado: false,
+    };
+  }
+
   async descargarPdf(tipo: TipoReportePersonalVO) {
     return new Blob([`pdf-${tipo}`], { type: "application/pdf" });
   }
@@ -155,5 +175,16 @@ describe("Casos de uso de Reportes", () => {
     expect(res.length).toBe(2);
     expect(res[0].tipoNomina).toBe("FIJO");
     expect(res[0].total).toBe(120);
+  });
+
+  it("generarReporteGrafico proyecta el conteo y conserva el total de personas", async () => {
+    const res = await generarReporteGrafico(repo, "activo", "sexo", { sexo_id: 1 });
+    expect(res.dimension).toBe("sexo");
+    expect(res.total).toBe(5);
+    expect(res.items).toEqual([
+      { etiqueta: "MASCULINO", total: 3 },
+      { etiqueta: "FEMENINO", total: 2 },
+    ]);
+    expect(res.truncado).toBe(false);
   });
 });

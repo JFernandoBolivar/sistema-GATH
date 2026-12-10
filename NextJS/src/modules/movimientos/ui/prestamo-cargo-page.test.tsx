@@ -32,8 +32,9 @@ import { PrestamoCargoPage } from "./prestamo-cargo-page";
 describe("PrestamoCargoPage", () => {
   it("muestra el buscador de cargo deshabilitado cuando falta el contrato", async () => {
     render(<PrestamoCargoPage />);
-    const input = document.getElementById("searchEmployeeForm") as HTMLInputElement;
-    await userEvent.type(input, "99000302{enter}");
+    const input = screen.getByLabelText(/buscar trabajador encargado/i);
+    await userEvent.type(input, "99000302");
+    await userEvent.keyboard("{enter}");
 
     expect(await screen.findByText("Registre primero el contrato")).toBeInTheDocument();
     await waitFor(() => {

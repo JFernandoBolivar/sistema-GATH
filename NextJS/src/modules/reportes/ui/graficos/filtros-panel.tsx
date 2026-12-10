@@ -1,0 +1,577 @@
+"use client";
+
+import { Filter, Loader2, SlidersHorizontal } from "lucide-react";
+import { useState } from "react";
+import useSWR from "swr";
+
+import { BarraFiltros, type FiltroActivoChip } from "@/shared/ui/components/barra-filtros";
+import { Button } from "@/shared/ui/components/button";
+import { Field } from "@/shared/ui/components/field";
+import { Input } from "@/shared/ui/components/input";
+import { Label } from "@/shared/ui/components/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/components/select";
+
+import type { FiltrosGraficoTipo } from "../schema/schema-filtros-graficos";
+import {
+  getAcademyLevel,
+  getBloodGroup,
+  getCargo,
+  getCarrera,
+  getConditionDwelling,
+  getCoordination,
+  getDependency,
+  getDirectionGeneralById,
+  getDirectionLine,
+  getDisability,
+  getGrado,
+  getMunicipalitys,
+  getNominaPorCategoria,
+  getOrganismosAds,
+  getPaises,
+  getPatologys,
+  getRegion,
+  getSex,
+  getStateByRegion,
+  getStatusReport,
+} from "../services/reportes-catalogos";
+
+interface Opcion {
+  id: number;
+  nombre: string;
+}
+
+interface RespuestaCatalogo {
+  data: Opcion[];
+}
+
+function opciones(respuesta: RespuestaCatalogo | undefined): Opcion[] {
+  return respuesta?.data ?? [];
+}
+
+const ETIQUETAS: Partial<Record<keyof FiltrosGraficoTipo, string>> = {
+  dependencia_id: "Dependencia",
+  direccion_general_id: "Dirección general",
+  direccion_linea_id: "Dirección de línea",
+  coordinacion_id: "Coordinación",
+  nomina_id: "Tipo de nómina",
+  cargo_id: "Cargo",
+  grado_id: "Grado",
+  estatus_id: "Estatus",
+  sexo_id: "Sexo",
+  nivel_academico_id: "Nivel académico",
+  carrera_id: "Carrera",
+  region_id: "Región",
+  estado_id: "Estado",
+  municipio_id: "Municipio",
+  condicion_vivienda_id: "Condición de vivienda",
+  pais_id: "País",
+  discapacidad_id: "Discapacidad",
+  grupo_sanguineo_id: "Grupo sanguíneo",
+  patologia_id: "Patología",
+  OrganismoAdscrito_id: "Organismo adscrito",
+  edad_min: "Edad mínima",
+  edad_max: "Edad máxima",
+  apn_min: "APN mínimo",
+  apn_max: "APN máximo",
+  fecha_ingreso_Desde: "Ingreso desde",
+  fecha_ingreso_Hasta: "Ingreso hasta",
+};
+
+function asignar(
+  base: FiltrosGraficoTipo,
+  clave: keyof FiltrosGraficoTipo,
+  valor: number | string | undefined,
+): FiltrosGraficoTipo {
+  const siguiente: FiltrosGraficoTipo = { ...base };
+  if (valor === undefined || valor === "") {
+    delete siguiente[clave];
+  } else {
+    (siguiente as Record<string, number | string>)[clave] = valor;
+  }
+  return siguiente;
+}
+
+function limpiarClaves(
+  base: FiltrosGraficoTipo,
+  claves: Array<keyof FiltrosGraficoTipo>,
+): FiltrosGraficoTipo {
+  const siguiente: FiltrosGraficoTipo = { ...base };
+  for (const clave of claves) delete siguiente[clave];
+  return siguiente;
+}
+
+function CampoSelect({
+  id,
+  etiqueta,
+  valor,
+  lista,
+  onCambiar,
+  placeholder = "Todas",
+}: {
+  id: string;
+  etiqueta: string;
+  valor: number | undefined;
+  lista: Opcion[];
+  onCambiar: (valor: number | undefined) => void;
+  placeholder?: string;
+}) {
+  return (
+    <Field>
+      <Label htmlFor={id}>{etiqueta}</Label>
+      <Select
+        value={valor !== undefined ? String(valor) : "todos"}
+        onValueChange={(seleccion) =>
+          onCambiar(seleccion === "todos" ? undefined : Number(seleccion))
+        }
+      >
+        <SelectTrigger id={id} className="w-full">
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="todos">{placeholder}</SelectItem>
+          {lista.map((opcion) => (
+            <SelectItem key={opcion.id} value={String(opcion.id)}>
+              {opcion.nombre}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Field>
+  );
+}
+
+function CampoNumero({
+  id,
+  etiqueta,
+  valor,
+  placeholder,
+  onCambiar,
+}: {
+  id: string;
+  etiqueta: string;
+  valor: number | undefined;
+  placeholder?: string;
+  onCambiar: (valor: number | undefined) => void;
+}) {
+  return (
+    <Field>
+      <Label htmlFor={id}>{etiqueta}</Label>
+      <Input
+        id={id}
+        type="number"
+        min={0}
+        inputMode="numeric"
+        value={valor ?? ""}
+        placeholder={placeholder}
+        onChange={(evento) => {
+          const texto = evento.target.value;
+          onCambiar(texto === "" ? undefined : Number(texto));
+        }}
+      />
+    </Field>
+  );
+}
+
+function CampoFecha({
+  id,
+  etiqueta,
+  valor,
+  onCambiar,
+}: {
+  id: string;
+  etiqueta: string;
+  valor: string | undefined;
+  onCambiar: (valor: string | undefined) => void;
+}) {
+  return (
+    <Field>
+      <Label htmlFor={id}>{etiqueta}</Label>
+      <Input
+        id={id}
+        type="date"
+        value={valor ?? ""}
+        onChange={(evento) => onCambiar(evento.target.value || undefined)}
+      />
+    </Field>
+  );
+}
+
+function Separador({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="col-span-full mt-1 border-t border-border/60 pt-3">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        {children}
+      </p>
+    </div>
+  );
+}
+
+export function FiltrosPanel({
+  condicion,
+  filtros,
+  onCambiar,
+  onLimpiar,
+  onAplicar,
+  totalResultados,
+  cargando,
+}: {
+  condicion: "activo" | "pasivo";
+  filtros: FiltrosGraficoTipo;
+  onCambiar: (filtros: FiltrosGraficoTipo) => void;
+  onLimpiar: () => void;
+  onAplicar: () => void;
+  totalResultados?: number;
+  cargando: boolean;
+}) {
+  const [mostrarMas, setMostrarMas] = useState(false);
+
+  const { data: dependencias } = useSWR("rg:dependencias", getDependency);
+  const { data: direccionesGenerales } = useSWR(
+    filtros.dependencia_id ? ["rg:direcciones-generales", filtros.dependencia_id] : null,
+    () => getDirectionGeneralById(filtros.dependencia_id),
+  );
+  const { data: direccionesLinea } = useSWR(
+    filtros.direccion_general_id
+      ? ["rg:direcciones-linea", filtros.direccion_general_id]
+      : null,
+    () => getDirectionLine(filtros.direccion_general_id),
+  );
+  const { data: coordinaciones } = useSWR(
+    filtros.direccion_linea_id ? ["rg:coordinaciones", filtros.direccion_linea_id] : null,
+    () => getCoordination(filtros.direccion_linea_id),
+  );
+  const { data: nominas } = useSWR(["rg:nominas", condicion], () =>
+    getNominaPorCategoria(condicion === "pasivo" ? "pasivos" : "empleados"),
+  );
+  const { data: cargos } = useSWR("rg:cargos", getCargo);
+  const { data: sexos } = useSWR("rg:sexos", getSex);
+
+  // Catálogos secundarios: solo se piden cuando el usuario abre «Más filtros».
+  const { data: grados } = useSWR(mostrarMas ? "rg:grados" : null, getGrado);
+  const { data: estatus } = useSWR(mostrarMas ? "rg:estatus" : null, getStatusReport);
+  const { data: niveles } = useSWR(mostrarMas ? "rg:niveles" : null, getAcademyLevel);
+  const { data: carreras } = useSWR(mostrarMas ? "rg:carreras" : null, () => getCarrera());
+  const { data: regiones } = useSWR(mostrarMas ? "rg:regiones" : null, getRegion);
+  const { data: estados } = useSWR(
+    mostrarMas && filtros.region_id ? ["rg:estados", filtros.region_id] : null,
+    () => getStateByRegion(filtros.region_id),
+  );
+  const { data: municipios } = useSWR(
+    mostrarMas && filtros.estado_id ? ["rg:municipios", filtros.estado_id] : null,
+    () => getMunicipalitys(filtros.estado_id),
+  );
+  const { data: condiciones } = useSWR(
+    mostrarMas ? "rg:condiciones-vivienda" : null,
+    getConditionDwelling,
+  );
+  const { data: paises } = useSWR(mostrarMas ? "rg:paises" : null, getPaises);
+  const { data: discapacidades } = useSWR(mostrarMas ? "rg:discapacidades" : null, getDisability);
+  const { data: gruposSanguineos } = useSWR(mostrarMas ? "rg:grupos-sanguineos" : null, getBloodGroup);
+  const { data: patologias } = useSWR(mostrarMas ? "rg:patologias" : null, getPatologys);
+  const { data: organismos } = useSWR(mostrarMas ? "rg:organismos" : null, getOrganismosAds);
+
+  const mapaOpciones: Partial<Record<keyof FiltrosGraficoTipo, Opcion[]>> = {
+    dependencia_id: opciones(dependencias),
+    direccion_general_id: opciones(direccionesGenerales),
+    direccion_linea_id: opciones(direccionesLinea),
+    coordinacion_id: opciones(coordinaciones),
+    nomina_id: opciones(nominas),
+    cargo_id: opciones(cargos),
+    grado_id: opciones(grados),
+    estatus_id: opciones(estatus),
+    sexo_id: opciones(sexos),
+    nivel_academico_id: opciones(niveles),
+    carrera_id: opciones(carreras),
+    region_id: opciones(regiones),
+    estado_id: opciones(estados),
+    municipio_id: opciones(municipios),
+    condicion_vivienda_id: opciones(condiciones),
+    pais_id: opciones(paises),
+    discapacidad_id: opciones(discapacidades),
+    grupo_sanguineo_id: opciones(gruposSanguineos),
+    patologia_id: opciones(patologias),
+    OrganismoAdscrito_id: opciones(organismos),
+  };
+
+  const valorLegible = (clave: keyof FiltrosGraficoTipo, valor: number | string): string => {
+    const lista = mapaOpciones[clave];
+    if (lista) {
+      const encontrada = lista.find((opcion) => String(opcion.id) === String(valor));
+      if (encontrada) return encontrada.nombre;
+    }
+    return String(valor);
+  };
+
+  const chips: FiltroActivoChip[] = (Object.keys(filtros) as Array<keyof FiltrosGraficoTipo>)
+    .filter((clave) => filtros[clave] !== undefined && filtros[clave] !== "")
+    .map((clave) => ({
+      id: String(clave),
+      label: ETIQUETAS[clave] ?? String(clave),
+      valorLegible: valorLegible(clave, filtros[clave] as number | string),
+      onRemover: () => onCambiar(asignar(filtros, clave, undefined)),
+    }));
+
+  const limpiarTodo = () => {
+    setMostrarMas(false);
+    onLimpiar();
+  };
+
+  return (
+    <BarraFiltros
+      titulo="Filtros del panel"
+      descripcion="Segmente la plantilla por estructura, cargo, persona, antigüedad y vivienda. Los filtros se aplican a todos los gráficos."
+      icono={SlidersHorizontal}
+      totalResultados={totalResultados}
+      etiquetaResultados="personas"
+      hayFiltrosActivos={chips.length > 0}
+      conteoFiltrosActivos={chips.length}
+      onLimpiarFiltros={limpiarTodo}
+      chipsActivos={chips}
+      columnasEscritorio={4}
+      accionesSuperiores={
+        <Button type="button" onClick={onAplicar} disabled={cargando}>
+          {cargando ? (
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Filter className="size-4" aria-hidden="true" />
+          )}
+          Aplicar filtros
+        </Button>
+      }
+    >
+      <CampoSelect
+        id="filtro-dependencia"
+        etiqueta="Dependencia"
+        valor={filtros.dependencia_id}
+        lista={opciones(dependencias)}
+        onCambiar={(valor) => {
+          const siguiente = asignar(filtros, "dependencia_id", valor);
+          onCambiar(
+            limpiarClaves(siguiente, [
+              "direccion_general_id",
+              "direccion_linea_id",
+              "coordinacion_id",
+            ]),
+          );
+        }}
+      />
+      <CampoSelect
+        id="filtro-direccion-general"
+        etiqueta="Dirección general"
+        valor={filtros.direccion_general_id}
+        lista={opciones(direccionesGenerales)}
+        onCambiar={(valor) => {
+          const siguiente = asignar(filtros, "direccion_general_id", valor);
+          onCambiar(limpiarClaves(siguiente, ["direccion_linea_id", "coordinacion_id"]));
+        }}
+      />
+      <CampoSelect
+        id="filtro-direccion-linea"
+        etiqueta="Dirección de línea"
+        valor={filtros.direccion_linea_id}
+        lista={opciones(direccionesLinea)}
+        onCambiar={(valor) => {
+          const siguiente = asignar(filtros, "direccion_linea_id", valor);
+          onCambiar(limpiarClaves(siguiente, ["coordinacion_id"]));
+        }}
+      />
+      <CampoSelect
+        id="filtro-coordinacion"
+        etiqueta="Coordinación"
+        valor={filtros.coordinacion_id}
+        lista={opciones(coordinaciones)}
+        onCambiar={(valor) => onCambiar(asignar(filtros, "coordinacion_id", valor))}
+      />
+      <CampoSelect
+        id="filtro-nomina"
+        etiqueta="Tipo de nómina"
+        valor={filtros.nomina_id}
+        lista={opciones(nominas)}
+        onCambiar={(valor) => onCambiar(asignar(filtros, "nomina_id", valor))}
+      />
+      <CampoSelect
+        id="filtro-cargo"
+        etiqueta="Cargo"
+        valor={filtros.cargo_id}
+        lista={opciones(cargos)}
+        onCambiar={(valor) => onCambiar(asignar(filtros, "cargo_id", valor))}
+      />
+      <CampoSelect
+        id="filtro-sexo"
+        etiqueta="Sexo"
+        valor={filtros.sexo_id}
+        lista={opciones(sexos)}
+        onCambiar={(valor) => onCambiar(asignar(filtros, "sexo_id", valor))}
+      />
+
+      {mostrarMas ? (
+        <>
+          <Separador>Edad y antigüedad</Separador>
+          <CampoNumero
+            id="filtro-edad-min"
+            etiqueta="Edad mínima"
+            valor={filtros.edad_min}
+            placeholder="Ej. 25"
+            onCambiar={(valor) => onCambiar(asignar(filtros, "edad_min", valor))}
+          />
+          <CampoNumero
+            id="filtro-edad-max"
+            etiqueta="Edad máxima"
+            valor={filtros.edad_max}
+            placeholder="Ej. 45"
+            onCambiar={(valor) => onCambiar(asignar(filtros, "edad_max", valor))}
+          />
+          <CampoNumero
+            id="filtro-apn-min"
+            etiqueta="Años APN mínimo"
+            valor={filtros.apn_min}
+            placeholder="Ej. 1"
+            onCambiar={(valor) => onCambiar(asignar(filtros, "apn_min", valor))}
+          />
+          <CampoNumero
+            id="filtro-apn-max"
+            etiqueta="Años APN máximo"
+            valor={filtros.apn_max}
+            placeholder="Ej. 20"
+            onCambiar={(valor) => onCambiar(asignar(filtros, "apn_max", valor))}
+          />
+          <CampoFecha
+            id="filtro-ingreso-desde"
+            etiqueta="Ingreso desde"
+            valor={filtros.fecha_ingreso_Desde}
+            onCambiar={(valor) => onCambiar(asignar(filtros, "fecha_ingreso_Desde", valor))}
+          />
+          <CampoFecha
+            id="filtro-ingreso-hasta"
+            etiqueta="Ingreso hasta"
+            valor={filtros.fecha_ingreso_Hasta}
+            onCambiar={(valor) => onCambiar(asignar(filtros, "fecha_ingreso_Hasta", valor))}
+          />
+
+          <Separador>Cargo y formación</Separador>
+          <CampoSelect
+            id="filtro-grado"
+            etiqueta="Grado"
+            valor={filtros.grado_id}
+            lista={opciones(grados)}
+            onCambiar={(valor) => onCambiar(asignar(filtros, "grado_id", valor))}
+          />
+          <CampoSelect
+            id="filtro-estatus"
+            etiqueta="Estatus"
+            valor={filtros.estatus_id}
+            lista={opciones(estatus)}
+            onCambiar={(valor) => onCambiar(asignar(filtros, "estatus_id", valor))}
+          />
+          <CampoSelect
+            id="filtro-nivel-academico"
+            etiqueta="Nivel académico"
+            valor={filtros.nivel_academico_id}
+            lista={opciones(niveles)}
+            onCambiar={(valor) => onCambiar(asignar(filtros, "nivel_academico_id", valor))}
+          />
+          <CampoSelect
+            id="filtro-carrera"
+            etiqueta="Carrera"
+            valor={filtros.carrera_id}
+            lista={opciones(carreras)}
+            onCambiar={(valor) => onCambiar(asignar(filtros, "carrera_id", valor))}
+          />
+
+          <Separador>Vivienda y ubicación</Separador>
+          <CampoSelect
+            id="filtro-region"
+            etiqueta="Región"
+            valor={filtros.region_id}
+            lista={opciones(regiones)}
+            onCambiar={(valor) => {
+              const siguiente = asignar(filtros, "region_id", valor);
+              onCambiar(limpiarClaves(siguiente, ["estado_id", "municipio_id"]));
+            }}
+          />
+          <CampoSelect
+            id="filtro-estado"
+            etiqueta="Estado"
+            valor={filtros.estado_id}
+            lista={opciones(estados)}
+            onCambiar={(valor) => {
+              const siguiente = asignar(filtros, "estado_id", valor);
+              onCambiar(limpiarClaves(siguiente, ["municipio_id"]));
+            }}
+          />
+          <CampoSelect
+            id="filtro-municipio"
+            etiqueta="Municipio"
+            valor={filtros.municipio_id}
+            lista={opciones(municipios)}
+            onCambiar={(valor) => onCambiar(asignar(filtros, "municipio_id", valor))}
+          />
+          <CampoSelect
+            id="filtro-condicion-vivienda"
+            etiqueta="Condición de vivienda"
+            valor={filtros.condicion_vivienda_id}
+            lista={opciones(condiciones)}
+            onCambiar={(valor) =>
+              onCambiar(asignar(filtros, "condicion_vivienda_id", valor))
+            }
+          />
+          <CampoSelect
+            id="filtro-pais"
+            etiqueta="País"
+            valor={filtros.pais_id}
+            lista={opciones(paises)}
+            onCambiar={(valor) => onCambiar(asignar(filtros, "pais_id", valor))}
+          />
+
+          <Separador>Salud y organismo</Separador>
+          <CampoSelect
+            id="filtro-discapacidad"
+            etiqueta="Discapacidad"
+            valor={filtros.discapacidad_id}
+            lista={opciones(discapacidades)}
+            onCambiar={(valor) => onCambiar(asignar(filtros, "discapacidad_id", valor))}
+          />
+          <CampoSelect
+            id="filtro-grupo-sanguineo"
+            etiqueta="Grupo sanguíneo"
+            valor={filtros.grupo_sanguineo_id}
+            lista={opciones(gruposSanguineos)}
+            onCambiar={(valor) => onCambiar(asignar(filtros, "grupo_sanguineo_id", valor))}
+          />
+          <CampoSelect
+            id="filtro-patologia"
+            etiqueta="Patología"
+            valor={filtros.patologia_id}
+            lista={opciones(patologias)}
+            onCambiar={(valor) => onCambiar(asignar(filtros, "patologia_id", valor))}
+          />
+          <CampoSelect
+            id="filtro-organismo"
+            etiqueta="Organismo adscrito"
+            valor={filtros.OrganismoAdscrito_id}
+            lista={opciones(organismos)}
+            onCambiar={(valor) => onCambiar(asignar(filtros, "OrganismoAdscrito_id", valor))}
+          />
+        </>
+      ) : null}
+
+      <div className="col-span-full flex justify-start">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => setMostrarMas((valor) => !valor)}
+          aria-expanded={mostrarMas}
+        >
+          {mostrarMas ? "Ocultar filtros adicionales" : "Más filtros (edad, APN, formación, vivienda…)"}
+        </Button>
+      </div>
+    </BarraFiltros>
+  );
+}

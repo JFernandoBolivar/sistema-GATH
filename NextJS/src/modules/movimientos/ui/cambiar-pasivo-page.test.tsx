@@ -52,10 +52,9 @@ describe("O29: CambiarPasivoPage - Operación correcta en MotivoSelect", () => {
     render(<CambiarPasivoPage />);
 
     // Buscar trabajador
-    const inputCedula = screen.getByLabelText(/buscar trabajador/i);
+    const inputCedula = screen.getByLabelText(/trabajador a egresar/i);
     await user.type(inputCedula, "12345678");
-    const buscarBtn = screen.getByRole("button");
-    await user.click(buscarBtn);
+    await user.click(screen.getByRole("button", { name: /^buscar$/i }));
 
     // Esperar a que cargue la información del trabajador y el formulario
     await waitFor(() => {

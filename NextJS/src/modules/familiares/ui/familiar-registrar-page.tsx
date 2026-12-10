@@ -17,7 +17,7 @@
  */
 import { ContadorCampo } from "@/components/contador-caracteres";
 import { LIMITES_TEXTO } from "@/shared/validation/limites-texto";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSearchParams } from "next/navigation";
@@ -158,11 +158,20 @@ export default function FamiliarRegistrarPage() {
     }
   };
 
+  const clearEmployee = () => {
+    setEmployee(null);
+    setHasSearched(false);
+    form.setValue("empleadoCedula", "", { shouldValidate: false });
+  };
+
+  // La cédula del enlace se busca una sola vez; «Cambiar» no debe reactivarla.
+  const busquedaInicialHecha = useRef(false);
   useEffect(() => {
-    if (cedulaQuery && !hasSearched) {
+    if (cedulaQuery && !busquedaInicialHecha.current) {
+      busquedaInicialHecha.current = true;
       handleSearch(cedulaQuery);
     }
-  }, [cedulaQuery, hasSearched]);
+  }, [cedulaQuery]);
 
   // Parentesco seleccionado
   const parentescoId = form.watch("parentescoId");
@@ -341,19 +350,23 @@ export default function FamiliarRegistrarPage() {
           <div className="flex flex-col gap-4">
             <EmployeeSearchForm
               onSearch={handleSearch}
-              disabled={isLoadingSearch || isPending}
-              label={
+              compacto
+              titulo={modoPasivo ? "Buscar jubilado o pensionado" : "Buscar trabajador"}
+              ayuda={
                 modoPasivo
-                  ? "Buscar Personal Jubilado/Pasivo"
-                  : "Buscar Cédula Trabajador"
+                  ? "Escriba la cédula del pasivo para cargar sus datos y agregar al familiar."
+                  : "Escriba la cédula del trabajador para cargar sus datos y agregar al familiar."
               }
-              placeholder="00000000"
+              cargando={isLoadingSearch}
+              disabled={isPending}
             />
 
             <EmployeeInfoBanner
               employee={employee}
               hasSearched={hasSearched}
               isLoading={isLoadingSearch}
+              onCambiar={clearEmployee}
+              etiqueta={modoPasivo ? "Pasivo seleccionado" : "Trabajador seleccionado"}
             />
           </div>
 

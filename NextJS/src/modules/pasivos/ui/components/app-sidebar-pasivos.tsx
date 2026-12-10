@@ -164,6 +164,12 @@ const items: MenuItem[] = [
     icon: BarChart3,
     subMenu: [
       {
+        title: "Panel gráfico de pasivos",
+        url: "/pasivos/reportes/graficos",
+        icon: BarChart3,
+        permiso: "reportes.estadisticas",
+      },
+      {
         title: "Reportes de pasivos",
         url: "/pasivos/reportes",
         icon: BarChart3,

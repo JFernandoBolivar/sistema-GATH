@@ -64,3 +64,21 @@ export interface DistribucionNomina {
   tipoNomina: string;
   total: number;
 }
+
+/** Una categoría del conteo dinámico (p. ej. «RRHH» → 320 personas). */
+export interface ConteoReporteItem {
+  etiqueta: string;
+  total: number;
+}
+
+/**
+ * Resultado agregado de un reporte gráfico: una sola dimensión agrupada.
+ * `total` es el número de personas que cumplen los filtros (denominador del
+ * porcentaje), no la cantidad de categorías.
+ */
+export interface ConteoReporte {
+  dimension: string;
+  items: ConteoReporteItem[];
+  total: number;
+  truncado: boolean;
+}

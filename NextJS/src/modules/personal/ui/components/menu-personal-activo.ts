@@ -271,6 +271,13 @@ export const MENU_PERSONAL: MenuItem[] = [
     url: "#",
     subMenu: [
       {
+        title: "Panel gráfico",
+        url: "/reportes/graficos",
+        icon: BarChart3,
+        permiso: "reportes.estadisticas",
+        activoEnSubrutas: true,
+      },
+      {
         title: "Consultar Trabajador",
         url: "/reportes/empleados",
         icon: IdCard,

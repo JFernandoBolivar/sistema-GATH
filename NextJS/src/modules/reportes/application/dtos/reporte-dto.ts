@@ -64,3 +64,17 @@ export interface DistribucionNominaDTO {
   tipoNomina: string;
   total: number;
 }
+
+/** Datos del panel gráfico: conteo de personas por una dimensión. */
+export interface ReporteGraficoDTO {
+  dimension: string;
+  items: ReporteGraficoItemDTO[];
+  /** Personas que cumplen los filtros (denominador del porcentaje). */
+  total: number;
+  truncado: boolean;
+}
+
+export interface ReporteGraficoItemDTO {
+  etiqueta: string;
+  total: number;
+}

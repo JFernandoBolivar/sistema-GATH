@@ -4,6 +4,7 @@
 import type { RepoReportes } from "../../domain/ports/repo-reportes";
 import type {
   DistribucionNominaDTO,
+  ReporteGraficoDTO,
   ReporteItemCodigoDTO,
   ReporteItemFamiliarDTO,
   ReporteItemPasivoDTO,
@@ -113,4 +114,26 @@ export async function obtenerDistribucionNomina(
     tipoNomina: e.tipoNomina,
     total: e.total,
   }));
+}
+
+/**
+ * Conteo dinámico del panel gráfico. El repositorio ya devuelve las categorías
+ * y el total de personas; aquí solo se proyecta al DTO de la capa UI (R5).
+ */
+export async function generarReporteGrafico(
+  repo: RepoReportes,
+  condicion: "activo" | "pasivo",
+  agruparPor: string,
+  filtros: Record<string, string | number | undefined> = {},
+): Promise<ReporteGraficoDTO> {
+  const entidad = await repo.obtenerConteoReporte(condicion, filtros, agruparPor);
+  return {
+    dimension: entidad.dimension,
+    items: entidad.items.map((item) => ({
+      etiqueta: item.etiqueta,
+      total: item.total,
+    })),
+    total: entidad.total,
+    truncado: entidad.truncado,
+  };
 }

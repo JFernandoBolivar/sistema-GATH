@@ -142,6 +142,16 @@ export function PrestamoCargoPage() {
     }
   };
 
+  const clearEmployee = () => {
+    setEmployee(null);
+    setEmployeeError(null);
+    setHasSearched(false);
+    setEmployeeReady(false);
+    setSelectedCargo(null);
+    form.setValue("empleado_encargado", "");
+    form.setValue("cargo_encargado", 0);
+  };
+
   const handleSelectCargo = (c: CargoAsignacionDTO | null) => {
     setSelectedCargo(c);
     form.setValue("cargo_encargado", c ? c.id : 0);
@@ -239,7 +249,10 @@ export function PrestamoCargoPage() {
         <CardContent className="flex flex-col gap-5">
           <EmployeeSearchForm
             onSearch={handleSearchEmployee}
-            label="Buscar Trabajador (Encargado)"
+            titulo="Buscar trabajador encargado"
+            ayuda="Escriba la cédula del trabajador que quedará encargado."
+            cargando={isLoadingSearch}
+            error={employeeError}
           />
 
           <EmployeeInfoBanner
@@ -255,6 +268,7 @@ export function PrestamoCargoPage() {
             }
             hasSearched={hasSearched}
             isLoading={isLoadingSearch}
+            onCambiar={clearEmployee}
             errorMessage={employeeError ?? undefined}
           />
 
