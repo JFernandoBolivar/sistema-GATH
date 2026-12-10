@@ -214,6 +214,74 @@ export async function getReporteGraficoAction(entrada: EntradaReporteGraficoTipo
   }
 }
 
+
+export interface EntradaPanelGraficoTipo {
+  condicion: "activo" | "pasivo";
+  agruparPor: string[];
+  filtros?: EntradaReporteGraficoTipo["filtros"];
+}
+
+/**
+ * Conteo de varias dimensiones en una sola llamada (tablero de gráficos):
+ * una validación, un permiso y una entrada de auditoría para todo el panel.
+ */
+export async function getReportesGraficosPanelAction(entrada: EntradaPanelGraficoTipo) {
+  const entradas: EntradaReporteGraficoTipo[] = [];
+  for (const dimension of entrada.agruparPor) {
+    const validacion = entradaReporteGraficoSchema.safeParse({
+      condicion: entrada.condicion,
+      agruparPor: dimension,
+      filtros: entrada.filtros,
+    });
+    if (!validacion.success) {
+      return { error: "Los parámetros del panel de gráficos no son válidos." };
+    }
+    entradas.push(validacion.data);
+  }
+
+  const session = await auth();
+  if (!tienePermiso(session?.user?.permisos, PERMISO_REPORTES.estadisticas)) {
+    return {
+      error: `No tiene permiso para consultar estadísticas (se requiere ${PERMISO_REPORTES.estadisticas}).`,
+    };
+  }
+
+  const filtros: Record<string, string | number | undefined> = {};
+  for (const [clave, valor] of Object.entries(entradas[0]?.filtros ?? {})) {
+    if (valor !== undefined && valor !== "") filtros[clave] = valor as string | number;
+  }
+
+  const traceId = generateTraceId();
+  const startedAt = Date.now();
+  try {
+    const resultados = await Promise.all(
+      entradas.map((item) =>
+        generarReporteGrafico(repoReportesApi, item.condicion, item.agruparPor, filtros),
+      ),
+    );
+    const datos: Record<string, (typeof resultados)[number]> = {};
+    entradas.forEach((item, indice) => {
+      datos[item.agruparPor] = resultados[indice];
+    });
+    await logAudit({
+      traceId,
+      action: "getReportesGraficosPanelAction",
+      status: "SUCCESS",
+      durationMs: Date.now() - startedAt,
+    });
+    return { datos };
+  } catch (error) {
+    await logAudit({
+      traceId,
+      action: "getReportesGraficosPanelAction",
+      status: "FAILED",
+      durationMs: Date.now() - startedAt,
+    });
+    handleSessionExpired(error);
+    throw error;
+  }
+}
+
 export async function getDistribucionNominaAction() {
   const traceId = generateTraceId();
   const startedAt = Date.now();

@@ -255,6 +255,7 @@ export function FiltrosPanel({
   onAplicar,
   totalResultados,
   cargando,
+  autoAplicar = false,
 }: {
   condicion: "activo" | "pasivo";
   filtros: FiltrosGraficoTipo;
@@ -267,6 +268,8 @@ export function FiltrosPanel({
   onAplicar: () => void;
   totalResultados?: number;
   cargando: boolean;
+  /** Aplica los cambios automáticamente y oculta el botón. */
+  autoAplicar?: boolean;
 }) {
   const [mostrarMas, setMostrarMas] = useState(false);
 
@@ -392,19 +395,25 @@ export function FiltrosPanel({
       chipsActivos={chips}
       columnasEscritorio={4}
       accionesSuperiores={
-        <div className="flex flex-wrap items-center gap-2">
-          {hayCambiosSinAplicar ? (
-            <span className="text-xs font-medium text-warning">Cambios sin aplicar</span>
-          ) : null}
-          <Button type="button" onClick={onAplicar} disabled={cargando}>
-            {cargando ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Filter className="size-4" aria-hidden="true" />
-            )}
-            Aplicar filtros
-          </Button>
-        </div>
+        autoAplicar ? (
+          <span className="text-xs text-muted-foreground" role="status">
+            {cargando ? "Actualizando…" : "Los cambios se aplican al instante"}
+          </span>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            {hayCambiosSinAplicar ? (
+              <span className="text-xs font-medium text-warning">Cambios sin aplicar</span>
+            ) : null}
+            <Button type="button" onClick={onAplicar} disabled={cargando}>
+              {cargando ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Filter className="size-4" aria-hidden="true" />
+              )}
+              Aplicar filtros
+            </Button>
+          </div>
+        )
       }
     >
       <CampoSelect

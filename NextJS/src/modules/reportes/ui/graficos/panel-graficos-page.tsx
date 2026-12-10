@@ -1,54 +1,128 @@
 "use client";
 
 /**
- * Panel gráfico de reportes (activos o pasivos).
+ * Tablero gráfico de reportes (activos o pasivos).
  *
- * Reutiliza el endpoint de conteo del backend (`tipo_reporte=conteo`) a través
- * de una Server Action y presenta KPIs, un gráfico principal, la distribución
- * por sexo y la tabla exacta. Toda la agregación ocurre en el servidor; esta
- * capa solo deriva Top N, porcentajes y formato.
+ * Un solo llamado al backend agrega todas las dimensiones del tablero; cada
+ * tarjeta se puede leer como gráfico o tabla y descargar por separado, y el
+ * botón principal descarga el informe completo. Los filtros se aplican solos
+ * (con una breve espera) para que el tablero se sienta vivo.
  */
-import { BarChart3, Download, Layers, Loader2, TrendingUp, UserRound, Users } from "lucide-react";
-import { toast } from "sonner";
-import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { BarChart3, Download, Layers, Loader2, TrendingUp, UserRound, Users } from "lucide-react";
+import { useSession } from "next-auth/react";
+import { toast } from "sonner";
 
 import { PERMISO_REPORTES } from "../../domain/value-objects/permisos-reportes";
 import { tienePermiso } from "@/shared/lib/evaluador-iam";
 import { Button } from "@/shared/ui/components/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/components/card";
 import { Skeleton } from "@/shared/ui/components/skeleton";
 
-import {
-  dimensionPorClave,
-  type ClaveDimension,
-  type TipoGrafico,
-} from "../../application/catalogos/dimensiones-reporte";
 import type { ReporteGraficoDTO } from "../../application/dtos/reporte-dto";
-import { getReporteGraficoAction } from "../../infrastructure/actions/reportes-actions";
+import { getReportesGraficosPanelAction } from "../../infrastructure/actions/reportes-actions";
 import type { FiltrosGraficoTipo } from "../schema/schema-filtros-graficos";
-import {
-  construirDatosGrafico,
-  formatearNumero,
-  formatearPorcentaje,
-} from "./chart-data";
-import { ConstructorGrafico } from "./constructor-grafico";
+import { ChartCard } from "./chart-card";
+import { construirDatosGrafico, formatearNumero, formatearPorcentaje } from "./chart-data";
 import { FiltrosPanel } from "./filtros-panel";
-import { GraficoBarras } from "./grafico-barras";
-import { GraficoDona } from "./grafico-dona";
+import { GraficoBarrasLazy, GraficoDonaLazy } from "./graficos-lazy";
 import { KpiReporte } from "./kpi-reporte";
 import { cargarMarcaPdf } from "./marca-pdf";
 import { descargarReporteGraficosPdf } from "./reporte-pdf";
-import { TablaDetalleGrafico } from "./tabla-detalle-grafico";
 
-const TOP_INICIAL = 15;
-const TOP_DONA = 7;
+type TarjetaPanel = {
+  clave: string;
+  titulo: string;
+  descripcion: string;
+  tipo: "barra" | "dona";
+  seccion: string;
+};
 
-export function PanelGraficosPage({
-  condicion,
-}: {
-  condicion: "activo" | "pasivo";
-}) {
+/** Catálogo del tablero: dimensiones que el backend ya agrega. */
+const TARJETAS: TarjetaPanel[] = [
+  {
+    clave: "dependencia",
+    titulo: "¿Cómo se distribuye el personal por estructura?",
+    descripcion: "Personas por dependencia.",
+    tipo: "barra",
+    seccion: "estructura",
+  },
+  {
+    clave: "cargo",
+    titulo: "Cargos con más personal",
+    descripcion: "Quince cargos con mayor conteo.",
+    tipo: "barra",
+    seccion: "cargos",
+  },
+  {
+    clave: "grado",
+    titulo: "Distribución por grado",
+    descripcion: "Personas por grado.",
+    tipo: "barra",
+    seccion: "grado",
+  },
+  {
+    clave: "sexo",
+    titulo: "Composición por sexo",
+    descripcion: "Participación de cada sexo en la plantilla.",
+    tipo: "dona",
+    seccion: "sexo",
+  },
+  {
+    clave: "tipo_nomina",
+    titulo: "Composición por tipo de nómina",
+    descripcion: "Régimen de nómina del personal.",
+    tipo: "dona",
+    seccion: "nomina",
+  },
+  {
+    clave: "estatus",
+    titulo: "Estatus del personal",
+    descripcion: "Situación administrativa vigente.",
+    tipo: "dona",
+    seccion: "estatus",
+  },
+  {
+    clave: "nivel_academico",
+    titulo: "Nivel académico",
+    descripcion: "Máximo nivel registrado.",
+    tipo: "barra",
+    seccion: "academico",
+  },
+  {
+    clave: "estado",
+    titulo: "Ubicación del personal",
+    descripcion: "Personas por estado.",
+    tipo: "barra",
+    seccion: "ubicacion",
+  },
+  {
+    clave: "condicion_vivienda",
+    titulo: "Condición de vivienda",
+    descripcion: "Tipo de vivienda declarada.",
+    tipo: "dona",
+    seccion: "vivienda",
+  },
+  {
+    clave: "talla_camisa",
+    titulo: "Dotación: talla de camisa",
+    descripcion: "Insumo para la dotación anual.",
+    tipo: "barra",
+    seccion: "dotacion",
+  },
+];
+
+const GRUPOS: { titulo: string; claves: string[] }[] = [
+  { titulo: "Estructura y cargos", claves: ["dependencia", "cargo", "grado"] },
+  { titulo: "Personas", claves: ["sexo", "tipo_nomina", "estatus"] },
+  { titulo: "Formación y ubicación", claves: ["nivel_academico", "estado", "condicion_vivienda"] },
+  { titulo: "Dotación", claves: ["talla_camisa"] },
+];
+
+const TARJETA_POR_CLAVE = new Map(TARJETAS.map((tarjeta) => [tarjeta.clave, tarjeta]));
+
+type Panel = Record<string, ReporteGraficoDTO | { error: string }>;
+
+export function PanelGraficosPage({ condicion }: { condicion: "activo" | "pasivo" }) {
   const { data: session, status } = useSession();
   const permisos = session?.user?.permisos;
   const puedeVer = tienePermiso(permisos, PERMISO_REPORTES.ver);
@@ -56,54 +130,36 @@ export function PanelGraficosPage({
 
   const [filtros, setFiltros] = useState<FiltrosGraficoTipo>({});
   const [filtrosAplicados, setFiltrosAplicados] = useState<FiltrosGraficoTipo>({});
-  const [dimension, setDimension] = useState<ClaveDimension>("dependencia");
-  const [tipoGrafico, setTipoGrafico] = useState<TipoGrafico>("barra");
-  const [top, setTop] = useState(TOP_INICIAL);
-  const [datos, setDatos] = useState<ReporteGraficoDTO | null>(null);
-  const [datosSexo, setDatosSexo] = useState<ReporteGraficoDTO | null>(null);
+  const [panel, setPanel] = useState<Panel | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [resumenFiltros, setResumenFiltros] = useState<{ etiqueta: string; valor: string }[]>([]);
-  const [generandoPdf, setGenerandoPdf] = useState(false);
+  const [generandoTodo, setGenerandoTodo] = useState(false);
   const [isPending, startTransition] = useTransition();
   const peticionRef = useRef(0);
 
   const cargar = useCallback(
-    (filtrosConsulta: FiltrosGraficoTipo, dimensionConsulta: ClaveDimension) => {
+    (filtrosConsulta: FiltrosGraficoTipo) => {
       const peticion = ++peticionRef.current;
       startTransition(async () => {
         setError(null);
         try {
-          // La distribución por sexo alimenta el KPI de mujeres y la dona
-          // secundaria aunque la dimensión principal sea otra.
-          const [principal, porSexo] = await Promise.all([
-            getReporteGraficoAction({
-              condicion,
-              agruparPor: dimensionConsulta,
-              filtros: filtrosConsulta,
-            }),
-            getReporteGraficoAction({
-              condicion,
-              agruparPor: "sexo",
-              filtros: filtrosConsulta,
-            }),
-          ]);
+          const respuesta = await getReportesGraficosPanelAction({
+            condicion,
+            agruparPor: TARJETAS.map((tarjeta) => tarjeta.clave),
+            filtros: filtrosConsulta,
+          });
           if (peticion !== peticionRef.current) return;
-          if ("error" in principal) {
-            setError(principal.error);
+          if ("error" in respuesta) {
+            setError(respuesta.error ?? "No fue posible generar el panel de gráficos.");
             return;
           }
-          if ("error" in porSexo) {
-            setError(porSexo.error);
-            return;
-          }
-          setDatos(principal);
-          setDatosSexo(porSexo);
+          setPanel(respuesta.datos);
         } catch (excepcion) {
           if (peticion !== peticionRef.current) return;
           setError(
             excepcion instanceof Error
               ? excepcion.message
-              : "No fue posible generar el gráfico.",
+              : "No fue posible generar el panel de gráficos.",
           );
         }
       });
@@ -111,105 +167,100 @@ export function PanelGraficosPage({
     [condicion],
   );
 
+  // Los filtros se aplican solos tras una breve pausa.
+  useEffect(() => {
+    const temporizador = setTimeout(() => setFiltrosAplicados({ ...filtros }), 500);
+    return () => clearTimeout(temporizador);
+  }, [filtros]);
+
   useEffect(() => {
     if (!puedeVer || !puedeEstadisticas) return;
-    cargar(filtrosAplicados, dimension);
-  }, [cargar, dimension, filtrosAplicados, puedeVer, puedeEstadisticas]);
+    cargar(filtrosAplicados);
+  }, [cargar, filtrosAplicados, puedeVer, puedeEstadisticas]);
 
-  const cambiarDimension = (nueva: ClaveDimension) => {
-    setDimension(nueva);
-    // Evita mezclar el título de la nueva dimensión con las cifras anteriores
-    // mientras llega la respuesta.
-    setDatos(null);
-    const definicion = dimensionPorClave(nueva);
-    setTipoGrafico(definicion?.graficoPorDefecto ?? "barra");
-  };
-
-  const aplicar = () => {
-    setDatos(null);
-    setDatosSexo(null);
-    setFiltrosAplicados({ ...filtros });
-  };
   const limpiar = () => {
-    setDatos(null);
-    setDatosSexo(null);
     setFiltros({});
     setFiltrosAplicados({});
+    setPanel(null);
   };
 
-  const dimensionActual = dimensionPorClave(dimension);
-  const etiquetaDimension = dimensionActual?.etiqueta ?? "Categoría";
-  const topEfectivo =
-    tipoGrafico === "dona" ? (top === 0 ? TOP_DONA : Math.min(top, TOP_DONA)) : top;
-
-  const graficoPrincipal = useMemo(
-    () => construirDatosGrafico(datos?.items ?? [], datos?.total ?? 0, topEfectivo),
-    [datos, topEfectivo],
-  );
-  const graficoDetalle = useMemo(
-    () => construirDatosGrafico(datos?.items ?? [], datos?.total ?? 0, 0),
-    [datos],
-  );
-  const graficoSexo = useMemo(
-    () => construirDatosGrafico(datosSexo?.items ?? [], datosSexo?.total ?? 0, TOP_DONA),
-    [datosSexo],
+  const datosDe = useCallback(
+    (clave: string, top: number) => {
+      const valor = panel?.[clave];
+      if (!valor || "error" in valor) return null;
+      return construirDatosGrafico(valor.items ?? [], valor.total ?? 0, top);
+    },
+    [panel],
   );
 
-  const femenino = datosSexo?.items.find((item) =>
-    /^(femenino|f)$/i.test(item.etiqueta.trim()),
-  );
-  const totalSexo = datosSexo?.total ?? 0;
+  const totalPersonas = useMemo(() => {
+    const valor = panel?.dependencia;
+    return valor && !("error" in valor) ? valor.total : 0;
+  }, [panel]);
+
+  const sexo = datosDe("sexo", 0);
+  const femenino = sexo?.datos.find((item) => /^(femenino|f)$/i.test(item.etiqueta.trim()));
   const porcentajeMujeres =
-    totalSexo > 0 && femenino ? (femenino.total / totalSexo) * 100 : 0;
+    sexo && sexo.totalPersonas > 0 && femenino
+      ? (femenino.total / sexo.totalPersonas) * 100
+      : 0;
+
+  const dependencia = datosDe("dependencia", 0);
 
   const titulo = condicion === "pasivo" ? "Panel gráfico de pasivos" : "Panel gráfico";
   const descripcion =
     condicion === "pasivo"
-      ? "Explore el personal pasivo por estructura, nómina, sexo, formación y vivienda."
-      : "Explore el personal activo por estructura, cargo, nómina, sexo, formación y vivienda.";
+      ? "Personal pasivo por estructura, nómina, sexo, formación y vivienda."
+      : "Personal activo por estructura, cargo, nómina, sexo, formación y vivienda.";
 
-  const descargarPdf = async () => {
-    setGenerandoPdf(true);
+  const kpisPdf = () => [
+    { etiqueta: "Total de personas", valor: formatearNumero(totalPersonas) },
+    {
+      etiqueta: "Mujeres",
+      valor: formatearPorcentaje(porcentajeMujeres),
+      detalle: `${formatearNumero(femenino?.total ?? 0)} personas`,
+    },
+    {
+      etiqueta: "Categorías",
+      valor: formatearNumero(dependencia?.totalCategorias ?? 0),
+      detalle: "Dependencia",
+    },
+    {
+      etiqueta: "Mayor grupo",
+      valor: dependencia?.mayor ? formatearNumero(dependencia.mayor.total) : "—",
+      detalle: dependencia?.mayor?.etiqueta ?? "Sin datos",
+    },
+  ];
+
+  const descargar = async (tarjeta?: TarjetaPanel) => {
+    const marca = await cargarMarcaPdf();
+    const secciones = (tarjeta ? [tarjeta] : TARJETAS).map((item) => ({
+      titulo: item.titulo,
+      datos: datosDe(item.clave, 0)?.datos ?? [],
+    }));
+    await descargarReporteGraficosPdf({
+      marca,
+      titulo,
+      subtitulo: descripcion,
+      generadoEn: new Date(),
+      filtros: resumenFiltros,
+      kpis: tarjeta ? [] : kpisPdf(),
+      secciones,
+      total: totalPersonas,
+      archivo: tarjeta ? `panel-grafico-${tarjeta.seccion}` : "panel-grafico",
+    });
+  };
+
+  const descargarTodo = async () => {
+    setGenerandoTodo(true);
     try {
-      const marca = await cargarMarcaPdf();
-      await descargarReporteGraficosPdf({
-        marca,
-        titulo,
-        subtitulo: descripcion,
-        generadoEn: new Date(),
-        filtros: resumenFiltros,
-        kpis: [
-          { etiqueta: "Total de personas", valor: formatearNumero(datos?.total ?? 0) },
-          {
-            etiqueta: "Mujeres",
-            valor: formatearPorcentaje(porcentajeMujeres),
-            detalle: `${formatearNumero(femenino?.total ?? 0)} personas`,
-          },
-          {
-            etiqueta: "Categorías",
-            valor: formatearNumero(graficoPrincipal.totalCategorias),
-            detalle: etiquetaDimension,
-          },
-          {
-            etiqueta: "Mayor grupo",
-            valor: graficoPrincipal.mayor
-              ? formatearNumero(graficoPrincipal.mayor.total)
-              : "—",
-            detalle: graficoPrincipal.mayor?.etiqueta ?? "Sin datos",
-          },
-        ],
-        dimension: etiquetaDimension,
-        tipoGrafico,
-        datos: graficoDetalle.datos,
-        sexo: graficoSexo.datos,
-        total: datos?.total ?? 0,
-      });
+      await descargar();
     } catch (excepcion) {
       toast.error(
         excepcion instanceof Error ? excepcion.message : "No fue posible generar el PDF.",
       );
     } finally {
-      setGenerandoPdf(false);
+      setGenerandoTodo(false);
     }
   };
 
@@ -235,16 +286,16 @@ export function PanelGraficosPage({
         {puedeVer && puedeEstadisticas ? (
           <Button
             type="button"
-            onClick={() => void descargarPdf()}
-            disabled={generandoPdf || !datos}
+            onClick={() => void descargarTodo()}
+            disabled={generandoTodo || !panel}
             className="min-h-11 shrink-0"
           >
-            {generandoPdf ? (
+            {generandoTodo ? (
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
             ) : (
               <Download className="size-4" aria-hidden="true" />
             )}
-            {generandoPdf ? "Generando PDF…" : "Descargar PDF"}
+            {generandoTodo ? "Generando PDF…" : "Descargar todo (PDF)"}
           </Button>
         ) : null}
       </header>
@@ -277,9 +328,10 @@ export function PanelGraficosPage({
             onResumen={setResumenFiltros}
             onCambiar={setFiltros}
             onLimpiar={limpiar}
-            onAplicar={aplicar}
-            totalResultados={datos?.total}
+            onAplicar={() => setFiltrosAplicados({ ...filtros })}
+            totalResultados={panel ? totalPersonas : undefined}
             cargando={isPending}
+            autoAplicar
           />
 
           {error ? (
@@ -291,104 +343,83 @@ export function PanelGraficosPage({
           <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <KpiReporte
               titulo="Total de personas"
-              valor={isPending && !datos ? "—" : formatearNumero(datos?.total ?? 0)}
+              valor={isPending && !panel ? "—" : formatearNumero(totalPersonas)}
               detalle="Según filtros"
               icono={Users}
             />
             <KpiReporte
               titulo="Mujeres"
-              valor={isPending && !datosSexo ? "—" : formatearPorcentaje(porcentajeMujeres)}
+              valor={isPending && !panel ? "—" : formatearPorcentaje(porcentajeMujeres)}
               detalle={`${formatearNumero(femenino?.total ?? 0)} personas`}
               icono={UserRound}
             />
             <KpiReporte
               titulo="Categorías"
-              valor={isPending && !datos ? "—" : formatearNumero(graficoPrincipal.totalCategorias)}
-              detalle={etiquetaDimension}
+              valor={isPending && !panel ? "—" : formatearNumero(dependencia?.totalCategorias ?? 0)}
+              detalle="Dependencia"
               icono={Layers}
             />
             <KpiReporte
               titulo="Mayor grupo"
               valor={
-                graficoPrincipal.mayor ? formatearNumero(graficoPrincipal.mayor.total) : "—"
+                isPending && !panel
+                  ? "—"
+                  : dependencia?.mayor
+                    ? formatearNumero(dependencia.mayor.total)
+                    : "—"
               }
-              detalle={graficoPrincipal.mayor?.etiqueta ?? "Sin datos"}
+              detalle={dependencia?.mayor?.etiqueta ?? "Sin datos"}
               icono={TrendingUp}
             />
           </div>
 
-          <ConstructorGrafico
-            dimension={dimension}
-            tipoGrafico={tipoGrafico}
-            top={top}
-            onDimensionChange={cambiarDimension}
-            onTipoGraficoChange={setTipoGrafico}
-            onTopChange={setTop}
-          />
-
-          <div className="grid gap-4 lg:grid-cols-3">
-            <Card className="border-border/60 shadow-sm lg:col-span-2">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base">
-                  Personas por {etiquetaDimension.toLowerCase()}
-                </CardTitle>
-                <CardDescription>
-                  {isPending
-                    ? "Actualizando el conteo…"
-                    : graficoPrincipal.otros
-                      ? `Se muestran ${topEfectivo} categorías y se agruparon ${graficoPrincipal.restantes} en «Otros».`
-                      : "Conteo de personas que cumplen los filtros aplicados."}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {isPending && !datos ? (
-                  <Skeleton className="h-[360px] w-full" />
-                ) : graficoPrincipal.datos.length === 0 ? (
-                  <p className="py-16 text-center text-sm text-muted-foreground">
-                    Sin datos para los filtros seleccionados.
-                  </p>
-                ) : tipoGrafico === "dona" ? (
-                  <GraficoDona data={graficoPrincipal.datos} altura={380} />
-                ) : (
-                  <GraficoBarras data={graficoPrincipal.datos} />
-                )}
-              </CardContent>
-            </Card>
-
-            <Card className="border-border/60 shadow-sm">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base">Distribución por sexo</CardTitle>
-                <CardDescription>Composición del mismo universo filtrado.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {isPending && !datosSexo ? (
-                  <Skeleton className="h-[320px] w-full" />
-                ) : graficoSexo.datos.length === 0 ? (
-                  <p className="py-16 text-center text-sm text-muted-foreground">
-                    Sin datos de sexo.
-                  </p>
-                ) : (
-                  <GraficoDona data={graficoSexo.datos} />
-                )}
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card className="border-border/60 shadow-sm">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Detalle por {etiquetaDimension.toLowerCase()}</CardTitle>
-              <CardDescription>
-                Cifras exactas del conteo; el porcentaje se calcula sobre el total de personas.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <TablaDetalleGrafico
-                datos={graficoDetalle.datos}
-                etiquetaDimension={etiquetaDimension}
-                totalPersonas={datos?.total}
-              />
-            </CardContent>
-          </Card>
+          {GRUPOS.map((grupo) => (
+            <section key={grupo.titulo} className="flex flex-col gap-3">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {grupo.titulo}
+              </h2>
+              <div className="grid gap-4 lg:grid-cols-2">
+                {grupo.claves.map((clave) => {
+                  const tarjeta = TARJETA_POR_CLAVE.get(clave);
+                  if (!tarjeta) return null;
+                  const valor = panel?.[clave];
+                  const errorTarjeta = valor && "error" in valor ? valor.error : null;
+                  const grafico = datosDe(clave, tarjeta.tipo === "dona" ? 6 : 12);
+                  const tabla = datosDe(clave, 0);
+                  return (
+                    <ChartCard
+                      key={clave}
+                      titulo={tarjeta.titulo}
+                      descripcion={tarjeta.descripcion}
+                      ariaLabel={`${tarjeta.titulo}: ${grafico?.datos
+                        .slice(0, 3)
+                        .map((item) => `${item.etiqueta} ${formatearNumero(item.total)}`)
+                        .join(", ") ?? "sin datos"}`}
+                      tabla={{
+                        columnas: ["Categoría", "Personas", "%"],
+                        filas:
+                          tabla?.datos.map((item) => [
+                            item.etiqueta,
+                            item.total,
+                            `${item.porcentaje.toFixed(1)}%`,
+                          ]) ?? [],
+                      }}
+                      onPdf={() => descargar(tarjeta)}
+                      cargando={isPending && !valor}
+                      error={errorTarjeta}
+                      vacio={!errorTarjeta && !!valor && !("error" in valor) && (grafico?.datos.length ?? 0) === 0}
+                    >
+                      {grafico && tarjeta.tipo === "dona" ? (
+                        <GraficoDonaLazy data={grafico.datos} altura={300} />
+                      ) : grafico ? (
+                        <GraficoBarrasLazy data={grafico.datos} />
+                      ) : null}
+                    </ChartCard>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
 
           {isPending ? (
             <p className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -407,13 +438,16 @@ function PanelCargando() {
     <section className="flex flex-col gap-4 px-6 py-4">
       <Skeleton className="h-10 w-72" />
       <Skeleton className="h-44 w-full" />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {Array.from({ length: 4 }).map((_, indice) => (
           <Skeleton key={indice} className="h-24 w-full" />
         ))}
       </div>
-      <Skeleton className="h-32 w-full" />
-      <Skeleton className="h-[380px] w-full" />
+      <div className="grid gap-4 lg:grid-cols-2">
+        {Array.from({ length: 4 }).map((_, indice) => (
+          <Skeleton key={indice} className="h-80 w-full" />
+        ))}
+      </div>
     </section>
   );
 }
