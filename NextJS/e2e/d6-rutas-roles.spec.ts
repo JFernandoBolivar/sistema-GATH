@@ -146,7 +146,8 @@ test.describe("D6 — Bienestar (ANALISTA_BIENESTAR)", () => {
     await moduloOculto(page, MODULOS.carnetizacion);
 
     await page.goto("/personal");
-    for (const grupo of ["Personal Trabajador", "Fe de vida", "Bienestar Social", "Reportes"]) {
+    // «Fe de vida» vive solo en el menú de pasivos (ver e2e/pasivos-fe-de-vida-reportes.spec.ts).
+    for (const grupo of ["Personal Trabajador", "Bienestar Social", "Reportes"]) {
       await expect(page.getByRole("button", { name: grupo }).first()).toBeVisible();
     }
     await expect(page.getByRole("button", { name: "Organización" })).toHaveCount(0);
