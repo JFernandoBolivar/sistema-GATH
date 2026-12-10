@@ -1,5 +1,7 @@
 import { LIMITES_TEXTO, textoLibreOpcional } from "@/shared/validation/limites-texto";
 import { z } from "zod";
+
+import { TEXTO_INSTITUCIONAL, TEXTO_INSTITUCIONAL_MSG } from "@/shared/domain/validation";
 import { REGEX } from "@/shared/validation/regex";
 import { ID_OTRA_FAMILIAR } from "../catalogo-otra-familiar";
 
@@ -17,12 +19,37 @@ export const formacionAcademicaFamiliarSchema = z
   .object({
     nivelAcademicoId: z.number().positive({ message: "Seleccione un nivel académico" }),
     carreraId: z.number().nullable().optional(),
-    nuevaCarreraNombre: z.string().trim().optional(),
+    nuevaCarreraNombre: z
+      .string()
+      .trim()
+      .refine((valor) => !valor || (TEXTO_INSTITUCIONAL.test(valor) && /\p{L}/u.test(valor)), {
+        message: TEXTO_INSTITUCIONAL_MSG,
+      })
+      .optional(),
     mencionId: z.number().nullable().optional(),
-    nuevaMencionNombre: z.string().trim().optional(),
+    nuevaMencionNombre: z
+      .string()
+      .trim()
+      .refine((valor) => !valor || (TEXTO_INSTITUCIONAL.test(valor) && /\p{L}/u.test(valor)), {
+        message: TEXTO_INSTITUCIONAL_MSG,
+      })
+      .optional(),
     institucionId: z.number().nullable().optional(),
-    nuevaInstitucionNombre: z.string().trim().optional(),
-    capacitacion: z.string().trim().optional().nullable(),
+    nuevaInstitucionNombre: z
+      .string()
+      .trim()
+      .refine((valor) => !valor || (TEXTO_INSTITUCIONAL.test(valor) && /\p{L}/u.test(valor)), {
+        message: TEXTO_INSTITUCIONAL_MSG,
+      })
+      .optional(),
+    capacitacion: z
+      .string()
+      .trim()
+      .refine((valor) => !valor || (TEXTO_INSTITUCIONAL.test(valor) && /\p{L}/u.test(valor)), {
+        message: TEXTO_INSTITUCIONAL_MSG,
+      })
+      .optional()
+      .nullable(),
   })
   .refine((data) => !(data.carreraId === ID_OTRA_FAMILIAR && !data.nuevaCarreraNombre?.trim()), {
     message: "Debe escribir el nombre de la nueva carrera",

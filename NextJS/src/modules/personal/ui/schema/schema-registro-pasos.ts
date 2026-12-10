@@ -1,4 +1,6 @@
 import { z } from "zod";
+
+import { TEXTO_INSTITUCIONAL, TEXTO_INSTITUCIONAL_MSG } from "@/shared/domain/validation";
 import { REGEX } from "@/shared/domain/validation";
 import { serialCarnetPatriaZod } from "@/shared/domain/validation/serial-carnet-patria";
 import { telefonoZod } from "@/shared/domain/validation/telefono";
@@ -107,11 +109,26 @@ export const formacionAcademicaPasoItemSchema = z
       })
       .min(1, { message: "Debe Seleccionar un Nivel Academico" }),
     carrera_id: z.number({ message: "Debe Ingresar Información Valida" }).optional(),
-    nueva_carrera_nombre: z.string().optional(),
+    nueva_carrera_nombre: z
+      .string()
+      .refine((valor) => !valor || (TEXTO_INSTITUCIONAL.test(valor) && /\p{L}/u.test(valor)), {
+        message: TEXTO_INSTITUCIONAL_MSG,
+      })
+      .optional(),
     mencion_id: z.number({ message: "Debe Ingresar Información Valida" }).optional(),
-    nueva_mencion_nombre: z.string().optional(),
+    nueva_mencion_nombre: z
+      .string()
+      .refine((valor) => !valor || (TEXTO_INSTITUCIONAL.test(valor) && /\p{L}/u.test(valor)), {
+        message: TEXTO_INSTITUCIONAL_MSG,
+      })
+      .optional(),
     institucion_id: z.number({ message: "Debe seleccionar una institución" }).optional(),
-    nueva_institucion_nombre: z.string().optional(),
+    nueva_institucion_nombre: z
+      .string()
+      .refine((valor) => !valor || (TEXTO_INSTITUCIONAL.test(valor) && /\p{L}/u.test(valor)), {
+        message: TEXTO_INSTITUCIONAL_MSG,
+      })
+      .optional(),
   })
   .refine((d) => nombreNuevo(d.carrera_id, d.nueva_carrera_nombre), {
     message: "Debe escribir el nombre de la nueva carrera",
@@ -147,7 +164,12 @@ export const formacionComplementariaPasoItemSchema = z
     institucion_id: z
       .number({ message: "Debe seleccionar una institución" })
       .refine((val) => val === -1 || val >= 1, { message: "Debe seleccionar una institución" }),
-    nueva_institucion_nombre: z.string().optional(),
+    nueva_institucion_nombre: z
+      .string()
+      .refine((valor) => !valor || (TEXTO_INSTITUCIONAL.test(valor) && /\p{L}/u.test(valor)), {
+        message: TEXTO_INSTITUCIONAL_MSG,
+      })
+      .optional(),
     procedencia_id: z
       .number({ message: "Debe seleccionar una procedencia" })
       .min(1, { message: "Debe seleccionar una procedencia" }),

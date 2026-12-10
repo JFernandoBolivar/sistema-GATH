@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { ERROR, REGEX } from "@/shared/domain/validation";
+import {
+  CODIGO_TEXTO,
+  CODIGO_TEXTO_MSG,
+  ERROR,
+  TEXTO_INSTITUCIONAL,
+  TEXTO_INSTITUCIONAL_MSG,
+} from "@/shared/domain/validation";
 
 /** Filtro de exploración jerárquica (zero-trust R7). */
 export const organizacionFilterSchema = z.object({
@@ -17,13 +23,16 @@ const codigoField = z
   .string()
   .trim()
   .min(1, ERROR.REQUIRED)
-  .max(20, ERROR.MAX_LENGTH(20));
+  .max(20, ERROR.MAX_LENGTH(20))
+  .regex(CODIGO_TEXTO, { message: CODIGO_TEXTO_MSG });
 
 const nombreField = z
   .string()
   .trim()
   .min(2, ERROR.MIN_LENGTH(2))
-  .max(200, ERROR.MAX_LENGTH(200));
+  .max(200, ERROR.MAX_LENGTH(200))
+  .regex(TEXTO_INSTITUCIONAL, { message: TEXTO_INSTITUCIONAL_MSG })
+  .refine((valor) => /\p{L}/u.test(valor), { message: "Debe incluir al menos una letra" });
 
 const idPadre = z.number().int().positive().nullish().default(null);
 
@@ -75,25 +84,36 @@ export type OrganismoAdscritoFormType = z.infer<typeof organismoAdscritoSchema>;
 export const hierarchyDependencySchema = z
   .object({
     dependency: z.object({
-      codigo: z.string().trim().min(1, "El código de la dependencia es requerido").max(20, ERROR.MAX_LENGTH(20)),
-      nombre: z.string().trim().min(2, ERROR.MIN_LENGTH(2)).max(200, ERROR.MAX_LENGTH(200)),
+      codigo: z
+        .string()
+        .trim()
+        .min(1, "El código de la dependencia es requerido")
+        .max(20, ERROR.MAX_LENGTH(20))
+        .regex(CODIGO_TEXTO, { message: CODIGO_TEXTO_MSG }),
+      nombre: z
+        .string()
+        .trim()
+        .min(2, ERROR.MIN_LENGTH(2))
+        .max(200, ERROR.MAX_LENGTH(200))
+        .regex(TEXTO_INSTITUCIONAL, { message: TEXTO_INSTITUCIONAL_MSG })
+        .refine((valor) => /\p{L}/u.test(valor), { message: "Debe incluir al menos una letra" }),
     }),
     direction_general: z
       .object({
-        codigo: z.string().trim().max(20, ERROR.MAX_LENGTH(20)).optional(),
-        nombre: z.string().trim().max(200, ERROR.MAX_LENGTH(200)).optional(),
+        codigo: z.string().trim().max(20, ERROR.MAX_LENGTH(20)).refine((v) => !v || CODIGO_TEXTO.test(v), { message: CODIGO_TEXTO_MSG }).optional(),
+        nombre: z.string().trim().max(200, ERROR.MAX_LENGTH(200)).refine((v) => !v || (TEXTO_INSTITUCIONAL.test(v) && /\p{L}/u.test(v)), { message: TEXTO_INSTITUCIONAL_MSG }).optional(),
       })
       .optional(),
     direction_line: z
       .object({
-        codigo: z.string().trim().max(20, ERROR.MAX_LENGTH(20)).optional(),
-        nombre: z.string().trim().max(200, ERROR.MAX_LENGTH(200)).optional(),
+        codigo: z.string().trim().max(20, ERROR.MAX_LENGTH(20)).refine((v) => !v || CODIGO_TEXTO.test(v), { message: CODIGO_TEXTO_MSG }).optional(),
+        nombre: z.string().trim().max(200, ERROR.MAX_LENGTH(200)).refine((v) => !v || (TEXTO_INSTITUCIONAL.test(v) && /\p{L}/u.test(v)), { message: TEXTO_INSTITUCIONAL_MSG }).optional(),
       })
       .optional(),
     coordination: z
       .object({
-        codigo: z.string().trim().max(20, ERROR.MAX_LENGTH(20)).optional(),
-        nombre: z.string().trim().max(200, ERROR.MAX_LENGTH(200)).optional(),
+        codigo: z.string().trim().max(20, ERROR.MAX_LENGTH(20)).refine((v) => !v || CODIGO_TEXTO.test(v), { message: CODIGO_TEXTO_MSG }).optional(),
+        nombre: z.string().trim().max(200, ERROR.MAX_LENGTH(200)).refine((v) => !v || (TEXTO_INSTITUCIONAL.test(v) && /\p{L}/u.test(v)), { message: TEXTO_INSTITUCIONAL_MSG }).optional(),
       })
       .optional(),
     activeDirectionGeneral: z.boolean().default(false),

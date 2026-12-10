@@ -10,6 +10,11 @@ import {
   CardHeader,
 } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  limpiarCodigo,
+  limpiarInstitucional,
+  limpiarMedico,
+} from "@/shared/domain/validation";
 import { Combobox } from "@/shared/ui/components/combobox";
 import { TablaDesplegable } from "@/shared/ui/components/tabla-desplegable";
 import { aplicarErroresServidor } from "@/shared/ui/forms/aplicar-errores-servidor";
@@ -320,6 +325,7 @@ export default function RetroalimentacionView() {
                       label="Agregar Nuevo Organismo Adscrito"
                       nameInput="Organismoadscrito"
                       type="text"
+                      normalizar={limpiarInstitucional}
                     />
                     <Button type="submit" className="w-full cursor-pointer" disabled={isPending}>
                       Agregar Nuevo Organismo Adscrito
@@ -378,6 +384,7 @@ export default function RetroalimentacionView() {
                       label="Actualizar Organismo Adscrito"
                       nameInput="Organismoadscrito"
                       type="text"
+                      normalizar={limpiarInstitucional}
                     />
                     <Button type="submit" className="w-full cursor-pointer" disabled={isPending}>
                       Actualizar Organismo Adscrito
@@ -408,6 +415,7 @@ export default function RetroalimentacionView() {
                       label="Nueva Categoria de Discapacidad"
                       nameInput="nombre_categoria"
                       type="text"
+                      normalizar={limpiarInstitucional}
                     />
                     <Button type="submit" className="w-full cursor-pointer" disabled={isPending}>
                       Agregar Nueva Categoria
@@ -445,6 +453,7 @@ export default function RetroalimentacionView() {
                       label="Nueva Discapacidad"
                       nameInput="discapacidad"
                       type="text"
+                      normalizar={limpiarMedico}
                     />
                     <Button type="submit" className="w-full cursor-pointer" disabled={isPending}>
                       Agregar Discapacidad
@@ -475,6 +484,7 @@ export default function RetroalimentacionView() {
                       label="Nueva Categoria de Patologia"
                       nameInput="nombre_categoria"
                       type="text"
+                      normalizar={limpiarInstitucional}
                     />
                     <Button type="submit" className="w-full cursor-pointer" disabled={isPending}>
                       Agregar Nueva Categoria
@@ -512,6 +522,7 @@ export default function RetroalimentacionView() {
                       label="Nueva Patologia"
                       nameInput="patologia"
                       type="text"
+                      normalizar={limpiarMedico}
                     />
                     <Button type="submit" className="w-full cursor-pointer" disabled={isPending}>
                       Agregar Patologia
@@ -542,6 +553,7 @@ export default function RetroalimentacionView() {
                       label="Nueva Categoria de Alergias"
                       nameInput="nombre_categoria"
                       type="text"
+                      normalizar={limpiarInstitucional}
                     />
                     <Button type="submit" className="w-full cursor-pointer" disabled={isPending}>
                       Agregar Nueva Categoria
@@ -577,6 +589,7 @@ export default function RetroalimentacionView() {
                       label="Nueva Alergia"
                       nameInput="alergia"
                       type="text"
+                      normalizar={limpiarMedico}
                     />
                     <Button type="submit" className="w-full cursor-pointer" disabled={isPending}>
                       Agregar Alergia
@@ -605,6 +618,7 @@ export default function RetroalimentacionView() {
                       label="Nueva Region"
                       nameInput="codigo"
                       type="text"
+                      normalizar={limpiarCodigo}
                     />
                     <Button type="submit" className="w-full cursor-pointer" disabled={isPending}>
                       Agregar Region
@@ -651,6 +665,7 @@ export default function RetroalimentacionView() {
                       label="Nueva Talla"
                       nameInput="valor"
                       type="text"
+                      normalizar={limpiarCodigo}
                     />
                     <Button type="submit" className="w-full cursor-pointer" disabled={isPending}>
                       Agregar Talla

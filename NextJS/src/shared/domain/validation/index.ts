@@ -59,6 +59,38 @@ export const NAME_EDICION_MSG = "Solo letras y espacios";
 export const SAFE_TEXT = /^[a-zA-Z0-9áéíóúüñÁÉÍÓÚÜÑ\s\-,.#;:()/ºª!?@]+$/;
 export const SAFE_TEXT_MSG = "Contiene caracteres no permitidos";
 
+/**
+ * Nombres institucionales (organismos, categorías, carreras, instituciones):
+ * letras, números y signos propios de un nombre. Sin emojis ni símbolos raros.
+ */
+export const TEXTO_INSTITUCIONAL = /^[a-zA-Z0-9áéíóúüñÁÉÍÓÚÜÑ\s.,'()&/-]+$/;
+export const TEXTO_INSTITUCIONAL_MSG =
+  "Solo letras, números y signos como . , ' ( ) & / -";
+
+/**
+ * Condiciones médicas (discapacidad, patología, alergia): admite cifras y
+ * signos clínicos porque hay nombres reales como «Diabetes tipo 2» o «COVID-19».
+ */
+export const TEXTO_MEDICO = /^[a-zA-Z0-9áéíóúüñÁÉÍÓÚÜÑ\s.,;:()'/%+-]+$/;
+export const TEXTO_MEDICO_MSG = "Solo letras, números y signos como . , ( ) / - + %";
+
+/** Códigos cortos, tallas y regiones. */
+export const CODIGO_TEXTO = /^[a-zA-Z0-9][a-zA-Z0-9._/-]*$/;
+export const CODIGO_TEXTO_MSG = "Solo letras, números, punto, guion, barra y guion bajo";
+
+/** Limpia lo que no pertenece a un nombre institucional (se usa al escribir). */
+export const limpiarInstitucional = (valor: string): string =>
+  valor.replace(/[^a-zA-Z0-9áéíóúüñÁÉÍÓÚÜÑ\s.,'()&/-]/g, "");
+
+/** Limpia lo que no pertenece a una condición médica. */
+export const limpiarMedico = (valor: string): string =>
+  valor.replace(/[^a-zA-Z0-9áéíóúüñÁÉÍÓÚÜÑ\s.,;:()'/%+-]/g, "");
+
+/** Limpia lo que no pertenece a un código o talla. */
+export const limpiarCodigo = (valor: string): string =>
+  valor.replace(/[^a-zA-Z0-9._/-]/g, "");
+
+
 // --- Seguridad ---
 
 /** Contraseña: mayúscula + minúscula + número + carácter especial, mínimo 8. */
@@ -106,6 +138,9 @@ export const REGEX = {
   NAME_EDICION,
   SOLO_LETRAS: NAME,
   SAFE_TEXT,
+  TEXTO_INSTITUCIONAL,
+  TEXTO_MEDICO,
+  CODIGO_TEXTO,
   PASSWORD,
   NO_HTML,
   DIGITS,
@@ -128,6 +163,9 @@ export const ERROR = {
   INVALID_DATE: "Fecha inválida. Formato: YYYY-MM-DD",
   INVALID_NUMBER: "Debe ser un número",
   ONLY_LETTERS: "Solo se permiten letras",
+  ONLY_INSTITUTIONAL: TEXTO_INSTITUCIONAL_MSG,
+  ONLY_MEDICAL: TEXTO_MEDICO_MSG,
+  ONLY_CODE: CODIGO_TEXTO_MSG,
   ONLY_DIGITS: "Solo se permiten números",
   NO_HTML: "No se permiten etiquetas HTML",
   PASSWORDS_DONT_MATCH: "Las contraseñas no coinciden",

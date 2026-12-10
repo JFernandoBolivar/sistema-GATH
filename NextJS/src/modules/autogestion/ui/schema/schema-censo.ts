@@ -1,4 +1,6 @@
 import { z } from "zod";
+
+import { NO_HTML, NO_HTML_MSG } from "@/shared/domain/validation";
 import { REGEX } from "@/shared/domain/validation";
 
 /**
@@ -9,7 +11,12 @@ import { REGEX } from "@/shared/domain/validation";
 export const itemRespuestaCensoSchema = z.object({
   preguntaId: z.number().positive({ message: "Pregunta inválida" }),
   opcionId: z.number().positive().optional().nullable(),
-  respuesta: z.string().trim().max(500, "La respuesta no puede exceder 500 caracteres").optional(),
+  respuesta: z
+    .string()
+    .trim()
+    .max(500, "La respuesta no puede exceder 500 caracteres")
+    .regex(NO_HTML, { message: NO_HTML_MSG })
+    .optional(),
 });
 
 export const registrarCensoSchema = z.object({

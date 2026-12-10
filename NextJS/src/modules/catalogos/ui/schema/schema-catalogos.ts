@@ -1,5 +1,13 @@
 import { z } from "zod";
 import { ERROR } from "@/shared/validation/messages";
+import {
+  CODIGO_TEXTO,
+  CODIGO_TEXTO_MSG,
+  TEXTO_INSTITUCIONAL,
+  TEXTO_INSTITUCIONAL_MSG,
+  TEXTO_MEDICO,
+  TEXTO_MEDICO_MSG,
+} from "@/shared/domain/validation";
 
 /**
  * Códigos reales de catálogos de solo-lectura expuestos por el backend
@@ -64,7 +72,9 @@ export const crearCategoriaSchema = z.object({
     .string()
     .trim()
     .min(1, ERROR.REQUIRED)
-    .max(100, "Máximo 100 caracteres"),
+    .max(100, "Máximo 100 caracteres")
+    .regex(TEXTO_INSTITUCIONAL, { message: TEXTO_INSTITUCIONAL_MSG })
+    .refine((valor) => /\p{L}/u.test(valor), { message: "Debe incluir al menos una letra" }),
 });
 
 export const crearAlergiaSchema = z.object({
@@ -72,7 +82,9 @@ export const crearAlergiaSchema = z.object({
     .string()
     .trim()
     .min(1, ERROR.REQUIRED)
-    .max(100, "Máximo 100 caracteres"),
+    .max(100, "Máximo 100 caracteres")
+    .regex(TEXTO_MEDICO, { message: TEXTO_MEDICO_MSG })
+    .refine((valor) => /\p{L}/u.test(valor), { message: "Debe incluir al menos una letra" }),
   categoria_id: z.coerce.number().int().positive(ERROR.REQUIRED),
 });
 
@@ -81,7 +93,9 @@ export const crearPatologiaSchema = z.object({
     .string()
     .trim()
     .min(1, ERROR.REQUIRED)
-    .max(100, "Máximo 100 caracteres"),
+    .max(100, "Máximo 100 caracteres")
+    .regex(TEXTO_MEDICO, { message: TEXTO_MEDICO_MSG })
+    .refine((valor) => /\p{L}/u.test(valor), { message: "Debe incluir al menos una letra" }),
   categoria_id: z.coerce.number().int().positive(ERROR.REQUIRED),
 });
 
@@ -90,7 +104,9 @@ export const crearDiscapacidadSchema = z.object({
     .string()
     .trim()
     .min(1, ERROR.REQUIRED)
-    .max(100, "Máximo 100 caracteres"),
+    .max(100, "Máximo 100 caracteres")
+    .regex(TEXTO_MEDICO, { message: TEXTO_MEDICO_MSG })
+    .refine((valor) => /\p{L}/u.test(valor), { message: "Debe incluir al menos una letra" }),
   categoria_id: z.coerce.number().int().positive(ERROR.REQUIRED),
 });
 
@@ -99,7 +115,8 @@ export const crearTallaSchema = z.object({
     .string()
     .trim()
     .min(1, ERROR.REQUIRED)
-    .max(50, "Máximo 50 caracteres"),
+    .max(50, "Máximo 50 caracteres")
+    .regex(CODIGO_TEXTO, { message: CODIGO_TEXTO_MSG }),
   region_id: z.coerce.number().int().positive(ERROR.REQUIRED),
   tipo_prenda_id: z.coerce.number().int().positive(ERROR.REQUIRED),
 });
@@ -109,7 +126,8 @@ export const crearRegionTallaSchema = z.object({
     .string()
     .trim()
     .min(1, ERROR.REQUIRED)
-    .max(10, "Máximo 10 caracteres"),
+    .max(10, "Máximo 10 caracteres")
+    .regex(CODIGO_TEXTO, { message: CODIGO_TEXTO_MSG }),
   descripcion: z.string().trim().max(100, "Máximo 100 caracteres").optional().nullable(),
 });
 
@@ -118,7 +136,9 @@ export const crearTipoPrendaSchema = z.object({
     .string()
     .trim()
     .min(1, ERROR.REQUIRED)
-    .max(50, "Máximo 50 caracteres"),
+    .max(50, "Máximo 50 caracteres")
+    .regex(TEXTO_INSTITUCIONAL, { message: TEXTO_INSTITUCIONAL_MSG })
+    .refine((valor) => /\p{L}/u.test(valor), { message: "Debe incluir al menos una letra" }),
 });
 
 export const crearOrganismoAdscritoSchema = z.object({
@@ -126,7 +146,9 @@ export const crearOrganismoAdscritoSchema = z.object({
     .string()
     .trim()
     .min(1, ERROR.REQUIRED)
-    .max(50, "Máximo 50 caracteres"),
+    .max(50, "Máximo 50 caracteres")
+    .regex(TEXTO_INSTITUCIONAL, { message: TEXTO_INSTITUCIONAL_MSG })
+    .refine((valor) => /\p{L}/u.test(valor), { message: "Debe incluir al menos una letra" }),
   parent_id: z.coerce.number().int().positive().optional().nullable(),
 });
 
@@ -136,7 +158,9 @@ export const actualizarOrganismoAdscritoSchema = z.object({
     .string()
     .trim()
     .min(1, ERROR.REQUIRED)
-    .max(50, "Máximo 50 caracteres"),
+    .max(50, "Máximo 50 caracteres")
+    .regex(TEXTO_INSTITUCIONAL, { message: TEXTO_INSTITUCIONAL_MSG })
+    .refine((valor) => /\p{L}/u.test(valor), { message: "Debe incluir al menos una letra" }),
   parent_id: z.coerce.number().int().positive().optional().nullable(),
 });
 

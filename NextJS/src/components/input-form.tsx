@@ -20,6 +20,8 @@ interface Props<T extends FieldValues> {
   className?: string;
   inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
   maxLength?: number;
+  /** Limpia o transforma el valor mientras se escribe (p. ej. quitar símbolos). */
+  normalizar?: (valor: string) => string;
 }
 export default function InputForm<T extends FieldValues>({
   form,
@@ -31,6 +33,7 @@ export default function InputForm<T extends FieldValues>({
   className,
   inputMode,
   maxLength,
+  normalizar,
 }: Props<T>) {
   return (
     <>
@@ -41,7 +44,16 @@ export default function InputForm<T extends FieldValues>({
           <FormItem className={cn(className)}>
             <FormLabel>{label}</FormLabel>
             <FormControl>
-              <Input {...field} placeholder={placeholder} type={type} inputMode={inputMode} maxLength={maxLength} />
+              <Input
+                {...field}
+                placeholder={placeholder}
+                type={type}
+                inputMode={inputMode}
+                maxLength={maxLength}
+                onChange={(evento) =>
+                  field.onChange(normalizar ? normalizar(evento.target.value) : evento.target.value)
+                }
+              />
             </FormControl>
             {description !== undefined && (
               <FormDescription>{description}</FormDescription>
