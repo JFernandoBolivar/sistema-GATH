@@ -129,6 +129,7 @@ export function PanelGraficosPage({ condicion }: { condicion: "activo" | "pasivo
   const [filtrosAplicados, setFiltrosAplicados] = useState<FiltrosGraficoTipo>({});
   const [panel, setPanel] = useState<Panel | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [desactualizada, setDesactualizada] = useState(false);
   const [resumenFiltros, setResumenFiltros] = useState<{ etiqueta: string; valor: string }[]>([]);
   const [generandoTodo, setGenerandoTodo] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -153,11 +154,17 @@ export function PanelGraficosPage({ condicion }: { condicion: "activo" | "pasivo
           setPanel(respuesta.datos);
         } catch (excepcion) {
           if (peticion !== peticionRef.current) return;
-          setError(
+          const mensaje =
             excepcion instanceof Error
               ? excepcion.message
-              : "No fue posible generar el panel de gráficos.",
-          );
+              : "No fue posible generar el panel de gráficos.";
+          // Tras desplegar, una pestaña abierta conserva acciones del build anterior.
+          if (/Server Components|older or newer deployment|Failed to find Server Action/i.test(mensaje)) {
+            setDesactualizada(true);
+            setError(null);
+            return;
+          }
+          setError(mensaje);
         }
       });
     },
@@ -338,7 +345,22 @@ export function PanelGraficosPage({ condicion }: { condicion: "activo" | "pasivo
             autoAplicar
           />
 
-          {error ? (
+          {desactualizada ? (
+            <div
+              role="alert"
+              className="flex flex-col gap-2 rounded-lg border border-warning/50 bg-warning-soft p-3 text-sm text-warning sm:flex-row sm:items-center sm:justify-between"
+            >
+              <span>La página quedó desactualizada después de una actualización del sistema.</span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => window.location.reload()}
+              >
+                Recargar página
+              </Button>
+            </div>
+          ) : error ? (
             <p role="alert" className="text-sm text-destructive">
               {error}
             </p>

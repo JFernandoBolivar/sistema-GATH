@@ -254,11 +254,14 @@ export async function getReportesGraficosPanelAction(entrada: EntradaPanelGrafic
   const traceId = generateTraceId();
   const startedAt = Date.now();
   try {
-    const resultados = await Promise.all(
-      entradas.map((item) =>
-        generarReporteGrafico(repoReportesApi, item.condicion, item.agruparPor, filtros),
-      ),
-    );
+    // Secuencial a propósito: nueve fetch simultáneos al backend provocaban
+    // ECONNRESET en el contenedor (keep-alive) al cambiar filtros.
+    const resultados: Awaited<ReturnType<typeof generarReporteGrafico>>[] = [];
+    for (const item of entradas) {
+      resultados.push(
+        await generarReporteGrafico(repoReportesApi, item.condicion, item.agruparPor, filtros),
+      );
+    }
     const datos: Record<string, (typeof resultados)[number]> = {};
     entradas.forEach((item, indice) => {
       datos[item.agruparPor] = resultados[indice];
