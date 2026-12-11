@@ -98,7 +98,7 @@ def test_reabrir_avisa_contactar_cierra_el_aviso_de_aprobacion_y_el_correo_nunca
     assert ('expediente_postulacion', exp, '20000001', 'INGRESO_APROBADO') in Notificador.resueltas
     (aviso,) = Notificador.emitidas
     assert aviso.tipo == 'CONTACTAR_POSTULANTE' and aviso.permiso_destino == 'postulacion.ver_bandeja'
-    assert aviso.enlace == f'/captacion/expedientes/{exp}' and 'Ana María Pérez' in aviso.mensaje and clave not in aviso.mensaje
+    assert aviso.enlace == f'/captacion/expedientes/{exp}' and 'ANA MARÍA PÉREZ' in aviso.mensaje and clave not in aviso.mensaje
     (correo,) = Notificador.correos
     assert correo.tipo == 'POSTULACION_VENTANA2' and correo.destinatario_correo == 'ana@ejemplo.invalid'
     assert clave not in f'{correo.asunto} {correo.titulo} {correo.mensaje} {correo.enlace}' and '12345678' not in correo.mensaje

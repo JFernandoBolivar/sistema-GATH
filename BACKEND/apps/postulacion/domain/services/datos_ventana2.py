@@ -168,7 +168,7 @@ def _familiar(item, indice: int, hoy: date) -> dict:
         if valor is None or (isinstance(valor, str) and not valor.strip()):
             continue  # vacío = no informado (`False` sí es una respuesta)
         if clave in ('primer_nombre', 'segundo_nombre', 'primer_apellido', 'segundo_apellido'):
-            limpio[clave] = _texto(valor, f"El campo {clave.replace('_', ' ')}", campo, 150)
+            limpio[clave] = _texto(valor, f"El campo {clave.replace('_', ' ')}", campo, 150).upper()
         elif clave == 'cedula':
             limpio[clave] = _texto(valor, "La cédula del familiar", campo, 10).upper()
         elif clave == 'orden_hijo':

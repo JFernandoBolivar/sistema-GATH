@@ -31,7 +31,8 @@ def validar_nombre(valor: str | None, *, edicion: bool = False, etiqueta: str = 
     patron = NOMBRE_EDICION_RE if edicion else NOMBRE_RE
     if not patron.match(valor):
         raise ValueError(f"{etiqueta} solo admite letras y espacios.")
-    return valor
+    # Los datos personales se guardan en mayúsculas (paridad con el legado).
+    return valor.upper()
 
 
 def validar_serial_carnet_patria(valor: str | None) -> str | None:

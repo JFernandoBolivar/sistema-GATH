@@ -35,7 +35,7 @@ def validar_texto_institucional(valor, *, etiqueta: str = "El texto") -> str | N
             f"{etiqueta} solo admite letras, números y signos como . , ' ( ) & / -."
         )
     _exigir_letra(valor, etiqueta)
-    return valor
+    return valor.upper()
 
 
 def validar_texto_medico(valor, *, etiqueta: str = "El texto") -> str | None:
@@ -48,7 +48,7 @@ def validar_texto_medico(valor, *, etiqueta: str = "El texto") -> str | None:
     if not TEXTO_MEDICO_RE.match(valor):
         raise ValueError(f"{etiqueta} solo admite letras, números y signos como . , ( ) / - + %.")
     _exigir_letra(valor, etiqueta)
-    return valor
+    return valor.upper()
 
 
 def validar_codigo_texto(valor, *, etiqueta: str = "El código") -> str | None:
@@ -62,4 +62,4 @@ def validar_codigo_texto(valor, *, etiqueta: str = "El código") -> str | None:
         raise ValueError(
             f"{etiqueta} solo admite letras, números, punto, guion, barra y guion bajo."
         )
-    return valor
+    return valor.upper()

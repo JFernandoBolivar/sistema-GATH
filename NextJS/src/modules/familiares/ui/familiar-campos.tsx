@@ -99,25 +99,25 @@ export function FamiliarCampos({
 
             <Field data-invalid={!!form.formState.errors.primerNombre}>
               <Label htmlFor="primerNombre">Primer nombre *</Label>
-              <Input id="primerNombre" maxLength={60} {...form.register("primerNombre")} aria-invalid={!!form.formState.errors.primerNombre} />
+              <Input id="primerNombre" className="uppercase" maxLength={60} {...form.register("primerNombre")} aria-invalid={!!form.formState.errors.primerNombre} />
               {form.formState.errors.primerNombre && <p role="alert" className="text-sm text-destructive">{form.formState.errors.primerNombre.message}</p>}
             </Field>
 
             <Field data-invalid={!!form.formState.errors.segundoNombre}>
               <Label htmlFor="segundoNombre">Segundo nombre</Label>
-              <Input id="segundoNombre" maxLength={60} {...form.register("segundoNombre")} aria-invalid={!!form.formState.errors.segundoNombre} />
+              <Input id="segundoNombre" className="uppercase" maxLength={60} {...form.register("segundoNombre")} aria-invalid={!!form.formState.errors.segundoNombre} />
               {form.formState.errors.segundoNombre && <p role="alert" className="text-sm text-destructive">{form.formState.errors.segundoNombre.message}</p>}
             </Field>
 
             <Field data-invalid={!!form.formState.errors.primerApellido}>
               <Label htmlFor="primerApellido">Primer apellido *</Label>
-              <Input id="primerApellido" maxLength={60} {...form.register("primerApellido")} aria-invalid={!!form.formState.errors.primerApellido} />
+              <Input id="primerApellido" className="uppercase" maxLength={60} {...form.register("primerApellido")} aria-invalid={!!form.formState.errors.primerApellido} />
               {form.formState.errors.primerApellido && <p role="alert" className="text-sm text-destructive">{form.formState.errors.primerApellido.message}</p>}
             </Field>
 
             <Field data-invalid={!!form.formState.errors.segundoApellido}>
               <Label htmlFor="segundoApellido">Segundo apellido</Label>
-              <Input id="segundoApellido" maxLength={60} {...form.register("segundoApellido")} aria-invalid={!!form.formState.errors.segundoApellido} />
+              <Input id="segundoApellido" className="uppercase" maxLength={60} {...form.register("segundoApellido")} aria-invalid={!!form.formState.errors.segundoApellido} />
               {form.formState.errors.segundoApellido && <p role="alert" className="text-sm text-destructive">{form.formState.errors.segundoApellido.message}</p>}
             </Field>
 

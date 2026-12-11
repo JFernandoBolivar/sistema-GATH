@@ -32,7 +32,10 @@ const CEDULA = /^[A-Za-z0-9-]+$/;
 const MSG_LETRAS = "Usa solo letras";
 
 const texto = (max: number) => z.string().trim().max(max, `Máximo ${max} caracteres`);
-const nombre = () => texto(LIMITES_VENTANA2.nombre).refine((v) => v === "" || SOLO_LETRAS.test(v), MSG_LETRAS);
+const nombre = () =>
+  texto(LIMITES_VENTANA2.nombre)
+    .refine((v) => v === "" || SOLO_LETRAS.test(v), MSG_LETRAS)
+    .transform((valor) => valor.toUpperCase());
 
 /** `AAAA-MM-DD` real, no futura y de una persona viva razonable; `null` si es válida. */
 export function problemaDeFecha(valor: string, hoy: Date): string | null {

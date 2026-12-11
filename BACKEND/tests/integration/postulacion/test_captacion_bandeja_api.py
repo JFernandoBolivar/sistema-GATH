@@ -515,7 +515,7 @@ def test_abrir_hacia_presupuesto_avisa_a_presupuesto_y_resuelve_el_aviso_recibid
     assert aviso.tipo == 'EXPEDIENTE_EN_PRESUPUESTO' and aviso.permiso_destino == 'postulacion.ver_solicitudes'
     assert aviso.cedula_destino == '' and aviso.modulo == 'postulacion'
     assert (aviso.ref_tipo, aviso.ref_id) == ('expediente_postulacion', exp) and aviso.enlace.startswith('/')
-    assert 'Ana María Pérez' in aviso.mensaje and '12345678' not in aviso.mensaje
+    assert 'ANA MARÍA PÉREZ' in aviso.mensaje and '12345678' not in aviso.mensaje
 
 
 def test_rechazar_resuelve_el_aviso_pero_no_emite_otro(captacion, django_capture_on_commit_callbacks):
@@ -557,7 +557,7 @@ def test_el_envio_de_la_ventana_1_avisa_a_la_bandeja_de_captacion(django_capture
     (aviso,) = Notificador.emitidas
     assert aviso.tipo == 'EXPEDIENTE_RECIBIDO' and aviso.permiso_destino == 'postulacion.ver_bandeja'
     assert (aviso.ref_tipo, aviso.ref_id, aviso.modulo) == ('expediente_postulacion', exp, 'postulacion')
-    assert aviso.cedula_destino == '' and 'Ana María Pérez' in aviso.mensaje
+    assert aviso.cedula_destino == '' and 'ANA MARÍA PÉREZ' in aviso.mensaje
 
 
 def test_el_envio_de_la_ventana_2_avisa_revision_final(django_capture_on_commit_callbacks, mundo):

@@ -191,6 +191,7 @@ export function PasoBasicInfo({
                     placeholder="Juan Bernardo"
                     type="text"
                     maxLength={NOMBRE_MAX}
+                    mayusculas
                   />
                   <InputForm
                     form={form}
@@ -199,6 +200,7 @@ export function PasoBasicInfo({
                     placeholder="Perez Gutierrez"
                     type="text"
                     maxLength={NOMBRE_MAX}
+                    mayusculas
                   />
                   <FormField
                     control={form.control}

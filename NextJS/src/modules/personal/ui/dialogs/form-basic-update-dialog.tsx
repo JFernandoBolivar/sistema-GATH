@@ -321,11 +321,13 @@ export default function FormBasicUpdateDialog({
                     <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
                       <CampoDialogo
                         id="nombres"
+                          className="uppercase"
                         label="Nombres *"
                         error={mensajeDe(errores.nombres)}
                       >
                         <Input
                           id="nombres"
+                          className="uppercase"
                           placeholder="Juan Bernardo"
                           maxLength={NOMBRE_MAX}
                           aria-invalid={!!errores.nombres || undefined}
@@ -334,11 +336,13 @@ export default function FormBasicUpdateDialog({
                       </CampoDialogo>
                       <CampoDialogo
                         id="apellidos"
+                          className="uppercase"
                         label="Apellidos *"
                         error={mensajeDe(errores.apellidos)}
                       >
                         <Input
                           id="apellidos"
+                          className="uppercase"
                           placeholder="Perez Gutierrez"
                           maxLength={NOMBRE_MAX}
                           aria-invalid={!!errores.apellidos || undefined}

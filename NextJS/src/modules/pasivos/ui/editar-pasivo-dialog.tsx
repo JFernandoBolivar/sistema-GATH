@@ -116,7 +116,7 @@ export function EditarPasivoDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <Field data-invalid={!!form.formState.errors.nombres}>
               <Label htmlFor="edit-nombres">Nombres *</Label>
-              <Input id="edit-nombres" {...form.register("nombres")} />
+              <Input id="edit-nombres" className="uppercase" {...form.register("nombres")} />
               {form.formState.errors.nombres && (
                 <p role="alert" className="text-sm text-destructive">
                   {form.formState.errors.nombres.message}
@@ -125,7 +125,7 @@ export function EditarPasivoDialog({
             </Field>
             <Field data-invalid={!!form.formState.errors.apellidos}>
               <Label htmlFor="edit-apellidos">Apellidos *</Label>
-              <Input id="edit-apellidos" {...form.register("apellidos")} />
+              <Input id="edit-apellidos" className="uppercase" {...form.register("apellidos")} />
               {form.formState.errors.apellidos && (
                 <p role="alert" className="text-sm text-destructive">
                   {form.formState.errors.apellidos.message}

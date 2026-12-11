@@ -50,7 +50,7 @@ describe("<DialogoNuevoPostulante />", () => {
     await userEvent.type(cedula, "AB12-34x");
     await userEvent.type(nombres, "Juan3#");
     expect(cedula.value).toBe("1234");
-    expect(nombres.value).toBe("Juan");
+    expect(nombres.value).toBe("JUAN");
 
     await userEvent.click(screen.getByRole("button", { name: /crear postulante/i }));
     expect(await screen.findByText(/cédula solo admite números/i)).toBeInTheDocument();
@@ -74,7 +74,7 @@ describe("<DialogoNuevoPostulante />", () => {
     expect(screen.getByTestId("credencial-usuario")).toHaveTextContent("18123456");
     expect(screen.getByText(/no se volverá a mostrar/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /copiar contraseña temporal/i })).toBeInTheDocument();
-    expect(crear).toHaveBeenCalledWith(expect.objectContaining({ cedula: "18123456", nombres: "Ana María", apellidos: "Pérez" }));
+    expect(crear).toHaveBeenCalledWith(expect.objectContaining({ cedula: "18123456", nombres: "ANA MARÍA", apellidos: "PÉREZ" }));
   });
 
   it("la credencial se muestra UNA sola vez: tras confirmarla no vuelve a aparecer", async () => {

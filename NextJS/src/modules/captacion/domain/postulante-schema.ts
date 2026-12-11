@@ -10,7 +10,8 @@ function nombre(sujeto: string, max: number) {
     .trim()
     .min(1, `Indique ${sujeto}.`)
     .max(max, `Máximo ${max} caracteres.`)
-    .regex(NAME, `${sujeto[0].toUpperCase()}${sujeto.slice(1)}: solo se admiten letras y espacios.`);
+    .regex(NAME, `${sujeto[0].toUpperCase()}${sujeto.slice(1)}: solo se admiten letras y espacios.`)
+    .transform((valor) => valor.toUpperCase());
 }
 
 /** Formulario «Nuevo postulante»: mismas reglas que el backend (cédula numérica, nombres solo letras). */

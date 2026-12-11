@@ -22,6 +22,8 @@ interface Props<T extends FieldValues> {
   maxLength?: number;
   /** Limpia o transforma el valor mientras se escribe (p. ej. quitar símbolos). */
   normalizar?: (valor: string) => string;
+  /** Muestra el valor en mayúsculas (los nombres se guardan así). */
+  mayusculas?: boolean;
 }
 export default function InputForm<T extends FieldValues>({
   form,
@@ -34,6 +36,7 @@ export default function InputForm<T extends FieldValues>({
   inputMode,
   maxLength,
   normalizar,
+  mayusculas,
 }: Props<T>) {
   return (
     <>
@@ -50,6 +53,7 @@ export default function InputForm<T extends FieldValues>({
                 type={type}
                 inputMode={inputMode}
                 maxLength={maxLength}
+                className={mayusculas ? "uppercase" : undefined}
                 onChange={(evento) =>
                   field.onChange(normalizar ? normalizar(evento.target.value) : evento.target.value)
                 }

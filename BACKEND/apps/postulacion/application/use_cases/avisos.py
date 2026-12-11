@@ -112,7 +112,7 @@ def tipos_a_resolver(origen: EstadoExpediente, destino: EstadoExpediente, actor:
 
 
 def _quien(p: Postulante, exp: ExpedientePostulacion) -> str:
-    return f'{p.nombres} {p.apellidos} ({exp.numero})'.strip()
+    return f'{p.nombres} {p.apellidos}'.strip().upper() + f' ({exp.numero})'
 
 
 def solicitudes_de_transicion(

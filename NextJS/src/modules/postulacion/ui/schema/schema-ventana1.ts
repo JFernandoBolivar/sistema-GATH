@@ -12,7 +12,8 @@ const nombre = (etiqueta: string, max: number) =>
     .trim()
     .min(1, `Escribe ${etiqueta}`)
     .max(max, `Máximo ${max} caracteres`)
-    .regex(SOLO_LETRAS, MSG_LETRAS);
+    .regex(SOLO_LETRAS, MSG_LETRAS)
+    .transform((valor) => valor.toUpperCase());
 
 const aTexto = (v: string | null | undefined) => v ?? "";
 

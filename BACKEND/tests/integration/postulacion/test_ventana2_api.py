@@ -92,7 +92,7 @@ def test_guardar_borrador_reemplaza_la_seccion_enviada_y_conserva_las_omitidas(m
     r = c.put(f'{BASE}/ventana2/', completo, format='json')
     assert r.status_code == 200, r.content
     guardado = datos(r)['datos_ventana2']
-    assert guardado['familiares'][1]['segundo_nombre'] == 'Ana' and guardado['vivienda']['ciudad_region'] == 'Caracas'
+    assert guardado['familiares'][1]['segundo_nombre'] == 'ANA' and guardado['vivienda']['ciudad_region'] == 'Caracas'
     assert ExpedientePostulacionModel.objects.get(pk=exp).datos_ventana2 == guardado
     # solo la vivienda: reemplaza esa sección y no toca las demás
     r = c.put(f'{BASE}/ventana2/', {'vivienda': {'condicion_vivienda_id': m2.cat['condicion'].pk, 'direccion_exacta': 'Otra calle'}}, format='json')

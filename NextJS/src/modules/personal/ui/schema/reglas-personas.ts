@@ -32,4 +32,5 @@ export const nombreZod = (etiqueta: string) =>
     .trim()
     .min(NOMBRE_MIN, { message: `${etiqueta} debe tener al menos ${NOMBRE_MIN} letras` })
     .max(NOMBRE_MAX, { message: `${etiqueta} admite máximo ${NOMBRE_MAX} caracteres` })
-    .regex(SOLO_LETRAS_ESPACIOS, { message: `${etiqueta} solo admite letras y espacios` });
+    .regex(SOLO_LETRAS_ESPACIOS, { message: `${etiqueta} solo admite letras y espacios` })
+    .transform((valor) => valor.toUpperCase());

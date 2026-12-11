@@ -131,12 +131,14 @@ export const familiarCamposSchema = z.object({
     .trim()
     .min(2, { message: "Primer nombre debe tener al menos 2 caracteres" })
     .max(60, { message: "Primer nombre admite máximo 60 caracteres" })
-    .regex(REGEX.SOLO_LETRAS, { message: "Primer nombre solo debe contener letras" }),
+    .regex(REGEX.SOLO_LETRAS, { message: "Primer nombre solo debe contener letras" })
+    .transform((valor) => valor.toUpperCase()),
   segundoNombre: z
     .string()
     .trim()
     .max(60, { message: "Segundo nombre admite máximo 60 caracteres" })
     .regex(REGEX.SOLO_LETRAS, { message: "Segundo nombre solo debe contener letras" })
+    .transform((valor) => valor.toUpperCase())
     .optional()
     .nullable()
     .or(z.literal("")),
@@ -145,12 +147,14 @@ export const familiarCamposSchema = z.object({
     .trim()
     .min(2, { message: "Primer apellido debe tener al menos 2 caracteres" })
     .max(60, { message: "Primer apellido admite máximo 60 caracteres" })
-    .regex(REGEX.SOLO_LETRAS, { message: "Primer apellido solo debe contener letras" }),
+    .regex(REGEX.SOLO_LETRAS, { message: "Primer apellido solo debe contener letras" })
+    .transform((valor) => valor.toUpperCase()),
   segundoApellido: z
     .string()
     .trim()
     .max(60, { message: "Segundo apellido admite máximo 60 caracteres" })
     .regex(REGEX.SOLO_LETRAS, { message: "Segundo apellido solo debe contener letras" })
+    .transform((valor) => valor.toUpperCase())
     .optional()
     .nullable()
     .or(z.literal("")),

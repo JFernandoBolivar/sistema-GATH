@@ -381,8 +381,8 @@ def test_el_borrador_ignora_cualquier_id_o_cedula_del_cuerpo(anonimo, captacion)
         'nombres': 'Soy', 'apellidos': 'Intruso', 'cedula': '22222222', 'expediente_id': datos_b['expediente']['id'],
         'postulante_id': datos_b['postulante']['id']}, format='json')
     assert r.status_code == 200
-    assert PostulanteModel.objects.get(cedula='11111111').nombres == 'Soy'
-    assert PostulanteModel.objects.get(cedula='22222222').nombres == 'Ana María'
+    assert PostulanteModel.objects.get(cedula='11111111').nombres == 'SOY'
+    assert PostulanteModel.objects.get(cedula='22222222').nombres == 'ANA MARÍA'
 
 
 # ---------------------------------------------------------------- borrador
@@ -394,7 +394,7 @@ def test_borrador_guarda_datos_basicos_y_el_formulario_sin_historial_extra(anoni
         'datos_ventana1': {**DATOS_OK, 'estado_civil': 'Soltera'}}, format='json')
     assert r.status_code == 200, r.content
     d = r.json()['data']
-    assert d['postulante'] == {'cedula': '12345678', 'nombres': 'Ana María', 'apellidos': 'Pérez Gil',
+    assert d['postulante'] == {'cedula': '12345678', 'nombres': 'ANA MARÍA', 'apellidos': 'PÉREZ GIL',
                                'correo': 'ana@example.com', 'telefono_movil': '+584147654321'}
     assert d['datos_ventana1']['sexo'] == 'F' and d['campos_pendientes'] == []
     assert ExpedientePostulacionModel.objects.get(pk=datos['expediente']['id']).datos_ventana1['estado_civil'] == 'Soltera'
@@ -464,7 +464,7 @@ def test_devolucion_de_captacion_reabre_la_ventana_y_el_postulante_corrige_y_ree
     assert d['expediente']['estado'] == 'EN_CORRECCION_DATOS'
     assert d['expediente']['ultima_observacion']['motivo'] == 'Falta el segundo apellido'
     r = c.put(f'{BASE}/borrador/', {'nombres': 'Ana', 'apellidos': 'Pérez Gil'}, format='json')
-    assert r.status_code == 200 and PostulanteModel.objects.get().apellidos == 'Pérez Gil'
+    assert r.status_code == 200 and PostulanteModel.objects.get().apellidos == 'PÉREZ GIL'
     r = c.post(f'{BASE}/enviar/')
     assert r.status_code == 200 and r.json()['data']['expediente']['estado'] == 'ENVIADO_CAPTACION'
 

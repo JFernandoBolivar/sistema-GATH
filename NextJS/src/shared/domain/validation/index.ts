@@ -80,15 +80,15 @@ export const CODIGO_TEXTO_MSG = "Solo letras, números, punto, guion, barra y gu
 
 /** Limpia lo que no pertenece a un nombre institucional (se usa al escribir). */
 export const limpiarInstitucional = (valor: string): string =>
-  valor.replace(/[^a-zA-Z0-9áéíóúüñÁÉÍÓÚÜÑ\s.,'()&/-]/g, "");
+  valor.replace(/[^a-zA-Z0-9áéíóúüñÁÉÍÓÚÜÑ\s.,'()&/-]/g, "").toUpperCase();
 
 /** Limpia lo que no pertenece a una condición médica. */
 export const limpiarMedico = (valor: string): string =>
-  valor.replace(/[^a-zA-Z0-9áéíóúüñÁÉÍÓÚÜÑ\s.,;:()'/%+-]/g, "");
+  valor.replace(/[^a-zA-Z0-9áéíóúüñÁÉÍÓÚÜÑ\s.,;:()'/%+-]/g, "").toUpperCase();
 
 /** Limpia lo que no pertenece a un código o talla. */
 export const limpiarCodigo = (valor: string): string =>
-  valor.replace(/[^a-zA-Z0-9._/-]/g, "");
+  valor.replace(/[^a-zA-Z0-9._/-]/g, "").toUpperCase();
 
 
 // --- Seguridad ---

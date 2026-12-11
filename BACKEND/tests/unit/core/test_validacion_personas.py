@@ -87,4 +87,4 @@ def test_formatear_telefono():
 def test_autogestion_rechaza_numeros_en_nombres_de_familiar():
     with pytest.raises(ValidationError):
         validar_valor('primer_nombre', 'Ana2')
-    assert validar_valor('primer_apellido', 'Pérez') == 'Pérez'
+    assert validar_valor('primer_apellido', 'Pérez') == 'PÉREZ'

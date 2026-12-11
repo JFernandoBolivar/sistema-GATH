@@ -71,13 +71,15 @@ export const registrarPasivoSchema = z.object({
     .trim()
     .min(1, { message: "Nombres requeridos" })
     .max(100)
-    .regex(REGEX.NAME, { message: "Los nombres solo admiten letras y espacios" }),
+    .regex(REGEX.NAME, { message: "Los nombres solo admiten letras y espacios" })
+    .transform((valor) => valor.toUpperCase()),
   apellidos: z
     .string()
     .trim()
     .min(1, { message: "Apellidos requeridos" })
     .max(100)
-    .regex(REGEX.NAME, { message: "Los apellidos solo admiten letras y espacios" }),
+    .regex(REGEX.NAME, { message: "Los apellidos solo admiten letras y espacios" })
+    .transform((valor) => valor.toUpperCase()),
   sexoId: z.number().int().positive({ message: "Seleccione el sexo" }),
   fechaNacimiento: z.string().trim().min(1, { message: "Fecha de nacimiento requerida" }),
   tipoNominaId: z.number().int().positive({ message: "Seleccione una nómina de pasivo" }),
@@ -115,6 +117,7 @@ export const actualizarPasivoSchema = z.object({
     .min(2, { message: "Mínimo 2 caracteres" })
     .max(150, { message: "Máximo 150 caracteres" })
     .regex(REGEX.NAME_EDICION, { message: "Los nombres solo admiten letras y espacios" })
+    .transform((valor) => valor.toUpperCase())
     .optional(),
   apellidos: z
     .string()
@@ -122,6 +125,7 @@ export const actualizarPasivoSchema = z.object({
     .min(2, { message: "Mínimo 2 caracteres" })
     .max(150, { message: "Máximo 150 caracteres" })
     .regex(REGEX.NAME_EDICION, { message: "Los apellidos solo admiten letras y espacios" })
+    .transform((valor) => valor.toUpperCase())
     .optional(),
   correo: z.string().trim().email({ message: "Correo inválido" }).max(254).nullable().optional(),
   correoAlternativo: z

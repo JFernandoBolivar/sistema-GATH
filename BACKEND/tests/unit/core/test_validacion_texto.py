@@ -10,7 +10,7 @@ from core.domain.validacion_texto import (
 
 def test_institucional_admite_nombres_y_rechaza_solo_numeros_o_simbolos():
     assert validar_texto_institucional("CONATEL") == "CONATEL"
-    assert validar_texto_institucional("Instituto 20 de Octubre") == "Instituto 20 de Octubre"
+    assert validar_texto_institucional("Instituto 20 de Octubre") == "INSTITUTO 20 DE OCTUBRE"
     with pytest.raises(ValueError, match="letra"):
         validar_texto_institucional("12345")
     with pytest.raises(ValueError, match="solo admite"):
@@ -18,15 +18,22 @@ def test_institucional_admite_nombres_y_rechaza_solo_numeros_o_simbolos():
 
 
 def test_medico_admite_cifras_clinicas_pero_exige_letras():
-    assert validar_texto_medico("Diabetes tipo 2") == "Diabetes tipo 2"
+    assert validar_texto_medico("Diabetes tipo 2") == "DIABETES TIPO 2"
     assert validar_texto_medico("COVID-19") == "COVID-19"
     assert validar_texto_medico("Alergia a penicilina (bencilpenicilina)") == (
-        "Alergia a penicilina (bencilpenicilina)"
+        "ALERGIA A PENICILINA (BENCILPENICILINA)"
     )
     with pytest.raises(ValueError, match="letra"):
         validar_texto_medico("123")
     with pytest.raises(ValueError, match="solo admite"):
         validar_texto_medico("Asma 😷")
+
+
+def test_nombres_de_persona_se_guardan_en_mayusculas():
+    from core.domain.validacion_personas import validar_nombre
+
+    assert validar_nombre("Juan Pérez") == "JUAN PÉREZ"
+    assert validar_nombre("  maría   de los ángeles ") == "MARÍA DE LOS ÁNGELES"
 
 
 def test_codigo_admite_letras_numeros_y_signos_de_codigo():

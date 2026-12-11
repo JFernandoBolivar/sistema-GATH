@@ -494,7 +494,7 @@ def test_emitir_avisa_a_direccion_general_y_resuelve_el_aviso_de_presupuesto(mun
     assert Notificador.resueltas == [('expediente_postulacion', exp, '20000001', 'EXPEDIENTE_EN_PRESUPUESTO')]
     (aviso,) = Notificador.emitidas
     assert aviso.tipo == 'EXPEDIENTE_EN_DIRECCION' and aviso.permiso_destino == 'postulacion.ver_ingresos'
-    assert aviso.enlace == f'/direccion/ingresos/{exp}' and 'Ana María Pérez' in aviso.mensaje and '12345678' not in aviso.mensaje
+    assert aviso.enlace == f'/direccion/ingresos/{exp}' and 'ANA MARÍA PÉREZ' in aviso.mensaje and '12345678' not in aviso.mensaje
 
 
 def test_una_transicion_fallida_no_emite_ni_resuelve_avisos(mundo, presupuesto, django_capture_on_commit_callbacks):

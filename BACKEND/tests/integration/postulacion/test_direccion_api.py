@@ -129,7 +129,7 @@ def test_aprobar_marca_el_punto_de_cuenta_firmado_conserva_la_reserva_y_avisa_a_
     assert Notificador.resueltas == [('expediente_postulacion', en_dg, '30000001', 'EXPEDIENTE_EN_DIRECCION')]
     (aviso,) = Notificador.emitidas
     assert aviso.tipo == 'INGRESO_APROBADO' and aviso.permiso_destino == 'postulacion.ver_bandeja'
-    assert aviso.enlace == f'/captacion/expedientes/{en_dg}' and 'Ana María Pérez' in aviso.mensaje
+    assert aviso.enlace == f'/captacion/expedientes/{en_dg}' and 'ANA MARÍA PÉREZ' in aviso.mensaje
     assert AuditoriaLog.objects.get(accion='INGRESO_TRANSICION').estado_nuevo['destino'] == 'APROBADO'
     # ya no hay acciones y no se puede decidir dos veces
     assert datos(direccion.get(f'{BASE}/ingresos/{en_dg}/'))['acciones'] == []

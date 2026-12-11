@@ -189,7 +189,7 @@ export function FormularioVentana1({ inicial, bloquesConfig }: { inicial: Valore
               <FormItem>
                 <FormLabel>Nombres{ASTERISCO}</FormLabel>
                 <FormControl>
-                  <Input {...field} autoComplete="given-name" maxLength={LIMITES_VENTANA1.nombres} className="h-11 text-base" />
+                  <Input {...field} autoComplete="given-name" maxLength={LIMITES_VENTANA1.nombres} className="h-11 text-base uppercase" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -202,7 +202,7 @@ export function FormularioVentana1({ inicial, bloquesConfig }: { inicial: Valore
               <FormItem>
                 <FormLabel>Apellidos{ASTERISCO}</FormLabel>
                 <FormControl>
-                  <Input {...field} autoComplete="family-name" maxLength={LIMITES_VENTANA1.apellidos} className="h-11 text-base" />
+                  <Input {...field} autoComplete="family-name" maxLength={LIMITES_VENTANA1.apellidos} className="h-11 text-base uppercase" />
                 </FormControl>
                 <FormMessage />
               </FormItem>

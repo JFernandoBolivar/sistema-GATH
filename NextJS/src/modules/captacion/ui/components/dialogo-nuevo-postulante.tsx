@@ -211,7 +211,8 @@ export function DialogoNuevoPostulante({ abierto, onCerrar, onCreado, crear }: P
                             {...field}
                             autoComplete="off"
                             maxLength={LIMITES_POSTULANTE.nombres}
-                            onChange={(e) => field.onChange(soloLetras(e.target.value))}
+                            className="uppercase"
+                            onChange={(e) => field.onChange(soloLetras(e.target.value).toUpperCase())}
                           />
                         </FormControl>
                         <FormMessage />
@@ -229,7 +230,8 @@ export function DialogoNuevoPostulante({ abierto, onCerrar, onCreado, crear }: P
                             {...field}
                             autoComplete="off"
                             maxLength={LIMITES_POSTULANTE.apellidos}
-                            onChange={(e) => field.onChange(soloLetras(e.target.value))}
+                            className="uppercase"
+                            onChange={(e) => field.onChange(soloLetras(e.target.value).toUpperCase())}
                           />
                         </FormControl>
                         <FormMessage />

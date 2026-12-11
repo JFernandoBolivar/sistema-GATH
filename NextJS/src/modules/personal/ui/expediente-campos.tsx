@@ -84,6 +84,7 @@ export function ExpedienteCampos({
                 <Label htmlFor="nombres">Nombres</Label>
                 <Input
                   id="nombres"
+                  className="uppercase"
                   {...form.register("nombres")}
                   aria-invalid={!!form.formState.errors.nombres}
                 />
@@ -92,6 +93,7 @@ export function ExpedienteCampos({
                 <Label htmlFor="apellidos">Apellidos</Label>
                 <Input
                   id="apellidos"
+                  className="uppercase"
                   {...form.register("apellidos")}
                   aria-invalid={!!form.formState.errors.apellidos}
                 />

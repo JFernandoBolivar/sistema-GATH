@@ -50,7 +50,7 @@ def test_borrador_normaliza_y_acepta_secciones_parciales():
         'tallas': {'talla_camisa_id': '4', 'talla_chaqueta_id': None},
     }, HOY)
     f = limpio['familiares'][0]
-    assert f['primer_nombre'] == 'Ana María' and f['cedula'] == 'V123' and f['orden_hijo'] == 2
+    assert f['primer_nombre'] == 'ANA MARÍA' and f['cedula'] == 'V123' and f['orden_hijo'] == 2
     assert f['depende_economicamente'] is False and 'segundo_nombre' not in f      # `False` se conserva; el vacío no
     assert limpio['salud'] == {'alergias': [1, 3]} and limpio['tallas'] == {'talla_camisa_id': 4}
     assert set(limpio) == {'familiares', 'salud', 'tallas'}                        # solo las secciones enviadas
@@ -62,7 +62,7 @@ def test_contacto_emergencia_es_opcional_y_se_normaliza():
         'nombre': '  María   Pérez ', 'parentesco_id': '3', 'telefono': '0414-7654321',
     }}, HOY)
     assert limpio['contacto_emergencia'] == {
-        'nombre': 'María Pérez', 'parentesco_id': 3, 'telefono': '+584147654321',
+        'nombre': 'MARÍA PÉREZ', 'parentesco_id': 3, 'telefono': '+584147654321',
     }
     assert ids_de_catalogo(limpio)['parentesco'] == [3]
 
@@ -222,7 +222,9 @@ def test_la_maquina_exige_motivo_al_observar_y_solo_captacion_reabre():
 # ------------------------------------------------------------------------------------------------ F-8: estudios, cursos, experiencia, idiomas y RIF
 def test_un_borrador_anterior_a_f8_sigue_siendo_valido_y_solo_el_envio_exige_estudios():
     viejo = {k: v for k, v in COMPLETO.items() if k != 'estudios'}
-    assert validar_datos_ventana2(viejo, HOY) == viejo
+    limpio = validar_datos_ventana2(viejo, HOY)
+    # Los borradores se normalizan (nombres en mayúsculas) sin inventar claves nuevas.
+    assert set(limpio) == set(viejo)
     assert [f['campo'] for f in faltantes_ventana2(viejo, tiene_foto=True)] == ['estudios']
 
 
