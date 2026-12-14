@@ -12,4 +12,5 @@ export const GRUPOS_PARAMETROS = [
   { clave: "captacion", etiqueta: "Captación" },
   { clave: "retencion", etiqueta: "Retención de datos" },
   { clave: "puntocuenta", etiqueta: "Puntos de cuenta" },
+  { clave: "jubilaciones", etiqueta: "Jubilaciones" },
 ] as const;

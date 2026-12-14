@@ -24,6 +24,18 @@ CLAVE_FE_DE_VIDA_REGISTRADOR_PUEDE_CHECAR = 'fe_de_vida.registrador_puede_checar
 CLAVE_FE_DE_VIDA_ADMIN_REGISTRADORA_PUEDE_APROBAR = 'fe_de_vida.admin_registradora_puede_aprobar'
 CLAVE_CARGA_MASIVA_APROBACION = 'carga_masiva.requiere_aprobacion'
 
+# Jubilaciones (alertas de Bienestar Social para activos próximos a pasar a pasivo).
+CLAVE_JUBILACION_ALERTAS_HABILITADAS = 'jubilaciones.alertas_habilitadas'
+CLAVE_JUBILACION_EDAD_MUJER = 'jubilaciones.edad_mujer'
+CLAVE_JUBILACION_EDAD_HOMBRE = 'jubilaciones.edad_hombre'
+CLAVE_JUBILACION_ANIOS_SERVICIO_MUJER = 'jubilaciones.anios_servicio_mujer'
+CLAVE_JUBILACION_ANIOS_SERVICIO_HOMBRE = 'jubilaciones.anios_servicio_hombre'
+CLAVE_JUBILACION_MESES_AVISO = 'jubilaciones.meses_aviso'
+CLAVE_JUBILACION_EXIGIR_COTIZACIONES = 'jubilaciones.exigir_cotizaciones'
+CLAVE_JUBILACION_COTIZACIONES_MINIMAS = 'jubilaciones.cotizaciones_minimas'
+CLAVE_JUBILACION_NOTIFICAR_CORREO = 'jubilaciones.notificar_correo'
+CLAVE_JUBILACION_AVISAR_DATOS_INCOMPLETOS = 'jubilaciones.avisar_datos_incompletos'
+
 # O12: solicitudes de actualización por condición del trabajador.
 CLAVE_AUTOGESTION_ACTIVOS_HABILITADO = 'autogestion.activos_habilitado'
 CLAVE_AUTOGESTION_ACTIVOS_SECCIONES = 'autogestion.activos_secciones'

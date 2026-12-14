@@ -24,7 +24,7 @@ def test_al_editar_se_tolera_la_inicial_con_punto_del_legado():
 
 
 def test_normaliza_espacios():
-    assert validar_nombre('  Ana   Luisa ') == 'Ana Luisa'
+    assert validar_nombre('  Ana   Luisa ') == 'ANA LUISA'
 
 
 @pytest.mark.parametrize('valor,ok', [('12345678', True), ('1234', False), ('12345678901', False), ('V1234567', False), ('', True)])

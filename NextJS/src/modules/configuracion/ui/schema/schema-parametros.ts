@@ -8,10 +8,13 @@ import type { ParametroDTO } from "../../application/dtos/parametro-dto";
 import {
   CLAVE_CARNETIZACION_MI_CARNET_USUARIOS,
   CLAVE_FE_DE_VIDA_RECORDATORIOS,
+  CLAVE_JUBILACION_MESES_AVISO,
 } from "../../domain/value-objects/claves-parametros";
 
 const MAX_DIAS_RECORDATORIO = 365;
 const MAX_RECORDATORIOS = 10;
+const MAX_MESES_AVISO = 60;
+const MAX_AVISOS_JUBILACION = 10;
 
 export const valorParametroSchema = z.object({
   valor: z
@@ -81,6 +84,22 @@ export function validarValorParametro(parametro: ParametroDTO, valor: string): s
       return `No se pueden configurar más de ${MAX_RECORDATORIOS} días.`;
     }
   }
+  if (parametro.clave === CLAVE_JUBILACION_MESES_AVISO) {
+    const partes = texto.split(",").map((parte) => parte.trim()).filter(Boolean);
+    if (!partes.length) return "Indique al menos un mes de aviso.";
+    const meses = new Set<number>();
+    for (const parte of partes) {
+      if (!/^\d+$/.test(parte)) return "Separe los meses con comas, por ejemplo 12,6,3.";
+      const mes = Number(parte);
+      if (mes < 1 || mes > MAX_MESES_AVISO) {
+        return `Cada mes de aviso debe estar entre 1 y ${MAX_MESES_AVISO}.`;
+      }
+      meses.add(mes);
+    }
+    if (meses.size > MAX_AVISOS_JUBILACION) {
+      return `No se pueden configurar más de ${MAX_AVISOS_JUBILACION} avisos.`;
+    }
+  }
   return null;
 }
 
@@ -103,7 +122,10 @@ export function etiquetaValorParametro(parametro: ParametroDTO, valor: string): 
 /** Normaliza el texto que se envía al servidor (días ordenados y sin repetir). */
 export function normalizarValorParametro(parametro: ParametroDTO, valor: string): string {
   const texto = valor.trim();
-  if (parametro.clave !== CLAVE_FE_DE_VIDA_RECORDATORIOS) return texto;
+  const esLista =
+    parametro.clave === CLAVE_FE_DE_VIDA_RECORDATORIOS ||
+    parametro.clave === CLAVE_JUBILACION_MESES_AVISO;
+  if (!esLista) return texto;
   const dias = [...new Set(
     texto.split(",").map((parte) => Number(parte.trim())).filter((n) => Number.isInteger(n) && n > 0),
   )].sort((a, b) => b - a);

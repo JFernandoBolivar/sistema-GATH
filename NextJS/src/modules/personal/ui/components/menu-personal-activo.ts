@@ -350,6 +350,12 @@ export const MENU_PERSONAL: MenuItem[] = [
     ],
   },
   {
+    permiso: "bienestar.ver_jubilaciones",
+    icon: CalendarClock,
+    title: "Jubilaciones",
+    url: "/personal/bienestar/jubilaciones",
+  },
+  {
     permiso: "autogestion.censo_ver_todos",
     icon: FileSpreadsheet,
     title: "Censo de Vivienda",

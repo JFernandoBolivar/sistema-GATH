@@ -99,3 +99,22 @@ describe("validarValorParametro", () => {
     expect(validarValorParametro(p, "12345678, abc")).toContain("no es una cédula válida");
   });
 });
+
+describe("parámetros de jubilación", () => {
+  const p = parametro({
+    clave: "jubilaciones.meses_aviso",
+    tipo: "texto",
+    valor: "12,6,3",
+    defecto: "12,6,3",
+    minimo: null,
+    maximo: null,
+  });
+
+  it("valida, ordena y elimina repetidos en los meses de aviso", () => {
+    expect(validarValorParametro(p, "3, 12, 6, 6")).toBeNull();
+    expect(normalizarValorParametro(p, "3, 12, 6, 6")).toBe("12,6,3");
+    expect(validarValorParametro(p, "0")).toContain("entre 1 y 60");
+    expect(validarValorParametro(p, "61")).toContain("entre 1 y 60");
+    expect(validarValorParametro(p, "1,2,3,4,5,6,7,8,9,10,11")).toContain("más de 10");
+  });
+});

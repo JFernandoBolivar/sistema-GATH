@@ -356,6 +356,7 @@ CELERY_RUTAS_POR_COLA = {
     'fe_de_vida.enviar_recordatorios': {'queue': 'maint'},
     'identidad.sincronizar_cuentas_trabajadores': {'queue': 'maint'},
     'identidad.vencer_claves_iniciales_antiguas': {'queue': 'maint'},
+    'personal.alertar_jubilaciones': {'queue': 'maint'},
     'postulacion.cerrar_periodos_vencidos': {'queue': 'maint'},
     'postulacion.liberar_reservas_vencidas': {'queue': 'maint'},
     'registros.limpiar_borradores_vencidos': {'queue': 'maint'},
@@ -422,6 +423,11 @@ CELERY_BEAT_SCHEDULE = {
     'fe-de-vida-enviar-recordatorios': {
         'task': 'fe_de_vida.enviar_recordatorios',
         'schedule': crontab(hour=8, minute=0),
+    },
+    # Jubilaciones (Bienestar Social): evalúa a los activos y crea/notifica alertas (una vez al día).
+    'personal-alertar-jubilaciones': {
+        'task': 'personal.alertar_jubilaciones',
+        'schedule': crontab(hour=8, minute=10),
     },
     # Postulación (E-7): libera las reservas de puesto vencidas, pasa a DESISTIDO los diferidos con la espera vencida (C-10)
     # y a EXPIRADO los expedientes con la ventana vencida (idempotente).

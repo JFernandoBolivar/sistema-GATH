@@ -1,6 +1,6 @@
 # Plan: alertas de próximos a jubilarse / pasar a pasivo
 
-**Estado:** propuesta para aprobación (2026-12-10) · **Sin implementar**
+**Estado:** implementado (fases 1–3) el 2026-12-14 · pendiente la validación de Consultoría Jurídica sobre los años de servicio
 
 > **Aclaración previa:** se entiende que la alerta es para **personal activo** que está próximo a cumplir los requisitos para jubilarse o pensionarse y, por tanto, próximo a pasar a pasivo. Si lo que se pide es vigilar a **pasivos ya registrados**, el criterio y el flujo cambian; conviene confirmarlo antes de construir.
 
@@ -99,6 +99,7 @@ Bloque «Jubilación» con edad, años APN, fecha estimada, requisitos que falta
 ### Parámetros propuestos
 
 ```
+jubilaciones.alertas_habilitadas = true
 jubilaciones.edad_mujer = 55
 jubilaciones.edad_hombre = 60
 jubilaciones.anios_servicio_mujer = 25
@@ -107,7 +108,17 @@ jubilaciones.meses_aviso = 12,6,3
 jubilaciones.exigir_cotizaciones = false  # GATH no tiene cotizaciones
 jubilaciones.cotizaciones_minimas = 60
 jubilaciones.notificar_correo = false
+jubilaciones.avisar_datos_incompletos = false
 ```
+
+### Implementación (2026-12-14)
+
+- Panel `/personal/bienestar/jubilaciones` con filtros (búsqueda, estado, alerta, incluir lejanos y datos incompletos), resumen, acciones (atender/descartar/reabrir) y exportación a Excel.
+- API: `GET /api/v1/personal/jubilaciones/`, `GET .../exportar/` y `POST .../<cedula>/<accion>/`, con permisos `bienestar.ver_jubilaciones` y `bienestar.gestionar_jubilaciones`.
+- Servicio de dominio puro `apps/personal/domain/services/jubilacion.py` (30E/360, periodos reales, edad por sexo, fecha de elegibilidad).
+- Alerta persistida con deduplicación por trabajador, hito y fecha; tarea diaria `personal.alertar_jubilaciones` (08:10) y aviso único a Bienestar.
+- Todos los valores anteriores se editan en **Configuración → Parámetros → Jubilaciones**; los cambios aplican sin reiniciar.
+- Los expedientes con datos incompletos se ven en el panel con el interruptor «Datos incompletos», pero no generan aviso salvo que se active `avisar_datos_incompletos`.
 
 ## 5. Fases
 

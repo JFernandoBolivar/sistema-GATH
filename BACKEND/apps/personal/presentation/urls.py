@@ -4,6 +4,11 @@ from apps.personal.presentation.views.carga_masiva_views import (
     ImportarEmpleadosView,
     ImportarExpedienteCompletoView,
 )
+from apps.personal.presentation.views.jubilaciones_views import (
+    AccionJubilacionView,
+    ExportarJubilacionesView,
+    ListarJubilacionesView,
+)
 from apps.personal.presentation.views.personal_views import (
     DatosComplementariosView,
     EmpleadoDetailView,
@@ -105,6 +110,14 @@ urlpatterns = [
     path('reportes-error/mis-reportes/', ReportarErrorLaboralView.as_view(), name='mis-reportes-error'),
     path('reportes-error/crear/', ReportarErrorLaboralView.as_view(), name='crear-reporte-error'),
     path('reportes-error/<uuid:pk>/atender/', AtenderReporteErrorLaboralView.as_view(), name='atender-reporte-error'),
+
+    # Jubilaciones (Bienestar Social): alertas de activos próximos a pasar a pasivo.
+    path('jubilaciones/', ListarJubilacionesView.as_view(), name='jubilaciones-list'),
+    path('jubilaciones/exportar/', ExportarJubilacionesView.as_view(), name='jubilaciones-exportar'),
+    path(
+        'jubilaciones/<str:cedula>/<str:accion>/',
+        AccionJubilacionView.as_view(), name='jubilaciones-accion',
+    ),
 
     # Detalle de empleado y foto
     path('<str:cedula>/', EmpleadoDetailView.as_view(), name='empleado-detail'),

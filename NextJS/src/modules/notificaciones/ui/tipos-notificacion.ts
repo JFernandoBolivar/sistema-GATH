@@ -38,6 +38,8 @@ export const TIPOS_POR_MODULO: Record<ModuloNotificaciones, TipoNotificacion[]> 
     { codigo: "movimiento.cambio_estatus", etiqueta: "Cambio de estatus" },
     { codigo: "movimiento.egreso", etiqueta: "Egreso de personal" },
     { codigo: "movimiento.sobreviviente", etiqueta: "Alta de sobreviviente" },
+    { codigo: "JUBILACION_PROXIMA", etiqueta: "Trabajador próximo a jubilarse" },
+    { codigo: "JUBILACION_DATOS_INCOMPLETOS", etiqueta: "Datos incompletos de jubilación" },
     { codigo: "CORREO_INSTITUCIONAL_PENDIENTE", etiqueta: "Correo institucional por gestionar" },
   ],
   carnetizacion: [

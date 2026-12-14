@@ -13,6 +13,7 @@ from core.infrastructure.models.base import BaseModel
 
 from apps.configuracion.domain.parametros import (
     GRUPO_FE_DE_VIDA,
+    GRUPO_JUBILACIONES,
     GRUPO_NOTIFICACIONES,
     GRUPO_PLAZOS,
     TIPO_BOOLEANO,
@@ -32,6 +33,7 @@ class ParametroSistemaModel(BaseModel):
         (GRUPO_PLAZOS, 'Plazos'),
         (GRUPO_FE_DE_VIDA, 'Fe de vida'),
         ('carnetizacion', 'Carnetización'),
+        (GRUPO_JUBILACIONES, 'Jubilaciones'),
     ]
 
     clave = models.CharField(max_length=100, unique=True)

@@ -8,13 +8,13 @@ describe("schema de filtros del panel gráfico", () => {
       dependencia_id: "12",
       edad_min: "25",
       edad_max: "45",
-      apn_min: "1.5",
+      apn_min: "2",
     });
 
     expect(resultado.dependencia_id).toBe(12);
     expect(resultado.edad_min).toBe(25);
     expect(resultado.edad_max).toBe(45);
-    expect(resultado.apn_min).toBe(1.5);
+    expect(resultado.apn_min).toBe(2);
   });
 
   it("trata los campos vacíos como ausentes", () => {

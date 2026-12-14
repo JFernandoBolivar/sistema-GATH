@@ -45,6 +45,16 @@ from core.domain.configuracion import (
     CLAVE_FE_DE_VIDA_RECORDATORIOS,
     CLAVE_FE_DE_VIDA_REGISTRADOR_PUEDE_CHECAR,
     CLAVE_GENERAR_PUNTOS_CUENTA,
+    CLAVE_JUBILACION_ALERTAS_HABILITADAS,
+    CLAVE_JUBILACION_ANIOS_SERVICIO_HOMBRE,
+    CLAVE_JUBILACION_ANIOS_SERVICIO_MUJER,
+    CLAVE_JUBILACION_AVISAR_DATOS_INCOMPLETOS,
+    CLAVE_JUBILACION_COTIZACIONES_MINIMAS,
+    CLAVE_JUBILACION_EDAD_HOMBRE,
+    CLAVE_JUBILACION_EDAD_MUJER,
+    CLAVE_JUBILACION_EXIGIR_COTIZACIONES,
+    CLAVE_JUBILACION_MESES_AVISO,
+    CLAVE_JUBILACION_NOTIFICAR_CORREO,
     CLAVE_NOTIFICAR_BIENESTAR_POR_CORREO,
     CLAVE_NOTIFICAR_MOVIMIENTOS_POR_CORREO,
     CLAVE_PASSWORD_INICIAL_DIAS,
@@ -69,6 +79,7 @@ GRUPO_PUNTOS_CUENTA = 'puntocuenta'
 GRUPO_AUTOGESTION = 'autogestion'
 GRUPO_CARNETIZACION = 'carnetizacion'
 GRUPO_CAPTACION = 'captacion'
+GRUPO_JUBILACIONES = 'jubilaciones'
 
 SECCION_PROCESO_INGRESO = 'proceso_ingreso'
 SECCIONES = (
@@ -84,6 +95,7 @@ GRUPOS = (
     (GRUPO_AUTOGESTION, 'Autogestión'),
     (GRUPO_RETENCION, 'Retención de datos'),
     (GRUPO_PUNTOS_CUENTA, 'Puntos de cuenta'),
+    (GRUPO_JUBILACIONES, 'Jubilaciones'),
 )
 
 OPCIONES_BLOQUEO_PENDIENTE: tuple[tuple[str, str], ...] = (
@@ -129,6 +141,8 @@ OPCIONES_REINGRESO_PASIVO: tuple[tuple[str, str], ...] = (
 
 MAX_DIAS_RECORDATORIO = 365
 MAX_RECORDATORIOS = 10
+MAX_MESES_AVISO_JUBILACION = 60
+MAX_AVISOS_JUBILACION = 10
 
 
 @dataclass(frozen=True)
@@ -704,6 +718,143 @@ DEFINICIONES = (
         minimo=1,
         maximo=168,
     ),
+    # ─── Jubilaciones (Bienestar Social) ───
+    ParametroDefinicion(
+        clave=CLAVE_JUBILACION_ALERTAS_HABILITADAS,
+        etiqueta='Generar alertas de jubilación',
+        descripcion=(
+            'Activa la revisión diaria del personal activo y las notificaciones a Bienestar Social '
+            'cuando alguien se acerca a cumplir los requisitos de jubilación. Apagado, el panel '
+            'sigue consultable pero no se generan avisos nuevos.'
+        ),
+        grupo=GRUPO_JUBILACIONES,
+        tipo=TIPO_BOOLEANO,
+        defecto='true',
+        seccion='Alertas',
+    ),
+    ParametroDefinicion(
+        clave=CLAVE_JUBILACION_EDAD_MUJER,
+        etiqueta='Edad de jubilación de las mujeres (años)',
+        descripcion=(
+            'Edad que debe cumplir una trabajadora para la jubilación ordinaria. Referencia: '
+            'Decreto 1.440 (2014). Confirme el valor con Consultoría Jurídica.'
+        ),
+        grupo=GRUPO_JUBILACIONES,
+        tipo=TIPO_ENTERO,
+        defecto='55',
+        minimo=40,
+        maximo=80,
+        seccion='Elegibilidad',
+    ),
+    ParametroDefinicion(
+        clave=CLAVE_JUBILACION_EDAD_HOMBRE,
+        etiqueta='Edad de jubilación de los hombres (años)',
+        descripcion=(
+            'Edad que debe cumplir un trabajador para la jubilación ordinaria. Referencia: '
+            'Decreto 1.440 (2014). Confirme el valor con Consultoría Jurídica.'
+        ),
+        grupo=GRUPO_JUBILACIONES,
+        tipo=TIPO_ENTERO,
+        defecto='60',
+        minimo=40,
+        maximo=80,
+        seccion='Elegibilidad',
+    ),
+    ParametroDefinicion(
+        clave=CLAVE_JUBILACION_ANIOS_SERVICIO_MUJER,
+        etiqueta='Años de servicio de las mujeres',
+        descripcion=(
+            'Años de servicio en la Administración Pública que debe acumular una trabajadora. '
+            'El Decreto 1.440 se resume en 25 años para ambos sexos; la ley de 1986 usaba 25/30. '
+            'Confirme el valor con Consultoría Jurídica.'
+        ),
+        grupo=GRUPO_JUBILACIONES,
+        tipo=TIPO_ENTERO,
+        defecto='25',
+        minimo=1,
+        maximo=50,
+        seccion='Elegibilidad',
+    ),
+    ParametroDefinicion(
+        clave=CLAVE_JUBILACION_ANIOS_SERVICIO_HOMBRE,
+        etiqueta='Años de servicio de los hombres',
+        descripcion=(
+            'Años de servicio en la Administración Pública que debe acumular un trabajador. '
+            'El Decreto 1.440 se resume en 25 años para ambos sexos; la ley de 1986 usaba 25/30. '
+            'Confirme el valor con Consultoría Jurídica.'
+        ),
+        grupo=GRUPO_JUBILACIONES,
+        tipo=TIPO_ENTERO,
+        defecto='25',
+        minimo=1,
+        maximo=50,
+        seccion='Elegibilidad',
+    ),
+    ParametroDefinicion(
+        clave=CLAVE_JUBILACION_MESES_AVISO,
+        etiqueta='Meses de anticipación de los avisos',
+        descripcion=(
+            'Meses antes de la fecha de elegibilidad en que se avisa a Bienestar Social. '
+            'Sepárelos con coma (por ejemplo 12,6,3).'
+        ),
+        grupo=GRUPO_JUBILACIONES,
+        tipo=TIPO_TEXTO,
+        defecto='12,6,3',
+        seccion='Alertas',
+    ),
+    ParametroDefinicion(
+        clave=CLAVE_JUBILACION_EXIGIR_COTIZACIONES,
+        etiqueta='Exigir cotizaciones para dar por elegible',
+        descripcion=(
+            'Si se activa, la elegibilidad exige además las cotizaciones mínimas. GATH no recibe '
+            'las cotizaciones de la Tesorería de Seguridad Social, así que se muestran como '
+            '«por verificar» y no bloquean la alerta.'
+        ),
+        grupo=GRUPO_JUBILACIONES,
+        tipo=TIPO_BOOLEANO,
+        defecto='false',
+        seccion='Elegibilidad',
+    ),
+    ParametroDefinicion(
+        clave=CLAVE_JUBILACION_COTIZACIONES_MINIMAS,
+        etiqueta='Cotizaciones mínimas',
+        descripcion=(
+            'Número de cotizaciones que exige la norma cuando se decide exigirlas. Referencia: '
+            '60 cotizaciones en el resumen de la Tesorería de Seguridad Social.'
+        ),
+        grupo=GRUPO_JUBILACIONES,
+        tipo=TIPO_ENTERO,
+        defecto='60',
+        minimo=1,
+        maximo=2000,
+        depende_de=(CLAVE_JUBILACION_EXIGIR_COTIZACIONES, 'true'),
+        seccion='Elegibilidad',
+    ),
+    ParametroDefinicion(
+        clave=CLAVE_JUBILACION_AVISAR_DATOS_INCOMPLETOS,
+        etiqueta='Avisar también cuando faltan datos',
+        descripcion=(
+            'Genera una alerta para los activos sin fecha de nacimiento, sexo o antecedentes '
+            'de servicio que impiden evaluar la jubilación. Apagado por defecto para no llenar '
+            'la bandeja de Bienestar con expedientes incompletos; el panel los muestra igual.'
+        ),
+        grupo=GRUPO_JUBILACIONES,
+        tipo=TIPO_BOOLEANO,
+        defecto='false',
+        seccion='Alertas',
+    ),
+    ParametroDefinicion(
+        clave=CLAVE_JUBILACION_NOTIFICAR_CORREO,
+        etiqueta='Avisar a Bienestar también por correo',
+        descripcion=(
+            'Además del aviso en el sistema, envía un correo a las cuentas de Bienestar Social '
+            'cuando se genera una alerta de jubilación.'
+        ),
+        grupo=GRUPO_JUBILACIONES,
+        tipo=TIPO_BOOLEANO,
+        defecto='false',
+        seccion='Alertas',
+    ),
 )
 
 DEFINICIONES_POR_CLAVE = {definicion.clave: definicion for definicion in DEFINICIONES}
@@ -778,6 +929,21 @@ def validar_valor(
         if len(dias) > MAX_RECORDATORIOS:
             raise ValidationError(f'No se pueden configurar más de {MAX_RECORDATORIOS} días.')
         return ','.join(str(dia) for dia in dias)
+    if definicion.clave == CLAVE_JUBILACION_MESES_AVISO:
+        meses = como_dias(texto)
+        if not meses:
+            raise ValidationError(
+                'Indique al menos un mes de aviso entre 1 y 60, separado por comas.'
+            )
+        if len(meses) > MAX_AVISOS_JUBILACION:
+            raise ValidationError(
+                f'No se pueden configurar más de {MAX_AVISOS_JUBILACION} avisos.'
+            )
+        if any(mes > MAX_MESES_AVISO_JUBILACION for mes in meses):
+            raise ValidationError(
+                f'Cada mes de aviso debe estar entre 1 y {MAX_MESES_AVISO_JUBILACION}.'
+            )
+        return ','.join(str(mes) for mes in meses)
     if definicion.clave == CLAVE_CARNETIZACION_MI_CARNET_USUARIOS:
         if not texto:
             return ''

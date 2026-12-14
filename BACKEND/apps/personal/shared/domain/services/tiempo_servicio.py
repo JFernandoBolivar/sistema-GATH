@@ -61,7 +61,7 @@ def calcular_tiempo_comercial(fecha_inicio: date, fecha_fin: date):
     return {"years": years, "months": months, "days": days, "total_dias": dias_totales}
 
 
-def _fusionar_periodos(periodos):
+def fusionar_periodos(periodos):
     """Fusiona periodos contiguos o solapados (egreso de uno >= ingreso del
     siguiente) para no aplicar el dia inclusivo dos veces sobre la misma
     fecha frontera compartida entre antecedentes."""
@@ -74,6 +74,10 @@ def _fusionar_periodos(periodos):
         else:
             fusionados.append((inicio, fin))
     return fusionados
+
+
+# Compatibilidad con llamadores internos que usaban el nombre privado.
+_fusionar_periodos = fusionar_periodos
 
 
 def calcular_total_apn(
@@ -145,8 +149,13 @@ def calcular_total_apn(
 
 
 def _dias_desde_periodos(periodos) -> int:
+    return dias_comerciales_de_periodos(periodos)
+
+
+def dias_comerciales_de_periodos(periodos) -> int:
+    """Días comerciales 30E/360 de una lista de (inicio, fin), fusionando antes."""
     total_dias = 0
-    for inicio, fin in _fusionar_periodos(periodos):
+    for inicio, fin in fusionar_periodos(periodos):
         total_dias += calcular_tiempo_comercial(inicio, fin)["total_dias"]
     return total_dias
 

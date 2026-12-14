@@ -173,6 +173,8 @@ PERMISOS_CATALOGO = [
     ("bienestar.gestionar_procesos_actualizacion", "Crear, abrir y cerrar procesos de actualización de expedientes iniciados por RRHH"),
     ("bienestar.prorrogar_proceso_actualizacion", "Conceder o extender prórrogas de un proceso de actualización"),
     ("bienestar.ver_cobertura_proceso", "Consultar y exportar la cobertura de un proceso de actualización"),
+    ("bienestar.ver_jubilaciones", "Consultar los activos próximos a jubilarse y sus alertas"),
+    ("bienestar.gestionar_jubilaciones", "Atender, descartar o reabrir alertas de jubilación"),
 
     # ─── 17. FE DE VIDA DE PASIVOS ───
     ("fe_de_vida.solicitar", "Enviar su solicitud de fe de vida (pasivo)"),
@@ -404,6 +406,8 @@ PERMISOS_BIENESTAR_ANALISTA = [
     "bienestar.aprobar",
     "bienestar.prorrogar_ventana",
     "bienestar.ver_cobertura_proceso",
+    "bienestar.ver_jubilaciones",
+    "bienestar.gestionar_jubilaciones",
     "personal.editar_personales",
     "personal.editar_nacionalidad",
     "personal.editar_laborales",
@@ -479,7 +483,11 @@ ROL_ASIGNACIONES[3] += [
     "fe_de_vida.solicitar",
     "fe_de_vida.ver_propia",
 ]
-ROL_ASIGNACIONES[ROL_BIENESTAR_SOCIAL_ID] += ["fe_de_vida.verificar_constancia", "autogestion.ver_propio"]
+ROL_ASIGNACIONES[ROL_BIENESTAR_SOCIAL_ID] += [
+    "fe_de_vida.verificar_constancia",
+    "autogestion.ver_propio",
+    "bienestar.ver_jubilaciones",
+]
 for _rol_id in (2, 3, 4, ROL_BIENESTAR_SOCIAL_ID, 9):
     ROL_ASIGNACIONES[_rol_id].append(NOTIFICACIONES_PROPIAS)
 

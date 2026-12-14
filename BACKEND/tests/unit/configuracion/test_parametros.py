@@ -216,3 +216,52 @@ def test_mi_carnet_alcance_usuarios_especificos_requiere_usuarios():
     # Una vez activo usuarios_especificos, no se puede vaciar la lista de usuarios
     with pytest.raises(ValidationError, match='Debe especificar al menos un trabajador'):
         actualizar_parametro(repo, CLAVE_CARNETIZACION_MI_CARNET_USUARIOS, '', actor_id=1)
+
+
+def test_grupo_jubilaciones_expone_los_umbrales_configurables():
+    from apps.configuracion.domain.parametros import GRUPO_JUBILACIONES, GRUPOS, definicion_de
+    from core.domain.configuracion import (
+        CLAVE_JUBILACION_ALERTAS_HABILITADAS,
+        CLAVE_JUBILACION_ANIOS_SERVICIO_HOMBRE,
+        CLAVE_JUBILACION_ANIOS_SERVICIO_MUJER,
+        CLAVE_JUBILACION_AVISAR_DATOS_INCOMPLETOS,
+        CLAVE_JUBILACION_COTIZACIONES_MINIMAS,
+        CLAVE_JUBILACION_EDAD_HOMBRE,
+        CLAVE_JUBILACION_EDAD_MUJER,
+        CLAVE_JUBILACION_EXIGIR_COTIZACIONES,
+        CLAVE_JUBILACION_MESES_AVISO,
+        CLAVE_JUBILACION_NOTIFICAR_CORREO,
+    )
+
+    assert (GRUPO_JUBILACIONES, 'Jubilaciones') in GRUPOS
+    claves = {
+        CLAVE_JUBILACION_ALERTAS_HABILITADAS,
+        CLAVE_JUBILACION_EDAD_MUJER,
+        CLAVE_JUBILACION_EDAD_HOMBRE,
+        CLAVE_JUBILACION_ANIOS_SERVICIO_MUJER,
+        CLAVE_JUBILACION_ANIOS_SERVICIO_HOMBRE,
+        CLAVE_JUBILACION_AVISAR_DATOS_INCOMPLETOS,
+        CLAVE_JUBILACION_MESES_AVISO,
+        CLAVE_JUBILACION_EXIGIR_COTIZACIONES,
+        CLAVE_JUBILACION_COTIZACIONES_MINIMAS,
+        CLAVE_JUBILACION_NOTIFICAR_CORREO,
+    }
+    assert {c for c in DEFINICIONES_POR_CLAVE if c.startswith('jubilaciones.')} == claves
+    assert definicion_de(CLAVE_JUBILACION_EDAD_MUJER).defecto == '55'
+    assert definicion_de(CLAVE_JUBILACION_EDAD_HOMBRE).defecto == '60'
+    assert definicion_de(CLAVE_JUBILACION_ANIOS_SERVICIO_MUJER).defecto == '25'
+    assert definicion_de(CLAVE_JUBILACION_ANIOS_SERVICIO_HOMBRE).defecto == '25'
+    assert definicion_de(CLAVE_JUBILACION_MESES_AVISO).defecto == '12,6,3'
+
+
+def test_meses_de_aviso_de_jubilacion_se_validan_y_ordenan():
+    from apps.configuracion.domain.parametros import definicion_de
+    from core.domain.configuracion import CLAVE_JUBILACION_MESES_AVISO
+
+    definicion = definicion_de(CLAVE_JUBILACION_MESES_AVISO)
+    assert validar_valor(definicion, '3, 12, 6, 6') == '12,6,3'
+    assert validar_valor(definicion, '9,1') == '9,1'
+    with pytest.raises(ValidationError, match='al menos un mes'):
+        validar_valor(definicion, '0')
+    with pytest.raises(ValidationError, match='entre 1 y 60'):
+        validar_valor(definicion, '61')
