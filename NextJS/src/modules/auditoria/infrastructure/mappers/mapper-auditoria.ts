@@ -30,6 +30,7 @@ export function registroApiADTO(item: RegistroAuditoriaApiItem): RegistroAuditor
     recursoId: item.recurso_id,
     ip: item.ip,
     userAgent: item.user_agent,
+    dispositivo: item.dispositivo,
     resultado: item.resultado,
   };
 }

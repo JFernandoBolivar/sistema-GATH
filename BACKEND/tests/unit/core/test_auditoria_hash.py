@@ -37,3 +37,5 @@ def test_dispositivo_por_user_agent():
     assert dispositivo_de_user_agent('Mozilla/5.0 (iPad; CPU OS 17_0)') == 'TABLET'
     assert dispositivo_de_user_agent('Mozilla/5.0 (Windows NT 10.0; Win64; x64)') == 'ESCRITORIO'
     assert dispositivo_de_user_agent('Googlebot/2.1') == 'BOT'
+    assert dispositivo_de_user_agent('node') == 'SISTEMA'
+    assert dispositivo_de_user_agent('python-requests/2.31') == 'SISTEMA'

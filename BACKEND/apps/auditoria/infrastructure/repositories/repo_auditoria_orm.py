@@ -76,10 +76,18 @@ class RepoAuditoriaORM:
         if filtros.modulo:
             qs = qs.filter(modulo=filtros.modulo)
         if filtros.recurso:
-            qs = qs.filter(
-                Q(recurso_tipo__icontains=filtros.recurso)
-                | Q(recurso_id__icontains=filtros.recurso)
-            )
+            recurso = filtros.recurso.strip()
+            if '#' in recurso:
+                tipo, identificador = recurso.split('#', 1)
+                qs = qs.filter(
+                    recurso_tipo__icontains=tipo.strip(),
+                    recurso_id__icontains=identificador.strip(),
+                )
+            else:
+                qs = qs.filter(
+                    Q(recurso_tipo__icontains=recurso)
+                    | Q(recurso_id__icontains=recurso)
+                )
         if filtros.ip:
             qs = qs.filter(ip_origen__icontains=filtros.ip)
         if filtros.resultado:
@@ -134,6 +142,7 @@ class RepoAuditoriaORM:
             recurso_id=fila.recurso_id,
             ip=str(fila.ip_origen or ''),
             user_agent=fila.user_agent,
+            dispositivo=fila.dispositivo,
             resultado=fila.resultado,
             estado_previo=fila.estado_previo,
             estado_nuevo=fila.estado_nuevo,

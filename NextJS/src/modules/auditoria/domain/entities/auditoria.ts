@@ -30,6 +30,7 @@ export interface RegistroAuditoriaDTO {
   recursoId: string;
   ip: string;
   userAgent: string;
+  dispositivo: string;
   resultado: string;
 }
 

@@ -15,6 +15,7 @@ class RegistroAuditoriaDTO:
     recurso_id: str
     ip: str
     user_agent: str
+    dispositivo: str
     resultado: str
     actor_rol_visible: str = ''
     actor_rol_actual: bool = False

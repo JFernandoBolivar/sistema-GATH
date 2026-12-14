@@ -15,6 +15,7 @@ class RegistroAuditoria:
     recurso_id: str
     ip: str = ''
     user_agent: str = ''
+    dispositivo: str = ''
     resultado: str = 'SUCCESS'
     estado_previo: dict | None = None
     estado_nuevo: dict | None = None

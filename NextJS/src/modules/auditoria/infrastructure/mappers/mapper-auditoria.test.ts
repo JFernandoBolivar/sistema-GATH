@@ -14,6 +14,7 @@ const base = {
   recurso_id: "1",
   ip: "10.0.0.1",
   user_agent: "x",
+  dispositivo: "ESCRITORIO",
   resultado: "SUCCESS",
 };
 

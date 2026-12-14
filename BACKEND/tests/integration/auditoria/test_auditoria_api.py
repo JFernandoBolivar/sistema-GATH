@@ -44,7 +44,7 @@ def data(respuesta):
     return respuesta.json()['data']
 
 
-def crear(accion='personal.editar', modulo='personal', cedula=CEDULA, resultado='SUCCESS', **extra):
+def crear(accion='personal.editar', modulo='personal', cedula=CEDULA, resultado='SUCCESS', user_agent='Mozilla/5.0', **extra):
     return AuditoriaLog.objects.create(
         trace_id='t',
         actor_id=1,
@@ -55,7 +55,7 @@ def crear(accion='personal.editar', modulo='personal', cedula=CEDULA, resultado=
         recurso_tipo='Employee',
         recurso_id='1',
         ip_origen='10.0.0.1',
-        user_agent='Mozilla/5.0',
+        user_agent=user_agent,
         resultado=resultado,
         **extra,
     )
@@ -108,6 +108,9 @@ def test_filtros_por_usuario_accion_modulo_recurso_ip_fecha_y_resultado(empleado
     assert data(api.get(f'{BASE}?modulo=movimientos'))['total'] == 1
     assert data(api.get(f'{BASE}?resultado=DENIED'))['total'] == 1
     assert data(api.get(f'{BASE}?recurso=Employee'))['total'] == 3
+    assert data(api.get(f'{BASE}?recurso=Employee%231'))['total'] == 3
+    assert data(api.get(f'{BASE}?recurso=Employee%232'))['total'] == 0
+    assert data(api.get(f'{BASE}?recurso=1'))['total'] == 3
     assert data(api.get(f'{BASE}?ip=10.0.0.1'))['total'] == 3
     assert data(api.get(f'{BASE}?usuario=Ana'))['total'] == 3
     assert data(api.get(f'{BASE}?usuario={CEDULA}'))['total'] == 3
@@ -207,3 +210,10 @@ def test_opciones_salen_de_los_valores_reales():
     assert opciones['acciones'] == ['movimientos.registrar', 'personal.editar']
     assert opciones['modulos'] == ['movimientos', 'personal']
     assert set(opciones['resultados']) == {'SUCCESS', 'DENIED'}
+
+
+def test_expone_el_dispositivo_clasificado_y_no_el_user_agent_crudo():
+    crear(dispositivo='SISTEMA', user_agent='node')
+    fila = data(cliente(PERMISO_VER_LOGS).get(BASE))['resultados'][0]
+    assert fila['dispositivo'] == 'SISTEMA'
+    assert fila['user_agent'] == 'node'

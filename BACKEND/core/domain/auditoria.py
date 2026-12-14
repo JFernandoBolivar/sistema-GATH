@@ -136,6 +136,12 @@ def dispositivo_de_user_agent(user_agent: str | None) -> str:
         return 'DESCONOCIDO'
     if any(token in ua for token in ('bot', 'crawler', 'spider', 'headless')):
         return 'BOT'
+    # Llamadas hechas por el servidor (Next.js, tareas o scripts), no por una
+    # persona: la bitácora no debe mostrar «node» como si fuera un navegador.
+    if any(token in ua for token in (
+        'node', 'undici', 'python-requests', 'python-urllib', 'httpx', 'curl/', 'wget/', 'axios',
+    )):
+        return 'SISTEMA'
     if 'ipad' in ua or 'tablet' in ua:
         return 'TABLET'
     if any(token in ua for token in ('iphone', 'ipod', 'android', 'mobile')):

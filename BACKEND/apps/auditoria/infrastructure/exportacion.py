@@ -39,7 +39,7 @@ def filas_de(registros) -> list[dict]:
             'modulo': r.modulo,
             'recurso': f'{r.recurso_tipo}#{r.recurso_id}'.strip('#') or '—',
             'ip': r.ip or '—',
-            'dispositivo': r.user_agent or '—',
+            'dispositivo': r.dispositivo or '—',
             'resultado': r.resultado,
         }
         for indice, r in enumerate(registros)

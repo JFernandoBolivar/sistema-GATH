@@ -50,6 +50,23 @@ function esError(valor: unknown): valor is { error: string } {
   return !!valor && typeof valor === "object" && "error" in valor;
 }
 
+const ETIQUETA_DISPOSITIVO: Record<string, string> = {
+  ESCRITORIO: "Escritorio",
+  MOVIL: "Móvil",
+  TABLET: "Tablet",
+  BOT: "Bot / automatizado",
+  SISTEMA: "Sistema / proceso automático",
+  DESCONOCIDO: "Desconocido",
+};
+
+/** Corrige registros viejos guardados antes de clasificar los clientes de servidor. */
+function dispositivoVisible(dispositivo: string, userAgent: string): string {
+  if (/(node|undici|python-requests|python-urllib|httpx|curl\/|wget\/|axios)/i.test(userAgent || "")) {
+    return ETIQUETA_DISPOSITIVO.SISTEMA;
+  }
+  return ETIQUETA_DISPOSITIVO[dispositivo] ?? dispositivo ?? "—";
+}
+
 function formatearFechaCompleta(iso: string): string {
   const fecha = new Date(iso);
   if (Number.isNaN(fecha.getTime())) return iso;
@@ -238,9 +255,19 @@ export function DetalleAuditoriaModal({
                 <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                   <Laptop className="size-3.5 text-primary" aria-hidden="true" /> Dispositivo
                 </span>
-                <p className="text-xs text-muted-foreground truncate" title={detalle.userAgent || "—"}>
-                  {detalle.userAgent || "—"}
+                <p className="text-sm font-medium">
+                  {dispositivoVisible(detalle.dispositivo, detalle.userAgent)}
                 </p>
+                {detalle.userAgent ? (
+                  <details className="mt-1">
+                    <summary className="cursor-pointer text-[11px] text-muted-foreground hover:text-foreground">
+                      Ver cliente / navegador
+                    </summary>
+                    <code className="mt-1 block break-all rounded bg-muted/60 px-1.5 py-1 font-mono text-[11px] text-muted-foreground">
+                      {detalle.userAgent}
+                    </code>
+                  </details>
+                ) : null}
               </div>
             </div>
 

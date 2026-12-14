@@ -531,11 +531,14 @@ export function AuditoriaPage() {
               </Label>
               <Input
                 id="aud-recurso"
-                placeholder="Tipo o ID de recurso"
+                placeholder="Ej. Employee#123 o Employee"
                 maxLength={100}
                 {...form.register("recurso")}
                 className="h-10 text-sm bg-background"
               />
+              <p className="text-[11px] text-muted-foreground">
+                Acepta el tipo, el ID o ambos como aparecen en la columna «Recurso».
+              </p>
             </div>
 
             {/* Filtro IP */}

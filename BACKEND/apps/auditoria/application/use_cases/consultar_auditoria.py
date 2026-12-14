@@ -32,6 +32,7 @@ def _resumen(registro: RegistroAuditoria) -> RegistroAuditoriaDTO:
         recurso_id=registro.recurso_id,
         ip=registro.ip,
         user_agent=registro.user_agent,
+        dispositivo=registro.dispositivo,
         resultado=registro.resultado,
     )
 
