@@ -3,6 +3,11 @@ Serializers para Reglas de Catálogos (A5).
 """
 from rest_framework import serializers
 
+from core.presentation.serializers.campos_texto import NombrePropioField
+
+CODIGO_PAIS = r'^[A-Za-z]{2,3}$'
+CODIGO_SOPORTE = r'^[A-Za-z0-9_]{2,40}$'
+
 
 REGLAS_PARENTESCO = (
     'es_hijo', 'menor_a_cargo', 'sin_cedula_hasta_edad', 'edad_minima',
@@ -45,14 +50,16 @@ class ReglaParentescoCamposMixin(serializers.Serializer):
     sexo_permitido = serializers.ChoiceField(
         choices=['', 'M', 'F'], required=False, allow_blank=True,
     )
-    soporte_sugerido = serializers.CharField(
-        required=False, allow_blank=True, max_length=120,
+    soporte_sugerido = NombrePropioField(
+        required=False, allow_blank=True, max_length=120, etiqueta="El soporte sugerido",
     )
     activo = serializers.BooleanField(required=False)
 
 
 class ActualizarParentescoSerializer(ReglaParentescoCamposMixin):
-    descripcion = serializers.CharField(min_length=2, max_length=100, required=False)
+    descripcion = NombrePropioField(
+        min_length=2, max_length=100, required=False, etiqueta="El parentesco",
+    )
     aplica_familiar = serializers.BooleanField(required=False)
 
     def validate(self, attrs):
@@ -62,7 +69,9 @@ class ActualizarParentescoSerializer(ReglaParentescoCamposMixin):
 
 
 class CrearParentescoSerializer(ReglaParentescoCamposMixin):
-    descripcion = serializers.CharField(min_length=2, max_length=100, required=True)
+    descripcion = NombrePropioField(
+        min_length=2, max_length=100, required=True, etiqueta="El parentesco",
+    )
     aplica_familiar = serializers.BooleanField(required=False, default=True)
 
 
@@ -85,7 +94,9 @@ class CambiarCategoriaMotivoSerializer(serializers.Serializer):
 
 
 class ActualizarMotivoSerializer(serializers.Serializer):
-    movimiento = serializers.CharField(min_length=3, max_length=100, required=False)
+    movimiento = NombrePropioField(
+        min_length=3, max_length=100, required=False, etiqueta="El motivo",
+    )
     categoria_id = serializers.IntegerField(required=False)
     activo = serializers.BooleanField(required=False)
 
@@ -96,7 +107,9 @@ class ActualizarMotivoSerializer(serializers.Serializer):
 
 
 class CrearMotivoSerializer(serializers.Serializer):
-    movimiento = serializers.CharField(min_length=3, max_length=100, required=True)
+    movimiento = NombrePropioField(
+        min_length=3, max_length=100, required=True, etiqueta="El motivo",
+    )
     categoria_id = serializers.IntegerField(required=True)
 
 
@@ -109,7 +122,9 @@ class ReglaNominaSerializer(serializers.Serializer):
 
 
 class ActualizarNominaSerializer(serializers.Serializer):
-    nomina = serializers.CharField(min_length=2, max_length=50, required=False)
+    nomina = NombrePropioField(
+        min_length=2, max_length=50, required=False, etiqueta="La nómina",
+    )
     es_activo = serializers.BooleanField(required=False, default=None)
     requiere_codig = serializers.BooleanField(required=False, default=None)
 
@@ -126,7 +141,9 @@ class ActualizarNominaSerializer(serializers.Serializer):
 
 
 class CrearNominaSerializer(serializers.Serializer):
-    nomina = serializers.CharField(min_length=2, max_length=50, required=True)
+    nomina = NombrePropioField(
+        min_length=2, max_length=50, required=True, etiqueta="La nómina",
+    )
     es_activo = serializers.BooleanField(required=False, default=True)
     requiere_codig = serializers.BooleanField(required=False, default=False)
 
@@ -139,13 +156,23 @@ class ReglaPaisSerializer(serializers.Serializer):
 
 
 class CrearPaisSerializer(serializers.Serializer):
-    nombre = serializers.CharField(min_length=2, max_length=100, required=True)
-    codigo = serializers.CharField(min_length=2, max_length=3, required=True)
+    nombre = NombrePropioField(
+        min_length=2, max_length=100, required=True, etiqueta="El país",
+    )
+    codigo = serializers.RegexField(
+        CODIGO_PAIS, min_length=2, max_length=3, required=True,
+        error_messages={'invalid': 'El código del país debe tener 2 o 3 letras.'},
+    )
 
 
 class ActualizarPaisSerializer(serializers.Serializer):
-    nombre = serializers.CharField(min_length=2, max_length=100, required=False)
-    codigo = serializers.CharField(min_length=2, max_length=3, required=False)
+    nombre = NombrePropioField(
+        min_length=2, max_length=100, required=False, etiqueta="El país",
+    )
+    codigo = serializers.RegexField(
+        CODIGO_PAIS, min_length=2, max_length=3, required=False,
+        error_messages={'invalid': 'El código del país debe tener 2 o 3 letras.'},
+    )
 
     def validate(self, attrs):
         if not any(k in attrs for k in ('nombre', 'codigo')):
@@ -180,14 +207,24 @@ class SeccionSoporteSerializer(serializers.Serializer):
 
 
 class CrearTipoSoporteSerializer(serializers.Serializer):
-    codigo = serializers.CharField(min_length=2, max_length=40, required=True)
-    nombre = serializers.CharField(min_length=2, max_length=100, required=True)
+    codigo = serializers.RegexField(
+        CODIGO_SOPORTE, min_length=2, max_length=40, required=True,
+        error_messages={'invalid': 'El código solo admite letras, números y guion bajo.'},
+    )
+    nombre = NombrePropioField(
+        min_length=2, max_length=100, required=True, etiqueta="El tipo de soporte",
+    )
     orden = serializers.IntegerField(required=False, default=0)
 
 
 class ActualizarTipoSoporteSerializer(serializers.Serializer):
-    codigo = serializers.CharField(min_length=2, max_length=40, required=False)
-    nombre = serializers.CharField(min_length=2, max_length=100, required=False)
+    codigo = serializers.RegexField(
+        CODIGO_SOPORTE, min_length=2, max_length=40, required=False,
+        error_messages={'invalid': 'El código solo admite letras, números y guion bajo.'},
+    )
+    nombre = NombrePropioField(
+        min_length=2, max_length=100, required=False, etiqueta="El tipo de soporte",
+    )
     orden = serializers.IntegerField(required=False)
 
     def validate(self, attrs):

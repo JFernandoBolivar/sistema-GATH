@@ -11,8 +11,13 @@ import { getMiCarnetAccesoAction } from "../../infrastructure/actions/autogestio
  */
 export function useAccesoMiCarnet(): { puedeVerCarnet: boolean; cargando: boolean } {
   const { data, isLoading } = useSWR("mi-carnet-acceso", () => getMiCarnetAccesoAction(), {
-    revalidateOnFocus: false,
-    shouldRetryOnError: false,
+    // El alcance se cambia en Configuración; al volver a Autogestión debe
+    // consultarse de nuevo, sin reutilizar una respuesta vieja en caché.
+    revalidateOnMount: true,
+    revalidateOnFocus: true,
+    dedupingInterval: 0,
+    shouldRetryOnError: true,
+    errorRetryCount: 1,
   });
   return { puedeVerCarnet: data === true, cargando: isLoading };
 }

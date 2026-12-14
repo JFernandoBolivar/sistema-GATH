@@ -49,6 +49,15 @@ export const NAME = /^[a-zA-ZáéíóúüñàèìòùÁÉÍÓÚÜÑÀÈÌÒÙ\s'
 export const NAME_MSG = "Solo letras y espacios (2 a 100 caracteres)";
 
 /**
+ * Nombres de catálogo (país, parentesco, nómina, motivo, tipo de soporte):
+ * letras, espacios y signos propios del nombre; nunca cifras.
+ */
+export const NOMBRE_PROPIO =
+  /^[a-zA-ZáéíóúüñàèìòùâêîôûäëïöüÁÉÍÓÚÜÑÀÈÌÒÙÂÊÎÔÛÄËÏÖÜ\s'’`\-.()]{2,100}$/;
+export const NOMBRE_PROPIO_MSG =
+  "Solo letras, espacios y signos como - ' ( ) . (sin números)";
+
+/**
  * Igual que NAME pero admite el punto de las iniciales del legado ("JOSE A.").
  * Solo para EDITAR registros existentes, para no bloquear datos históricos.
  */
@@ -89,6 +98,10 @@ export const limpiarMedico = (valor: string): string =>
 /** Limpia lo que no pertenece a un código o talla. */
 export const limpiarCodigo = (valor: string): string =>
   valor.replace(/[^a-zA-Z0-9._/-]/g, "").toUpperCase();
+
+/** Limpia lo que no pertenece a un nombre de catálogo (sin cifras). */
+export const limpiarNombrePropio = (valor: string): string =>
+  valor.replace(/[^a-zA-ZáéíóúüñàèìòùâêîôûäëïöüÁÉÍÓÚÜÑÀÈÌÒÙÂÊÎÔÛÄËÏÖÜ\s'’`\-.()]/g, "").toUpperCase();
 
 
 // --- Seguridad ---
@@ -136,6 +149,7 @@ export const REGEX = {
   PHONE_VE_FIJO,
   NAME,
   NAME_EDICION,
+  NOMBRE_PROPIO,
   SOLO_LETRAS: NAME,
   SAFE_TEXT,
   TEXTO_INSTITUCIONAL,

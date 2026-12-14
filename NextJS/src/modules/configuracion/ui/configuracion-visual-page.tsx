@@ -46,7 +46,13 @@ import { CampoLogoUpload } from "./components/campo-logo";
 export default function ConfiguracionVisualPage() {
   const [config, setConfig] = useState<ConfiguracionVisualDTO | null>(null);
   const [cargando, setCargando] = useState(true);
+  const [revisionVisual, setRevisionVisual] = useState(0);
   const [isPending, startTransition] = useTransition();
+
+  // Fuerza al navegador a pedir de nuevo la imagen cuando se sube otra versión;
+  // sin esto la URL es la misma y puede seguir mostrando la anterior en caché.
+  const urlVigente = (url: string) =>
+    `${url}${url.includes("?") ? "&" : "?"}v=${revisionVisual}`;
 
   const form = useForm<ActualizarConfiguracionVisualFormType>({
     resolver: zodResolver(actualizarConfiguracionVisualSchema),
@@ -231,7 +237,7 @@ export default function ConfiguracionVisualPage() {
                   <FileCheck2 className="size-4.5 text-primary" aria-hidden /> Vista previa del encabezado y pie de página
                 </CardTitle>
                 <CardDescription>
-                  Representación esquemática de la disposición visual de los elementos en una página impresa.
+                  Representación en vivo con los logos y el cintillo vigentes. Si aún no se ha cargado una imagen, se muestra el diseño de respaldo.
                 </CardDescription>
               </div>
               <Badge variant="outline" className="text-[11px] font-mono">
@@ -255,13 +261,13 @@ export default function ConfiguracionVisualPage() {
                       {config?.logoPrincipalUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={config.logoPrincipalUrl}
+                          src={urlVigente(config.logoPrincipalUrl)}
                           alt="Logo principal"
                           className="max-h-full max-w-full object-contain"
                         />
                       ) : (
                         <div className="h-8 w-20 rounded bg-muted/80 flex items-center justify-center text-[10px] text-muted-foreground border">
-                          Logo 1
+                          Sin logo
                         </div>
                       )}
                     </div>
@@ -277,13 +283,13 @@ export default function ConfiguracionVisualPage() {
                       {config?.logoSecundarioUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={config.logoSecundarioUrl}
+                          src={urlVigente(config.logoSecundarioUrl)}
                           alt="Logo secundario"
                           className="max-h-full max-w-full object-contain"
                         />
                       ) : (
                         <div className="h-8 w-20 rounded bg-muted/80 flex items-center justify-center text-[10px] text-muted-foreground border">
-                          Logo 2
+                          Sin logo
                         </div>
                       )}
                     </div>
@@ -306,7 +312,7 @@ export default function ConfiguracionVisualPage() {
                 {!esGenerico && config?.cintilloPieUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={config.cintilloPieUrl}
+                    src={urlVigente(config.cintilloPieUrl)}
                     alt="Cintillo de pie"
                     className="w-full h-8 object-cover opacity-90"
                   />
@@ -347,7 +353,10 @@ export default function ConfiguracionVisualPage() {
                 descripcion="Escudo nacional o emblema institucional (proporción horizontal)."
                 urlActual={config?.logoPrincipalUrl ?? null}
                 deshabilitado={esGenerico}
-                onSubido={(url) => setConfig((c) => (c ? { ...c, logoPrincipalUrl: url } : c))}
+                onSubido={(url) => {
+                  setConfig((c) => (c ? { ...c, logoPrincipalUrl: url } : c));
+                  setRevisionVisual((valor) => valor + 1);
+                }}
               />
               <CampoLogoUpload
                 campo="logo_secundario_clave"
@@ -355,7 +364,10 @@ export default function ConfiguracionVisualPage() {
                 descripcion="Logo conmemorativo, bicentenario o de organismo rector."
                 urlActual={config?.logoSecundarioUrl ?? null}
                 deshabilitado={esGenerico}
-                onSubido={(url) => setConfig((c) => (c ? { ...c, logoSecundarioUrl: url } : c))}
+                onSubido={(url) => {
+                  setConfig((c) => (c ? { ...c, logoSecundarioUrl: url } : c));
+                  setRevisionVisual((valor) => valor + 1);
+                }}
               />
               <CampoLogoUpload
                 campo="cintillo_pie_clave"
@@ -363,7 +375,10 @@ export default function ConfiguracionVisualPage() {
                 descripcion="Franja gráfica inferior que abarca el ancho completo del folio."
                 urlActual={config?.cintilloPieUrl ?? null}
                 deshabilitado={esGenerico}
-                onSubido={(url) => setConfig((c) => (c ? { ...c, cintilloPieUrl: url } : c))}
+                onSubido={(url) => {
+                  setConfig((c) => (c ? { ...c, cintilloPieUrl: url } : c));
+                  setRevisionVisual((valor) => valor + 1);
+                }}
               />
             </div>
           </CardContent>

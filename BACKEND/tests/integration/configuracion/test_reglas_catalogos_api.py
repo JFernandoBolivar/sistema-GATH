@@ -83,7 +83,7 @@ def test_crear_editar_y_eliminar_pais():
     creado = api.post(PAISES, {'nombre': '  Chile ', 'codigo': 'cl'}, format='json')
     assert creado.status_code == 201, creado.content
     pais = data(creado)
-    assert pais['nombre'] == 'Chile'
+    assert pais['nombre'] == 'CHILE'
     assert pais['codigo'] == 'CL'
     assert pais['es_venezuela'] is False
 
@@ -95,7 +95,7 @@ def test_crear_editar_y_eliminar_pais():
         f"{PAISES}{pais['id']}/", {'nombre': 'República de Chile'}, format='json',
     )
     assert editado.status_code == 200, editado.content
-    assert data(editado)['nombre'] == 'República de Chile'
+    assert data(editado)['nombre'] == 'REPÚBLICA DE CHILE'
 
     listado = api.get(LISTA)
     assert listado.status_code == 200
@@ -369,3 +369,30 @@ def test_hijo_reservado_permite_editar_sus_reglas_sin_renombrarlo():
     )
     assert renombrar.status_code == 400
     assert 'reservado' in renombrar.json()['message']
+
+
+def test_los_nombres_de_catalogos_no_admiten_cifras_ni_simbolos():
+    from apps.catalogos.infrastructure.models.catalogo_models import CategoriaMovimientoModel
+
+    api = cliente(*PERMISOS)
+
+    assert api.post(PARENTESCOS, {'descripcion': 'PRIMO 2'}, format='json').status_code == 400
+    assert api.post(PARENTESCOS, {'descripcion': 'PRIMO @'}, format='json').status_code == 400
+    assert api.post(NOMINAS, {'nomina': 'NOMINA 1'}, format='json').status_code == 400
+    assert api.post(PAISES, {'nombre': 'CHILE 2', 'codigo': 'CL'}, format='json').status_code == 400
+    assert api.post(PAISES, {'nombre': 'CHILE', 'codigo': 'C1'}, format='json').status_code == 400
+    assert api.post(
+        TIPOS_SOPORTE, {'codigo': 'PARTIDA-1', 'nombre': 'PARTIDA'}, format='json',
+    ).status_code == 400
+    assert api.post(
+        TIPOS_SOPORTE, {'codigo': 'PARTIDA_1', 'nombre': 'PARTIDA 1'}, format='json',
+    ).status_code == 400
+
+    categoria, _ = CategoriaMovimientoModel.objects.get_or_create(categoria='INGRESO')
+    assert api.post(
+        f'{BASE}/motivos/', {'movimiento': 'MOTIVO 2', 'categoria_id': categoria.id}, format='json',
+    ).status_code == 400
+
+    # Los nombres válidos siguen funcionando.
+    assert api.post(PARENTESCOS, {'descripcion': 'PRIMO (A)'}, format='json').status_code == 201
+    assert api.post(PAISES, {'nombre': "CÔTE D'IVOIRE", 'codigo': 'CI'}, format='json').status_code == 201

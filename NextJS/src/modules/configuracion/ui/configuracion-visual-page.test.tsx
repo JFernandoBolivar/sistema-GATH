@@ -62,6 +62,18 @@ describe("ConfiguracionVisualPage (O33)", () => {
     expect(screen.getByText("Página 1 de 1")).toBeInTheDocument();
   });
 
+  it("la vista previa usa los logos vigentes, no marcadores de posición", async () => {
+    render(<ConfiguracionVisualPage />);
+
+    const principal = await screen.findByAltText("Logo principal");
+    const secundario = screen.getByAltText("Logo secundario");
+    const pie = screen.getByAltText("Cintillo de pie");
+    expect(principal.getAttribute("src")).toContain("/api/logos/logo1.png?v=0");
+    expect(secundario.getAttribute("src")).toContain("/api/logos/logo2.png?v=0");
+    expect(pie.getAttribute("src")).toContain("/api/cintillos/pie.png?v=0");
+    expect(screen.queryByText("Sin logo")).not.toBeInTheDocument();
+  });
+
   it("muestra las 3 zonas de componentes visuales con sus etiquetas", async () => {
     render(<ConfiguracionVisualPage />);
 

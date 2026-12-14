@@ -26,6 +26,7 @@ class ParametroSerializer(serializers.Serializer):
     opciones = OpcionParametroSerializer(many=True)
     depende_de = serializers.SerializerMethodField()
     seccion = serializers.CharField(required=False, allow_blank=True, default='')
+    seleccion_multiple = serializers.BooleanField(default=False)
 
     @extend_schema_field(serializers.DictField(allow_null=True))
     def get_depende_de(self, obj):

@@ -3,6 +3,7 @@ from rest_framework import serializers
 
 from core.domain.validacion_texto import (
     validar_codigo_texto,
+    validar_nombre_propio,
     validar_texto_institucional,
     validar_texto_medico,
 )
@@ -39,3 +40,9 @@ class CodigoTextoField(_CampoTextoConRegla):
     """Códigos de organización, regiones de talla y valores de talla."""
 
     regla = staticmethod(validar_codigo_texto)
+
+
+class NombrePropioField(_CampoTextoConRegla):
+    """Nombres de catálogo: país, parentesco, nómina, motivo y tipo de soporte."""
+
+    regla = staticmethod(validar_nombre_propio)

@@ -76,11 +76,15 @@ describe("validarValorParametro", () => {
       tipo: "texto",
       minimo: null,
       maximo: null,
+      seleccionMultiple: true,
+      opciones: [30, 15, 7, 3, 1].map((d) => ({ valor: String(d), etiqueta: `${d} días` })),
     });
     expect(validarValorParametro(p, "30,15,7,3,1")).toBeNull();
-    expect(validarValorParametro(p, "0,abc")).not.toBeNull();
-    expect(validarValorParametro(p, "1,2,3,4,5,6,7,8,9,10,11")).toContain("10");
+    expect(validarValorParametro(p, "0,abc")).toContain("no son válidas");
+    expect(validarValorParametro(p, "")).toContain("al menos una opción");
+    expect(validarValorParametro(p, "4")).toContain("no son válidas");
     expect(normalizarValorParametro(p, "7, 30, 7, 1")).toBe("30,7,1");
+    expect(etiquetaValorParametro(p, "30,1")).toBe("30 días, 1 días");
   });
 
   it("rechaza un texto vacío", () => {
@@ -108,13 +112,15 @@ describe("parámetros de jubilación", () => {
     defecto: "12,6,3",
     minimo: null,
     maximo: null,
+    seleccionMultiple: true,
+    opciones: [12, 6, 3, 1].map((m) => ({ valor: String(m), etiqueta: `${m} meses` })),
   });
 
   it("valida, ordena y elimina repetidos en los meses de aviso", () => {
     expect(validarValorParametro(p, "3, 12, 6, 6")).toBeNull();
     expect(normalizarValorParametro(p, "3, 12, 6, 6")).toBe("12,6,3");
-    expect(validarValorParametro(p, "0")).toContain("entre 1 y 60");
-    expect(validarValorParametro(p, "61")).toContain("entre 1 y 60");
-    expect(validarValorParametro(p, "1,2,3,4,5,6,7,8,9,10,11")).toContain("más de 10");
+    expect(validarValorParametro(p, "0")).toContain("no son válidas");
+    expect(validarValorParametro(p, "61")).toContain("no son válidas");
+    expect(validarValorParametro(p, "")).toContain("al menos una opción");
   });
 });

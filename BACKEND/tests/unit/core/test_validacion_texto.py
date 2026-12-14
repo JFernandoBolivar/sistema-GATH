@@ -3,6 +3,7 @@ import pytest
 
 from core.domain.validacion_texto import (
     validar_codigo_texto,
+    validar_nombre_propio,
     validar_texto_institucional,
     validar_texto_medico,
 )
@@ -42,6 +43,20 @@ def test_codigo_admite_letras_numeros_y_signos_de_codigo():
     assert validar_codigo_texto("  US  ") == "US"
     with pytest.raises(ValueError, match="solo admite"):
         validar_codigo_texto("US!")
+
+
+def test_nombre_propio_rechaza_cifras_y_simbolos_raros():
+    assert validar_nombre_propio("  guinea-bisáu ") == "GUINEA-BISÁU"
+    assert validar_nombre_propio("HIJO (A)") == "HIJO (A)"
+    assert validar_nombre_propio("Côte d'Ivoire") == "CÔTE D'IVOIRE"
+    assert validar_nombre_propio("Timor-Leste") == "TIMOR-LESTE"
+    assert validar_nombre_propio("") == ""
+    with pytest.raises(ValueError, match="no números"):
+        validar_nombre_propio("PAIS 2")
+    with pytest.raises(ValueError, match="solo admite"):
+        validar_nombre_propio("PAIS #1")
+    with pytest.raises(ValueError, match="letra"):
+        validar_nombre_propio("---")
 
 
 def test_serializers_de_catalogos_rechazan_texto_invalido():

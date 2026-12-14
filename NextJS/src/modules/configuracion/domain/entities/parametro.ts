@@ -42,6 +42,8 @@ export interface ParametroDTO {
   depende_de?: DependeDeDTO | null;
   /** Sección con pantalla propia (p. ej. `proceso_ingreso`); vacía si no tiene. */
   seccion?: string;
+  /** Si es true, `opciones` es una lista cerrada y el valor guarda las seleccionadas separadas por coma. */
+  seleccionMultiple?: boolean;
 }
 
 export interface CambioParametroDTO {

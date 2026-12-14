@@ -17,10 +17,12 @@ export interface ParametroApiItem {
   maximo: number | null;
   actualizado_por_id: number | null;
   actualizado_en: string | null;
-  opciones?: { valor: number; etiqueta: string }[];
+  opciones?: { valor: number | string; etiqueta: string }[];
   depende_de?: { clave: string; valor: string } | null;
   /** Sección de pantalla propia (p. ej. `proceso_ingreso`); vacía = sin pantalla dedicada. */
   seccion?: string;
+  /** Lista cerrada de selección múltiple; el valor guarda las opciones separadas por coma. */
+  seleccion_multiple?: boolean;
 }
 
 export interface CambioParametroApiItem {

@@ -42,6 +42,40 @@ const parametrosMock: ParametroDTO[] = [
     },
   },
   {
+    clave: "fe_de_vida.dias_recordatorio",
+    etiqueta: "Días de recordatorio sugeridos",
+    descripcion: "Días antes del cierre.",
+    grupo: "fe_de_vida",
+    tipo: "texto",
+    valor: "30,15",
+    defecto: "30,15,7",
+    minimo: null,
+    maximo: null,
+    actualizadoPorId: null,
+    actualizadoEn: null,
+    opciones: [
+      { valor: "30", etiqueta: "30 días antes" },
+      { valor: "15", etiqueta: "15 días antes" },
+      { valor: "7", etiqueta: "7 días antes" },
+    ],
+    seleccionMultiple: true,
+  },
+  {
+    clave: "autogestion.activos_secciones",
+    etiqueta: "Secciones habilitadas para trabajadores activos",
+    descripcion: "Se configura en Autogestión.",
+    grupo: "autogestion",
+    tipo: "texto",
+    valor: "identidad",
+    defecto: "identidad",
+    minimo: null,
+    maximo: null,
+    actualizadoPorId: null,
+    actualizadoEn: null,
+    opciones: [],
+    seccion: "autogestion_condicion",
+  },
+  {
     clave: CLAVE_GENERAR_PUNTOS_CUENTA,
     etiqueta: "Generar puntos de cuenta",
     descripcion: "Genera automáticamente un punto de cuenta.",
@@ -108,6 +142,20 @@ describe("ParametrosPage", () => {
     // Con alcance = 'nadie', el parámetro dependiente mi_carnet_usuarios no debe verse
     expect(
       screen.queryByText("Cédulas autorizadas para «Mi carnet»"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("muestra los parámetros de lista como botones seleccionables, no como texto libre", () => {
+    render(<ParametrosPage />);
+    expect(screen.getByRole("button", { name: /30 días antes/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /15 días antes/i })).toBeInTheDocument();
+    expect(document.querySelector("#param-fe_de_vida\\.dias_recordatorio")).toBeNull();
+  });
+
+  it("no repite en Parámetros los ajustes que tienen pantalla propia", () => {
+    render(<ParametrosPage />);
+    expect(
+      screen.queryByText("Secciones habilitadas para trabajadores activos"),
     ).not.toBeInTheDocument();
   });
 

@@ -194,8 +194,16 @@ def test_el_listado_expone_las_opciones_de_retencion():
     assert all(
         p['opciones'] == []
         for p in parametros
-        if p['grupo'] not in ('retencion', 'carnetizacion', 'autogestion') and p['clave'] != 'captacion.reingreso_pasivo'
+        if p['clave'] in ('plazos.password_inicial_dias', 'jubilaciones.edad_mujer')
     )
+
+    # Listas cerradas: el frontend las pinta como botones, no como texto libre.
+    for clave in ('fe_de_vida.dias_recordatorio', 'jubilaciones.meses_aviso', 'autogestion.espera_acciones'):
+        parametro = next(p for p in parametros if p['clave'] == clave)
+        assert parametro['seleccion_multiple'] is True
+        assert parametro['opciones']
+    dias = next(p for p in parametros if p['clave'] == 'fe_de_vida.dias_recordatorio')
+    assert dias['opciones'][0] == {'valor': 90, 'etiqueta': '90 días antes'}
 
     # O44 (E1): opciones de alcance de carnetizacion
     carnet_alcance = next(p for p in parametros if p['clave'] == 'carnetizacion.mi_carnet_alcance')

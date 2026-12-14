@@ -49,6 +49,7 @@ def listar_parametros(repo: RepoParametros) -> list[ParametroSistema]:
             opciones=definicion.opciones,
             depende_de=definicion.depende_de,
             seccion=definicion.seccion,
+            seleccion_multiple=definicion.seleccion_multiple,
         ))
     return resultado
 
@@ -101,6 +102,7 @@ def actualizar_parametro(
         opciones=definicion.opciones,
         depende_de=definicion.depende_de,
         seccion=definicion.seccion,
+        seleccion_multiple=definicion.seleccion_multiple,
     )
     guardado = repo.guardar(parametro, actor_id)
     return anterior, replace(
@@ -108,6 +110,7 @@ def actualizar_parametro(
         opciones=definicion.opciones,
         depende_de=definicion.depende_de,
         seccion=definicion.seccion,
+        seleccion_multiple=definicion.seleccion_multiple,
     )
 
 

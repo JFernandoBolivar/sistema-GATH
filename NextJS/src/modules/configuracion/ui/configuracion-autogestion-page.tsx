@@ -6,7 +6,7 @@
  * valores son parámetros del sistema: cada guardado queda versionado y auditado.
  */
 import { useMemo, useState, useTransition } from "react";
-import useSWR from "swr";
+import useSWR, { mutate as mutateGlobal } from "swr";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import { CheckCheck, CreditCard, ExternalLink, Save } from "lucide-react";
@@ -40,6 +40,7 @@ import {
   CLAVES_AUTOGESTION,
 } from "../domain/value-objects/claves-parametros";
 import { PERMISO_CONFIGURACION } from "../domain/value-objects/permisos-configuracion";
+import { cambiosMiCarnet } from "../domain/value-objects/cambios-mi-carnet";
 import { SelectorTrabajadoresParametro } from "./components/selector-trabajadores-parametro";
 
 const SECCIONES = Object.values(SECCIONES_DEF).map((seccion) => ({
@@ -211,26 +212,17 @@ function BloqueMiCarnet({
       return;
     }
     iniciarSalvado(async () => {
-      const resAlcance = await actualizarParametroAction(
-        CLAVE_CARNETIZACION_MI_CARNET_ALCANCE,
-        alcance,
-      );
-      if (resAlcance && typeof resAlcance === "object" && "error" in resAlcance) {
-        setError(resAlcance.error);
-        toast.error(resAlcance.error);
-        return;
-      }
-      if (alcance === "usuarios_especificos") {
-        const resUsuarios = await actualizarParametroAction(
-          CLAVE_CARNETIZACION_MI_CARNET_USUARIOS,
-          usuarios,
-        );
-        if (resUsuarios && typeof resUsuarios === "object" && "error" in resUsuarios) {
-          setError(resUsuarios.error);
-          toast.error(resUsuarios.error);
+      for (const cambio of cambiosMiCarnet(alcance, usuarios)) {
+        const resultado = await actualizarParametroAction(cambio.clave, cambio.valor);
+        if (resultado && typeof resultado === "object" && "error" in resultado) {
+          setError(resultado.error);
+          toast.error(resultado.error);
           return;
         }
       }
+      // El sidebar de Autogestión usa esta misma clave SWR: se invalida para que
+      // «Mi carnet» aparezca o desaparezca sin esperar a un recargo completo.
+      await mutateGlobal("mi-carnet-acceso");
       toast.success("Configuración de Credencial Digital (Mi carnet) guardada.");
       await onGuardado();
     });

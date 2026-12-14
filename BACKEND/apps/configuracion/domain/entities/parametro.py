@@ -15,9 +15,10 @@ class ParametroSistema:
     maximo: int | None
     actualizado_por_id: int | None = None
     actualizado_en: str | None = None
-    opciones: tuple[tuple[int, str], ...] = ()
+    opciones: tuple[tuple[int | str, str], ...] = ()
     depende_de: tuple[str, str] | None = None
     seccion: str = ''
+    seleccion_multiple: bool = False
 
 
 @dataclass(frozen=True)

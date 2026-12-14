@@ -259,9 +259,39 @@ def test_meses_de_aviso_de_jubilacion_se_validan_y_ordenan():
     from core.domain.configuracion import CLAVE_JUBILACION_MESES_AVISO
 
     definicion = definicion_de(CLAVE_JUBILACION_MESES_AVISO)
+    assert definicion.seleccion_multiple is True
+    assert [v for v, _ in definicion.opciones] == [24, 18, 12, 9, 6, 4, 3, 2, 1]
     assert validar_valor(definicion, '3, 12, 6, 6') == '12,6,3'
     assert validar_valor(definicion, '9,1') == '9,1'
-    with pytest.raises(ValidationError, match='al menos un mes'):
+    with pytest.raises(ValidationError, match='al menos una opción'):
+        validar_valor(definicion, '')
+    with pytest.raises(ValidationError, match='opciones no válidas'):
         validar_valor(definicion, '0')
-    with pytest.raises(ValidationError, match='entre 1 y 60'):
+    with pytest.raises(ValidationError, match='opciones no válidas'):
         validar_valor(definicion, '61')
+
+
+def test_los_dias_de_recordatorio_son_una_lista_cerrada():
+    from apps.configuracion.domain.parametros import definicion_de
+    from core.domain.configuracion import CLAVE_FE_DE_VIDA_RECORDATORIOS
+
+    definicion = definicion_de(CLAVE_FE_DE_VIDA_RECORDATORIOS)
+    assert definicion.seleccion_multiple is True
+    assert validar_valor(definicion, '30,15,7,3,1') == '30,15,7,3,1'
+    assert validar_valor(definicion, '1, 30, 1, 7') == '30,7,1'
+    with pytest.raises(ValidationError, match='opciones no válidas'):
+        validar_valor(definicion, '4')
+
+
+def test_las_acciones_sujetas_a_espera_son_una_lista_cerrada():
+    from apps.configuracion.domain.parametros import definicion_de
+    from core.domain.configuracion import CLAVE_AUTOGESTION_ESPERA_ACCIONES
+
+    definicion = definicion_de(CLAVE_AUTOGESTION_ESPERA_ACCIONES)
+    assert definicion.seleccion_multiple is True
+    assert [v for v, _ in definicion.opciones] == ['corregir', 'quitar', 'agregar']
+    assert validar_valor(definicion, 'quitar,corregir') == 'corregir,quitar'
+    with pytest.raises(ValidationError, match='al menos una opción'):
+        validar_valor(definicion, '')
+    with pytest.raises(ValidationError, match='opciones no válidas'):
+        validar_valor(definicion, 'borrar')

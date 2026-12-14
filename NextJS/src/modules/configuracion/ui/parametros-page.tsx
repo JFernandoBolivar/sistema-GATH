@@ -52,10 +52,12 @@ import {
   CLAVE_CARNETIZACION_MI_CARNET_USUARIOS,
   CLAVE_GENERAR_PUNTOS_CUENTA,
   RUTA_AUTOGESTION_CONDICION,
+  SECCION_AUTOGESTION_CONDICION,
   SECCION_PROCESO_INGRESO,
 } from "../domain/value-objects/claves-parametros";
 import Link from "next/link";
 import { SelectorTrabajadoresParametro } from "./components/selector-trabajadores-parametro";
+import { SelectorOpcionesMultiples } from "./components/selector-opciones-multiples";
 import { TarjetaRestablecimientoBloque } from "./components/tarjeta-restablecimiento-bloque";
 
 import type { ParametroDTO, PaginaCambiosDTO } from "../application/dtos/parametro-dto";
@@ -89,7 +91,7 @@ export function ParametrosPage() {
 
   const parametros = useMemo<ParametroDTO[]>(
     // Los del proceso de ingreso tienen su propia pantalla (M-2): aquí no se repiten.
-    () => (Array.isArray(data) ? data.filter((p) => p.seccion !== SECCION_PROCESO_INGRESO) : []),
+    () => (Array.isArray(data) ? data.filter((p) => p.seccion !== SECCION_PROCESO_INGRESO && p.seccion !== SECCION_AUTOGESTION_CONDICION) : []),
     [data],
   );
   const parametrosPorClave = useMemo(
@@ -169,6 +171,10 @@ export function ParametrosPage() {
       <p className="mt-2 text-sm text-muted-foreground">
         Las etapas del ingreso de personal (Presupuesto, Dirección General, test psicofísico) se configuran en{" "}
         <Link href={RUTA_PROCESO_INGRESO} className="font-medium text-primary underline underline-offset-2">Proceso de ingreso</Link>.
+      </p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Las solicitudes de actualización por condición (activos y pasivos) se configuran en{" "}
+        <Link href={RUTA_AUTOGESTION_CONDICION} className="font-medium text-primary underline underline-offset-2">Autogestión</Link>.
       </p>
 
       {isLoading ? (
@@ -257,6 +263,20 @@ export function ParametrosPage() {
                               <SelectorTrabajadoresParametro
                                 valor={valor}
                                 disabled={!puedeEditar || isPending}
+                                onChange={(nuevo) => {
+                                  setErrorCampo(null);
+                                  setEdiciones((prev) => ({ ...prev, [parametro.clave]: nuevo }));
+                                }}
+                              />
+                            </div>
+                          ) : parametro.seleccionMultiple ? (
+                            <div className="w-full sm:max-w-[34rem]">
+                              <SelectorOpcionesMultiples
+                                opciones={parametro.opciones}
+                                valor={valor}
+                                disabled={!puedeEditar || isPending}
+                                ariaInvalid={!!errorEste}
+                                ariaLabel={parametro.etiqueta}
                                 onChange={(nuevo) => {
                                   setErrorCampo(null);
                                   setEdiciones((prev) => ({ ...prev, [parametro.clave]: nuevo }));

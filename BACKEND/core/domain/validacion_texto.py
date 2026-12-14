@@ -10,6 +10,9 @@ import re
 TEXTO_INSTITUCIONAL_RE = re.compile(r"^[A-Za-z0-9áéíóúüñÁÉÍÓÚÜÑ\s.,'()&/-]+$")
 TEXTO_MEDICO_RE = re.compile(r"^[A-Za-z0-9áéíóúüñÁÉÍÓÚÜÑ\s.,;:()'/%+\-]+$")
 CODIGO_TEXTO_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
+# Nombres de catálogo (país, parentesco, nómina, motivo, tipo de soporte):
+# letras, espacios y signos propios del nombre; nunca cifras.
+NOMBRE_PROPIO_RE = re.compile(r"^[A-Za-záéíóúüñàèìòùâêîôûäëïöüÁÉÍÓÚÜÑÀÈÌÒÙÂÊÎÔÛÄËÏÖÜ\s'’`\-.()]+$")
 # `[^\W\d_]` con UNICODE equivale a una letra (incluye acentos y ñ).
 LETRA_RE = re.compile(r"[^\W\d_]", re.UNICODE)
 
@@ -62,4 +65,19 @@ def validar_codigo_texto(valor, *, etiqueta: str = "El código") -> str | None:
         raise ValueError(
             f"{etiqueta} solo admite letras, números, punto, guion, barra y guion bajo."
         )
+    return valor.upper()
+
+
+def validar_nombre_propio(valor, *, etiqueta: str = "El nombre") -> str | None:
+    """Nombres de catálogo: letras, espacios y signos del nombre; sin cifras."""
+    if valor is None:
+        return None
+    valor = _normalizar(valor)
+    if not valor:
+        return valor
+    if not NOMBRE_PROPIO_RE.match(valor):
+        raise ValueError(
+            f"{etiqueta} solo admite letras, espacios y signos como - ' ( ) .; no números."
+        )
+    _exigir_letra(valor, etiqueta)
     return valor.upper()

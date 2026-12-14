@@ -63,7 +63,6 @@ from core.domain.configuracion import (
     CLAVE_RETENCION_NOTIFICACIONES_DIAS,
     CLAVE_RETENCION_OUTBOX_DIAS,
     CLAVE_RETENCION_SOPORTES_DIAS,
-    como_dias,
 )
 from core.domain.exceptions import NotFoundError, ValidationError
 
@@ -82,8 +81,10 @@ GRUPO_CAPTACION = 'captacion'
 GRUPO_JUBILACIONES = 'jubilaciones'
 
 SECCION_PROCESO_INGRESO = 'proceso_ingreso'
+SECCION_AUTOGESTION_CONDICION = 'autogestion_condicion'
 SECCIONES = (
     (SECCION_PROCESO_INGRESO, 'Proceso de ingreso'),
+    (SECCION_AUTOGESTION_CONDICION, 'Solicitudes por condición'),
 )
 
 GRUPOS = (
@@ -139,10 +140,20 @@ OPCIONES_REINGRESO_PASIVO: tuple[tuple[str, str], ...] = (
     ('no_permitir', 'No permitir que un pasivo se postule'),
 )
 
-MAX_DIAS_RECORDATORIO = 365
-MAX_RECORDATORIOS = 10
-MAX_MESES_AVISO_JUBILACION = 60
-MAX_AVISOS_JUBILACION = 10
+# Listas cerradas: la pantalla las muestra como botones seleccionables, no como texto libre.
+OPCIONES_DIAS_RECORDATORIO: tuple[tuple[int, str], ...] = tuple(
+    (dia, '1 día antes' if dia == 1 else f'{dia} días antes')
+    for dia in (90, 60, 45, 30, 20, 15, 10, 7, 5, 3, 2, 1)
+)
+OPCIONES_MESES_AVISO: tuple[tuple[int, str], ...] = tuple(
+    (mes, '1 mes' if mes == 1 else f'{mes} meses')
+    for mes in (24, 18, 12, 9, 6, 4, 3, 2, 1)
+)
+OPCIONES_ESPERA_ACCIONES: tuple[tuple[str, str], ...] = (
+    ('corregir', 'Corregir'),
+    ('quitar', 'Quitar'),
+    ('agregar', 'Agregar'),
+)
 
 
 @dataclass(frozen=True)
@@ -160,6 +171,8 @@ class ParametroDefinicion:
     depende_de: tuple[str, str] | None = None
     # Sección dentro del grupo (la pantalla agrupa los parámetros relacionados bajo un mismo título); vacío = sin sección.
     seccion: str = ''
+    # Si es True, `opciones` es una lista cerrada y el valor guarda las seleccionadas separadas por coma.
+    seleccion_multiple: bool = False
 
 
 DEFINICIONES = (
@@ -174,6 +187,7 @@ DEFINICIONES = (
         grupo=GRUPO_AUTOGESTION,
         tipo=TIPO_BOOLEANO,
         defecto='true',
+        seccion=SECCION_AUTOGESTION_CONDICION,
     ),
     ParametroDefinicion(
         clave=CLAVE_AUTOGESTION_ACTIVOS_SECCIONES,
@@ -186,6 +200,7 @@ DEFINICIONES = (
         tipo=TIPO_TEXTO,
         defecto=SECCIONES_AUTOGESTION_DEFECTO,
         depende_de=(CLAVE_AUTOGESTION_ACTIVOS_HABILITADO, 'true'),
+        seccion=SECCION_AUTOGESTION_CONDICION,
     ),
     ParametroDefinicion(
         clave=CLAVE_AUTOGESTION_PASIVOS_HABILITADO,
@@ -198,6 +213,7 @@ DEFINICIONES = (
         grupo=GRUPO_AUTOGESTION,
         tipo=TIPO_BOOLEANO,
         defecto='false',
+        seccion=SECCION_AUTOGESTION_CONDICION,
     ),
     ParametroDefinicion(
         clave=CLAVE_AUTOGESTION_PASIVOS_SECCIONES,
@@ -210,6 +226,7 @@ DEFINICIONES = (
         tipo=TIPO_TEXTO,
         defecto=SECCIONES_AUTOGESTION_DEFECTO,
         depende_de=(CLAVE_AUTOGESTION_PASIVOS_HABILITADO, 'true'),
+        seccion=SECCION_AUTOGESTION_CONDICION,
     ),
     ParametroDefinicion(
         clave=CLAVE_AUTOGESTION_BLOQUEO_PENDIENTE,
@@ -258,12 +275,14 @@ DEFINICIONES = (
         clave=CLAVE_AUTOGESTION_ESPERA_ACCIONES,
         etiqueta='Acciones sujetas a la espera tras aprobación',
         descripcion=(
-            'Acciones que respetan la espera: corregir, quitar y/o agregar. '
-            'Sepárelas con coma.'
+            'Acciones que respetan la espera configurada después de aprobar una solicitud. '
+            'Marque al menos una.'
         ),
         grupo=GRUPO_AUTOGESTION,
         tipo=TIPO_TEXTO,
         defecto='corregir,quitar',
+        opciones=OPCIONES_ESPERA_ACCIONES,
+        seleccion_multiple=True,
     ),
     ParametroDefinicion(
         clave=CLAVE_GENERAR_PUNTOS_CUENTA,
@@ -370,11 +389,13 @@ DEFINICIONES = (
         etiqueta='Días de recordatorio sugeridos',
         descripcion=(
             'Días antes del cierre que se ofrecen como recordatorio al crear un proceso de '
-            'fe de vida. Sepárelos con coma (por ejemplo 30,15,7,3,1).'
+            'fe de vida. Marque los días deseados.'
         ),
         grupo=GRUPO_FE_DE_VIDA,
         tipo=TIPO_TEXTO,
         defecto='30,15,7,3,1',
+        opciones=OPCIONES_DIAS_RECORDATORIO,
+        seleccion_multiple=True,
     ),
     ParametroDefinicion(
         clave=CLAVE_FE_DE_VIDA_REGISTRADOR_PUEDE_CHECAR,
@@ -795,11 +816,13 @@ DEFINICIONES = (
         etiqueta='Meses de anticipación de los avisos',
         descripcion=(
             'Meses antes de la fecha de elegibilidad en que se avisa a Bienestar Social. '
-            'Sepárelos con coma (por ejemplo 12,6,3).'
+            'Marque los meses deseados.'
         ),
         grupo=GRUPO_JUBILACIONES,
         tipo=TIPO_TEXTO,
         defecto='12,6,3',
+        opciones=OPCIONES_MESES_AVISO,
+        seleccion_multiple=True,
         seccion='Alertas',
     ),
     ParametroDefinicion(
@@ -902,6 +925,33 @@ def validar_valor(
                 f'«{definicion.etiqueta}» debe ser menor o igual a {definicion.maximo}.'
             )
         return str(numero)
+    if definicion.seleccion_multiple:
+        if not definicion.opciones:
+            raise ValidationError(
+                f'«{definicion.etiqueta}» no tiene opciones configuradas.'
+            )
+        permitidas = {str(valor).lower(): str(valor) for valor, _ in definicion.opciones}
+        partes = [
+            parte.strip()
+            for parte in texto.replace(';', ',').split(',')
+            if parte.strip()
+        ]
+        if not partes:
+            raise ValidationError(
+                f'«{definicion.etiqueta}» debe incluir al menos una opción.'
+            )
+        desconocidas = [parte for parte in partes if parte.lower() not in permitidas]
+        if desconocidas:
+            etiquetas = ', '.join(etiqueta for _, etiqueta in definicion.opciones)
+            raise ValidationError(
+                f'«{definicion.etiqueta}» tiene opciones no válidas: '
+                + ', '.join(desconocidas)
+                + f'. Opciones permitidas: {etiquetas}.'
+            )
+        seleccionadas = {permitidas[parte.lower()] for parte in partes}
+        return ','.join(
+            str(valor) for valor, _ in definicion.opciones if str(valor) in seleccionadas
+        )
     if definicion.clave in (
         CLAVE_AUTOGESTION_ACTIVOS_SECCIONES, CLAVE_AUTOGESTION_PASIVOS_SECCIONES,
     ):
@@ -920,30 +970,6 @@ def validar_valor(
         if not pedidas:
             raise ValidationError(f'«{definicion.etiqueta}» debe incluir al menos una sección.')
         return ','.join(codigo for codigo in CODIGOS_SECCIONES if codigo in pedidas)
-    if definicion.clave == CLAVE_FE_DE_VIDA_RECORDATORIOS:
-        dias = como_dias(texto)
-        if not dias:
-            raise ValidationError(
-                'Indique al menos un día de recordatorio entre 1 y 365, separado por comas.'
-            )
-        if len(dias) > MAX_RECORDATORIOS:
-            raise ValidationError(f'No se pueden configurar más de {MAX_RECORDATORIOS} días.')
-        return ','.join(str(dia) for dia in dias)
-    if definicion.clave == CLAVE_JUBILACION_MESES_AVISO:
-        meses = como_dias(texto)
-        if not meses:
-            raise ValidationError(
-                'Indique al menos un mes de aviso entre 1 y 60, separado por comas.'
-            )
-        if len(meses) > MAX_AVISOS_JUBILACION:
-            raise ValidationError(
-                f'No se pueden configurar más de {MAX_AVISOS_JUBILACION} avisos.'
-            )
-        if any(mes > MAX_MESES_AVISO_JUBILACION for mes in meses):
-            raise ValidationError(
-                f'Cada mes de aviso debe estar entre 1 y {MAX_MESES_AVISO_JUBILACION}.'
-            )
-        return ','.join(str(mes) for mes in meses)
     if definicion.clave == CLAVE_CARNETIZACION_MI_CARNET_USUARIOS:
         if not texto:
             return ''

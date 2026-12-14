@@ -83,6 +83,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { tienePermiso } from "@/shared/lib/evaluador-iam";
+import { NOMBRE_PROPIO, NOMBRE_PROPIO_MSG, limpiarNombrePropio } from "@/shared/domain/validation";
 
 import type {
   ReglaMotivoDTO,
@@ -115,6 +116,7 @@ import {
   reordenarTiposSoporteAction,
 } from "../infrastructure/actions/reglas-catalogos-actions";
 import { ChecklistSoporteSeccion } from "./checklist-soporte-seccion";
+import { ReglasParentescoCelda } from "./components/reglas-parentesco-celda";
 import { PERMISO_CONFIGURACION } from "../domain/value-objects/permisos-configuracion";
 
 const PERMISO_VER = "configuracion.ver";
@@ -160,6 +162,22 @@ function numeroDeTexto(valor: string): number | null {
   return Number.isFinite(numero) ? numero : null;
 }
 
+function errorNombrePropio(valor: string, minimo = 2): string | null {
+  const limpio = valor.trim();
+  if (limpio.length < minimo) return `Debe tener al menos ${minimo} caracteres.`;
+  if (!NOMBRE_PROPIO.test(limpio)) return NOMBRE_PROPIO_MSG;
+  return null;
+}
+
+function errorAnios(valor: string, etiqueta: string): string | null {
+  if (!valor.trim()) return null;
+  const numero = Number(valor);
+  if (!Number.isInteger(numero) || numero < 0 || numero > 120) {
+    return `${etiqueta} debe ser un número entero entre 0 y 120.`;
+  }
+  return null;
+}
+
 function reglaPayload(f: ReglaParentescoForm) {
   return {
     es_hijo: f.esHijo,
@@ -172,19 +190,6 @@ function reglaPayload(f: ReglaParentescoForm) {
     soporte_sugerido: f.soporteSugerido.trim(),
     activo: f.activo,
   };
-}
-
-function resumenReglas(p: ReglaParentescoDTO): string[] {
-  const items: string[] = [];
-  if (p.es_hijo) items.push("Hijo");
-  if (p.menor_a_cargo) items.push("Menor a cargo");
-  if (p.sin_cedula_hasta_edad != null) items.push(`Sin cédula < ${p.sin_cedula_hasta_edad}`);
-  if (p.edad_minima != null) items.push(`Edad ≥ ${p.edad_minima}`);
-  if (p.diferencia_minima != null && p.diferencia_tipo !== "NINGUNA") {
-    items.push(`Dif. ≥ ${p.diferencia_minima} ${p.diferencia_tipo === "MENOR" ? "menor" : "mayor"}`);
-  }
-  if (p.sexo_permitido) items.push(`Sexo ${p.sexo_permitido}`);
-  return items;
 }
 
 interface FilaTipoSoporteSortableProps {
@@ -500,14 +505,20 @@ export function ConfiguracionReglasCatalogosPage() {
   };
 
   const handleGuardarNuevoMotivo = () => {
-    if (!categoriaNuevoMotivo || !nuevoMovimiento.trim()) {
+    const nombre = nuevoMovimiento.trim();
+    if (!categoriaNuevoMotivo || !nombre) {
       setErrorNuevoMotivo("Debe ingresar el nombre del motivo y seleccionar una categoría.");
+      return;
+    }
+    const errorNombre = errorNombrePropio(nombre, 3);
+    if (errorNombre) {
+      setErrorNuevoMotivo(`El nombre del motivo: ${errorNombre}`);
       return;
     }
     setErrorNuevoMotivo(null);
 
     startTransition(async () => {
-      const res = await crearMotivoAction(nuevoMovimiento, categoriaNuevoMotivo);
+      const res = await crearMotivoAction(nombre, categoriaNuevoMotivo);
       if (esError(res)) {
         setErrorNuevoMotivo(res.error);
         toast.error(res.error);
@@ -523,15 +534,17 @@ export function ConfiguracionReglasCatalogosPage() {
 
   const handleGuardarEdicionMotivo = () => {
     if (!editarMotivo) return;
-    if (!editarMotivo.nombre.trim()) {
-      setErrorEditarMotivo("El nombre del motivo no puede estar vacío.");
+    const nombre = editarMotivo.nombre.trim();
+    const errorNombre = errorNombrePropio(nombre, 3);
+    if (errorNombre) {
+      setErrorEditarMotivo(`El nombre del motivo: ${errorNombre}`);
       return;
     }
     setErrorEditarMotivo(null);
 
     startTransition(async () => {
       const res = await actualizarMotivoAction(editarMotivo.motivo.id, {
-        movimiento: editarMotivo.nombre,
+        movimiento: nombre,
         categoria_id: editarMotivo.categoriaId,
         activo: editarMotivo.activo,
       });
@@ -594,9 +607,40 @@ export function ConfiguracionReglasCatalogosPage() {
   const handleGuardarDialogoParentesco = () => {
     if (!dialogoParentesco) return;
     const nombre = dialogoParentesco.descripcion.trim();
-    if (nombre.length < 2) {
-      setErrorDialogoParentesco("El nombre del parentesco debe tener al menos 2 caracteres.");
+    const errorNombre = errorNombrePropio(nombre);
+    if (errorNombre) {
+      setErrorDialogoParentesco(`El nombre del parentesco: ${errorNombre}`);
       return;
+    }
+    const soporte = dialogoParentesco.regla.soporteSugerido.trim();
+    if (soporte) {
+      const errorSoporte = errorNombrePropio(soporte);
+      if (errorSoporte) {
+        setErrorDialogoParentesco(`El soporte sugerido: ${errorSoporte}`);
+        return;
+      }
+    }
+    const datosRegla = dialogoParentesco.regla;
+    const errorSinCedula = errorAnios(datosRegla.sinCedulaHastaEdad, "La edad sin cédula");
+    if ((datosRegla.esHijo || datosRegla.menorACargo) && errorSinCedula) {
+      setErrorDialogoParentesco(errorSinCedula);
+      return;
+    }
+    const errorEdad = errorAnios(datosRegla.edadMinima, "La edad mínima");
+    if (errorEdad) {
+      setErrorDialogoParentesco(errorEdad);
+      return;
+    }
+    if (datosRegla.diferenciaTipo !== "NINGUNA") {
+      if (!datosRegla.diferenciaMinima.trim()) {
+        setErrorDialogoParentesco("Indique la diferencia mínima o seleccione «Sin diferencia mínima».");
+        return;
+      }
+      const errorDiferencia = errorAnios(datosRegla.diferenciaMinima, "La diferencia mínima");
+      if (errorDiferencia) {
+        setErrorDialogoParentesco(errorDiferencia);
+        return;
+      }
     }
     setErrorDialogoParentesco(null);
     const { modo, parentesco, aplicaFamiliar, regla } = dialogoParentesco;
@@ -646,8 +690,9 @@ export function ConfiguracionReglasCatalogosPage() {
   const handleGuardarDialogoNomina = () => {
     if (!dialogoNomina) return;
     const nombre = dialogoNomina.nombre.trim();
-    if (nombre.length < 2) {
-      setErrorDialogoNomina("El nombre de la nómina debe tener al menos 2 caracteres.");
+    const errorNombre = errorNombrePropio(nombre);
+    if (errorNombre) {
+      setErrorDialogoNomina(`El nombre de la nómina: ${errorNombre}`);
       return;
     }
     setErrorDialogoNomina(null);
@@ -675,8 +720,9 @@ export function ConfiguracionReglasCatalogosPage() {
     if (!dialogoPais) return;
     const nombre = dialogoPais.nombre.trim();
     const codigo = dialogoPais.codigo.trim().toUpperCase();
-    if (nombre.length < 2) {
-      setErrorDialogoPais("El nombre del país debe tener al menos 2 caracteres.");
+    const errorNombre = errorNombrePropio(nombre);
+    if (errorNombre) {
+      setErrorDialogoPais(`El nombre del país: ${errorNombre}`);
       return;
     }
     if (!/^[A-Za-z]{2,3}$/.test(codigo)) {
@@ -768,8 +814,9 @@ export function ConfiguracionReglasCatalogosPage() {
       );
       return;
     }
-    if (nombre.length < 2) {
-      setErrorDialogoTipoSoporte("El nombre debe tener al menos 2 caracteres.");
+    const errorNombre = errorNombrePropio(nombre);
+    if (errorNombre) {
+      setErrorDialogoTipoSoporte(`El nombre: ${errorNombre}`);
       return;
     }
     setErrorDialogoTipoSoporte(null);
@@ -960,31 +1007,7 @@ export function ConfiguracionReglasCatalogosPage() {
                               </div>
                             </TableCell>
                             <TableCell>
-                              <div className="flex flex-wrap items-center gap-1">
-                                {p.activo ? null : (
-                                  <Badge variant="outline" className="border-rose-400 text-rose-700 dark:text-rose-300 text-[10px]">
-                                    Inactivo
-                                  </Badge>
-                                )}
-                                {resumenReglas(p).length === 0 ? (
-                                  <span className="text-xs text-muted-foreground">Sin reglas</span>
-                                ) : (
-                                  resumenReglas(p).map((texto) => (
-                                    <Badge key={texto} variant="secondary" className="text-[10px] font-normal">
-                                      {texto}
-                                    </Badge>
-                                  ))
-                                )}
-                                {p.soporte_sugerido ? (
-                                  <Badge
-                                    variant="outline"
-                                    className="text-[10px] font-normal"
-                                    title={`Soporte sugerido: ${p.soporte_sugerido}`}
-                                  >
-                                    Soporte: {p.soporte_sugerido}
-                                  </Badge>
-                                ) : null}
-                              </div>
+                              <ReglasParentescoCelda parentesco={p} />
                             </TableCell>
                             <TableCell className="text-right">
                               <div className="flex items-center justify-end gap-1">
@@ -1392,7 +1415,7 @@ export function ConfiguracionReglasCatalogosPage() {
               )}
             </CardHeader>
             <CardContent className="space-y-4">
-              {/* Barra de búsqueda y controles de paginación */}
+              {/* Barra de búsqueda */}
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div className="relative flex-1 max-w-sm">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" aria-hidden="true" />
@@ -1421,33 +1444,7 @@ export function ConfiguracionReglasCatalogosPage() {
                     </button>
                   ) : null}
                 </div>
-                <div className="flex items-center gap-2 self-end sm:self-auto text-sm">
-                  <span className="text-muted-foreground whitespace-nowrap">Mostrar:</span>
-                  <Select
-                    value={String(tamanoPaginaPais)}
-                    onValueChange={(val) => {
-                      setTamanoPaginaPais(Number(val) as 10 | 25 | 50);
-                      setPaginaPais(1);
-                    }}
-                  >
-                    <SelectTrigger className="w-[70px] h-9">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="10">10</SelectItem>
-                      <SelectItem value="25">25</SelectItem>
-                      <SelectItem value="50">50</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <span className="text-muted-foreground whitespace-nowrap">
-                    {paisesFiltrados.length === 0
-                      ? "0 países"
-                      : `${(paginaPais - 1) * tamanoPaginaPais + 1} - ${Math.min(
-                          paginaPais * tamanoPaginaPais,
-                          paisesFiltrados.length,
-                        )} de ${paisesFiltrados.length}`}
-                  </span>
-                </div>
+
               </div>
 
               {isLoading ? (
@@ -1541,9 +1538,36 @@ export function ConfiguracionReglasCatalogosPage() {
                     </Table>
                   </div>
 
-                  {/* Paginación */}
-                  {totalPaginasPais > 1 && (
-                    <div className="flex items-center justify-between pt-2">
+                  {/* Paginación y tamaño de página, al pie de la tabla */}
+                  <div className="flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
+                      <span className="whitespace-nowrap text-muted-foreground">Mostrar:</span>
+                      <Select
+                        value={String(tamanoPaginaPais)}
+                        onValueChange={(val) => {
+                          setTamanoPaginaPais(Number(val) as 10 | 25 | 50);
+                          setPaginaPais(1);
+                        }}
+                      >
+                        <SelectTrigger className="h-9 w-[70px]">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="10">10</SelectItem>
+                          <SelectItem value="25">25</SelectItem>
+                          <SelectItem value="50">50</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <span className="whitespace-nowrap text-muted-foreground">
+                        {paisesFiltrados.length === 0
+                          ? "0 países"
+                          : `${(paginaPais - 1) * tamanoPaginaPais + 1} - ${Math.min(
+                              paginaPais * tamanoPaginaPais,
+                              paisesFiltrados.length,
+                            )} de ${paisesFiltrados.length}`}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 sm:justify-end">
                       <p className="text-xs text-muted-foreground">
                         Página {paginaPais} de {totalPaginasPais}
                       </p>
@@ -1570,7 +1594,7 @@ export function ConfiguracionReglasCatalogosPage() {
                         </Button>
                       </div>
                     </div>
-                  )}
+                  </div>
                 </>
               )}
             </CardContent>
@@ -1753,7 +1777,7 @@ export function ConfiguracionReglasCatalogosPage() {
                 }
                 onChange={(e) =>
                   setDialogoParentesco((previo) =>
-                    previo ? { ...previo, descripcion: e.target.value } : previo,
+                    previo ? { ...previo, descripcion: limpiarNombrePropio(e.target.value) } : previo,
                   )
                 }
                 aria-invalid={!!errorDialogoParentesco}
@@ -1879,7 +1903,7 @@ export function ConfiguracionReglasCatalogosPage() {
                     maxLength={120}
                     placeholder="PARTIDA DE NACIMIENTO"
                     value={dialogoParentesco?.regla.soporteSugerido ?? ""}
-                    onChange={(e) => actualizarReglaParentesco({ soporteSugerido: e.target.value })}
+                    onChange={(e) => actualizarReglaParentesco({ soporteSugerido: limpiarNombrePropio(e.target.value) })}
                   />
                 </div>
                 <div className="flex items-center gap-2 sm:col-span-2">
@@ -1929,7 +1953,7 @@ export function ConfiguracionReglasCatalogosPage() {
                 disabled={dialogoNomina?.nomina?.es_reservada === true}
                 onChange={(e) =>
                   setDialogoNomina((previo) =>
-                    previo ? { ...previo, nombre: e.target.value } : previo,
+                    previo ? { ...previo, nombre: limpiarNombrePropio(e.target.value) } : previo,
                   )
                 }
                 aria-invalid={!!errorDialogoNomina}
@@ -2002,7 +2026,7 @@ export function ConfiguracionReglasCatalogosPage() {
                 maxLength={100}
                 onChange={(e) =>
                   setDialogoPais((previo) =>
-                    previo ? { ...previo, nombre: e.target.value } : previo,
+                    previo ? { ...previo, nombre: limpiarNombrePropio(e.target.value) } : previo,
                   )
                 }
                 aria-invalid={!!errorDialogoPais}
@@ -2016,7 +2040,9 @@ export function ConfiguracionReglasCatalogosPage() {
                 maxLength={3}
                 onChange={(e) =>
                   setDialogoPais((previo) =>
-                    previo ? { ...previo, codigo: e.target.value.toUpperCase() } : previo,
+                    previo
+                      ? { ...previo, codigo: e.target.value.replace(/[^A-Za-z]/g, "").toUpperCase() }
+                      : previo,
                   )
                 }
                 aria-invalid={!!errorDialogoPais}
@@ -2086,7 +2112,9 @@ export function ConfiguracionReglasCatalogosPage() {
                 }
                 onChange={(e) =>
                   setDialogoTipoSoporte((previo) =>
-                    previo ? { ...previo, codigo: e.target.value.toUpperCase() } : previo,
+                    previo
+                      ? { ...previo, codigo: e.target.value.replace(/[^A-Za-z0-9_]/g, "").toUpperCase() }
+                      : previo,
                   )
                 }
                 aria-invalid={!!errorDialogoTipoSoporte}
@@ -2100,7 +2128,7 @@ export function ConfiguracionReglasCatalogosPage() {
                 maxLength={100}
                 onChange={(e) =>
                   setDialogoTipoSoporte((previo) =>
-                    previo ? { ...previo, nombre: e.target.value } : previo,
+                    previo ? { ...previo, nombre: limpiarNombrePropio(e.target.value) } : previo,
                   )
                 }
                 aria-invalid={!!errorDialogoTipoSoporte}
@@ -2286,7 +2314,7 @@ export function ConfiguracionReglasCatalogosPage() {
                 placeholder="P. ej. INGRESO POR CONCURSO PÚBLICO"
                 maxLength={100}
                 value={nuevoMovimiento}
-                onChange={(e) => setNuevoMovimiento(e.target.value)}
+                onChange={(e) => setNuevoMovimiento(limpiarNombrePropio(e.target.value))}
               />
             </div>
 
@@ -2348,7 +2376,7 @@ export function ConfiguracionReglasCatalogosPage() {
                   onChange={(e) =>
                     setEditarMotivo({
                       ...editarMotivo,
-                      nombre: e.target.value,
+                      nombre: limpiarNombrePropio(e.target.value),
                     })
                   }
                 />
