@@ -22,10 +22,13 @@ describe("ConfiguracionVisualPage (O33)", () => {
     nombreEmpresa: "Comisión Nacional de Telecomunicaciones",
     logoPrincipalClave: "logos/logo1.png",
     logoPrincipalUrl: "/api/logos/logo1.png",
+    logoPrincipalPredeterminadoUrl: "/api/logos/logo1-default.png",
     logoSecundarioClave: "logos/logo2.png",
     logoSecundarioUrl: "/api/logos/logo2.png",
+    logoSecundarioPredeterminadoUrl: "/api/logos/logo2-default.png",
     cintilloPieClave: "cintillos/pie.png",
     cintilloPieUrl: "/api/cintillos/pie.png",
+    cintilloPiePredeterminadoUrl: "/api/cintillos/pie-default.png",
     colorFondo: "#1E3A8A",
     actualizadoPorId: 1,
     actualizadoEn: "2026-11-05T12:00:00Z",
@@ -72,6 +75,28 @@ describe("ConfiguracionVisualPage (O33)", () => {
     expect(secundario.getAttribute("src")).toContain("/api/logos/logo2.png?v=0");
     expect(pie.getAttribute("src")).toContain("/api/cintillos/pie.png?v=0");
     expect(screen.queryByText("Sin logo")).not.toBeInTheDocument();
+  });
+
+  it("si aún no se han cargado imágenes, muestra los logos de respaldo vigentes", async () => {
+    mockGetConfig.mockResolvedValueOnce({
+      ...configMock,
+      logoPrincipalClave: null,
+      logoPrincipalUrl: null,
+      logoSecundarioClave: null,
+      logoSecundarioUrl: null,
+      cintilloPieClave: null,
+      cintilloPieUrl: null,
+    });
+    render(<ConfiguracionVisualPage />);
+
+    const principal = await screen.findByAltText("Logo principal");
+    const secundario = screen.getByAltText("Logo secundario");
+    const pie = screen.getByAltText("Cintillo de pie");
+    expect(principal.getAttribute("src")).toContain("/api/logos/logo1-default.png?v=0");
+    expect(secundario.getAttribute("src")).toContain("/api/logos/logo2-default.png?v=0");
+    expect(pie.getAttribute("src")).toContain("/api/cintillos/pie-default.png?v=0");
+    expect(screen.queryByText("Sin logo")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Predeterminado").length).toBeGreaterThan(0);
   });
 
   it("muestra las 3 zonas de componentes visuales con sus etiquetas", async () => {

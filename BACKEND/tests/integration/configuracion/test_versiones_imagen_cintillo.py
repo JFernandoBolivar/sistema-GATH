@@ -154,3 +154,23 @@ def test_migracion_de_datos_crea_la_version_inicial_vigente():
     assert {f.campo: f.mime for f in filas} == {
         'logo_principal_clave': 'image/png', 'cintillo_pie_clave': 'image/jpeg',
     }
+
+
+def test_los_logos_de_respaldo_se_sirven_a_la_vista_previa():
+    api = cliente()
+    for slug in ('logo-principal', 'logo-secundario', 'cintillo-pie'):
+        respuesta = api.get(f'/api/v1/configuracion/visual/logo/{slug}/predeterminado/')
+        assert respuesta.status_code == 200, respuesta.content
+        assert respuesta['Content-Type'] == 'image/png'
+        assert respuesta.content.startswith(b'\x89PNG')
+
+
+def test_el_get_expone_las_urls_de_respaldo():
+    api = cliente()
+    respuesta = api.get('/api/v1/configuracion/visual/')
+    assert respuesta.status_code == 200, respuesta.content
+    datos = respuesta.json()['data']
+    assert datos['logo_principal_url'] is None
+    assert datos['logo_principal_predeterminado_url'].endswith('/predeterminado/')
+    assert datos['logo_secundario_predeterminado_url'].endswith('/predeterminado/')
+    assert datos['cintillo_pie_predeterminado_url'].endswith('/predeterminado/')

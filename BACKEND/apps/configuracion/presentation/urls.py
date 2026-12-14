@@ -1,6 +1,7 @@
 from django.urls import path
 
 from apps.configuracion.presentation.views.configuracion_visual_views import (
+    ConfiguracionVisualLogoPredeterminadoView,
     ConfiguracionVisualLogoView,
     ConfiguracionVisualVersionesView,
     ConfiguracionVisualVersionRestaurarView,
@@ -42,6 +43,11 @@ app_name = 'configuracion'
 urlpatterns = [
     path('visual/', ConfiguracionVisualView.as_view(), name='configuracion_visual'),
     path('visual/logo/<slug:campo>/', ConfiguracionVisualLogoView.as_view(), name='configuracion_visual_logo'),
+    path(
+        'visual/logo/<slug:campo>/predeterminado/',
+        ConfiguracionVisualLogoPredeterminadoView.as_view(),
+        name='configuracion_visual_logo_predeterminado',
+    ),
     path('visual/logo/<slug:campo>/versiones/', ConfiguracionVisualVersionesView.as_view(),
          name='configuracion_visual_versiones'),
     path('visual/logo/<slug:campo>/versiones/<uuid:version_id>/', ConfiguracionVisualVersionView.as_view(),

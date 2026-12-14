@@ -7,6 +7,7 @@ pintar el cintillo). PUT y subida de logos: permiso `configuracion.editar`.
 import logging
 import uuid
 
+from django.http import HttpResponse
 from django.urls import reverse
 from drf_spectacular.types import OpenApiTypes
 from rest_framework.views import APIView
@@ -25,6 +26,7 @@ from core.presentation.envelope import fail, ok
 from core.presentation.permissions import HasPermission
 from core.presentation.schema import MensajeRespuestaSerializer
 from core.infrastructure.storage.seaweedfs_storage import SeaweedFSStorage
+from core.infrastructure.pdf.pdf_components import ruta_asset
 
 from apps.configuracion.application.use_cases.versiones_imagen_cintillo import (
     listar_versiones_imagen,
@@ -65,6 +67,14 @@ _CAMPO_POR_SLUG = {
     'cintillo-pie': 'cintillo_pie_clave',
 }
 
+# Assets institucionales que usa el PDF cuando no hay una imagen cargada.
+# La vista previa muestra los mismos para no inventar un diseño distinto.
+_ASSET_PREDETERMINADO = {
+    'logo-principal': 'logo01.png',
+    'logo-secundario': 'logo02.png',
+    'cintillo-pie': 'cintillo2.png',
+}
+
 
 def _url_logo(slug: str, clave: str | None) -> str | None:
     """Ruta de la API que sirve la imagen (autenticada, por Django); `None` si
@@ -75,12 +85,21 @@ def _url_logo(slug: str, clave: str | None) -> str | None:
     return reverse('configuracion:configuracion_visual_logo', kwargs={'campo': slug})
 
 
+def _url_logo_predeterminado(slug: str) -> str:
+    return reverse(
+        'configuracion:configuracion_visual_logo_predeterminado', kwargs={'campo': slug},
+    )
+
+
 def _dto_con_urls(dto) -> dict:
     return {
         **dto.__dict__,
         'logo_principal_url': _url_logo('logo-principal', dto.logo_principal_clave),
         'logo_secundario_url': _url_logo('logo-secundario', dto.logo_secundario_clave),
         'cintillo_pie_url': _url_logo('cintillo-pie', dto.cintillo_pie_clave),
+        'logo_principal_predeterminado_url': _url_logo_predeterminado('logo-principal'),
+        'logo_secundario_predeterminado_url': _url_logo_predeterminado('logo-secundario'),
+        'cintillo_pie_predeterminado_url': _url_logo_predeterminado('cintillo-pie'),
     }
 
 
@@ -163,6 +182,35 @@ class ConfiguracionVisualLogoView(APIView):
             **_actor(request), **origen_de_peticion(request),
         )
         return ok(ConfiguracionVisualSerializer(_dto_con_urls(dto)).data, 'Imagen actualizada correctamente.')
+
+
+class ConfiguracionVisualLogoPredeterminadoView(APIView):
+    """GET /api/v1/configuracion/visual/logo/<slug:campo>/predeterminado/
+
+    Sirve el asset institucional de respaldo que ya usan los PDF cuando no hay
+    una imagen cargada. Así la vista previa muestra el logo vigente del sistema
+    y no un marcador vacío. Requiere sesión, igual que el resto del cintillo.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=['Configuración'], summary='Obtener el asset de respaldo de una imagen del cintillo',
+        responses={200: OpenApiTypes.BINARY, 404: MensajeRespuestaSerializer},
+    )
+    def get(self, request, campo: str):
+        nombre = _ASSET_PREDETERMINADO.get(campo)
+        if nombre is None:
+            return fail(f"Imagen inválida: {campo}.", status=400)
+        ruta = ruta_asset(nombre)
+        if not ruta:
+            return fail("No hay una imagen de respaldo disponible.", status=404)
+        with open(ruta, 'rb') as archivo:
+            contenido = archivo.read()
+        respuesta = HttpResponse(contenido, content_type='image/png')
+        respuesta['X-Content-Type-Options'] = 'nosniff'
+        respuesta['Cache-Control'] = 'private, max-age=3600'
+        return respuesta
 
 
 def _trace(request) -> str:

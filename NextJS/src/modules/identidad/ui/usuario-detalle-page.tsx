@@ -28,6 +28,7 @@ import { CONDICION_PASIVO } from "@/shared/domain/catalogos";
 
 import { Badge } from "@/shared/ui/components/badge";
 import { Button } from "@/shared/ui/components/button";
+import { Combobox } from "@/shared/ui/components/combobox";
 import {
   Card,
   CardContent,
@@ -41,9 +42,7 @@ import { Label } from "@/shared/ui/components/label";
 import {
   Select,
   SelectContent,
-  SelectGroup,
   SelectItem,
-  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/components/select";
@@ -150,7 +149,6 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
   const [motivoOverrides, setMotivoOverrides] = useState("");
   const [nuevoAllow, setNuevoAllow] = useState("__none");
   const [nuevoDeny, setNuevoDeny] = useState("__none");
-  const [busquedaPermiso, setBusquedaPermiso] = useState("");
   const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
 
   const mensajeDe = (
@@ -364,14 +362,8 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
     return accion.charAt(0).toUpperCase() + accion.slice(1);
   };
 
-  const textoBusqueda = busquedaPermiso.trim().toLowerCase();
   const opcionesDisponibles = catalogo.filter(
-    (p) =>
-      !allow.includes(p.codigo) &&
-      !deny.includes(p.codigo) &&
-      (textoBusqueda === "" ||
-        p.nombre.toLowerCase().includes(textoBusqueda) ||
-        nombreModulo(p.codigo.split(".")[0]).toLowerCase().includes(textoBusqueda)),
+    (p) => !allow.includes(p.codigo) && !deny.includes(p.codigo),
   );
   const opcionesPorModulo = Object.entries(
     opcionesDisponibles.reduce<Record<string, PermisoDTO[]>>((grupos, p) => {
@@ -381,21 +373,10 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
     }, {}),
   ).sort(([a], [b]) => nombreModulo(a).localeCompare(nombreModulo(b), "es"));
 
-  const opcionesPermiso = (
-    <>
-      <SelectItem value="__none">Seleccione</SelectItem>
-      {opcionesPorModulo.map(([modulo, items]) => (
-        <SelectGroup key={modulo}>
-          <SelectLabel>{nombreModulo(modulo)}</SelectLabel>
-          {items.map((p) => (
-            <SelectItem key={p.codigo} value={p.codigo}>
-              {p.nombre}
-            </SelectItem>
-          ))}
-        </SelectGroup>
-      ))}
-    </>
-  );
+  const gruposPermiso = opcionesPorModulo.map(([modulo, items]) => ({
+    etiqueta: nombreModulo(modulo),
+    opciones: items.map((p) => ({ value: p.codigo, label: p.nombre })),
+  }));
 
   return (
     <section className="flex flex-col gap-5 px-4 py-4 sm:px-6">
@@ -884,16 +865,6 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
                   <p className="text-sm font-semibold tracking-tight text-foreground">
                     Modificar permisos individuales
                   </p>
-                  <Field>
-                    <Label htmlFor="buscar-permiso">Buscar permiso</Label>
-                    <Input
-                      id="buscar-permiso"
-                      type="search"
-                      placeholder="Nombre del permiso o del módulo"
-                      value={busquedaPermiso}
-                      onChange={(e) => setBusquedaPermiso(e.target.value)}
-                    />
-                  </Field>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                       <p className="mb-2 text-sm font-medium">Conceder</p>
@@ -920,12 +891,17 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
                         </ul>
                       )}
                       <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                        <Select value={nuevoAllow} onValueChange={setNuevoAllow}>
-                          <SelectTrigger aria-label="Permiso a conceder" className="w-full">
-                            <SelectValue placeholder="Permiso" />
-                          </SelectTrigger>
-                          <SelectContent>{opcionesPermiso}</SelectContent>
-                        </Select>
+                        <Combobox
+                          options={[]}
+                          grupos={gruposPermiso}
+                          value={nuevoAllow === "__none" ? "" : nuevoAllow}
+                          onChange={setNuevoAllow}
+                          placeholder="Permiso"
+                          searchPlaceholder="Buscar permiso o módulo..."
+                          emptyText="Sin permisos que coincidan."
+                          className="w-full"
+                          ariaLabel="Permiso a conceder"
+                        />
                         <Button
                           type="button"
                           variant="outline"
@@ -965,12 +941,17 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
                         </ul>
                       )}
                       <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                        <Select value={nuevoDeny} onValueChange={setNuevoDeny}>
-                          <SelectTrigger aria-label="Permiso a denegar" className="w-full">
-                            <SelectValue placeholder="Permiso" />
-                          </SelectTrigger>
-                          <SelectContent>{opcionesPermiso}</SelectContent>
-                        </Select>
+                        <Combobox
+                          options={[]}
+                          grupos={gruposPermiso}
+                          value={nuevoDeny === "__none" ? "" : nuevoDeny}
+                          onChange={setNuevoDeny}
+                          placeholder="Permiso"
+                          searchPlaceholder="Buscar permiso o módulo..."
+                          emptyText="Sin permisos que coincidan."
+                          className="w-full"
+                          ariaLabel="Permiso a denegar"
+                        />
                         <Button
                           type="button"
                           variant="outline"

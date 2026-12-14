@@ -10,10 +10,13 @@ export interface ConfiguracionVisualApiItem {
   nombre_empresa: string | null;
   logo_principal_clave: string | null;
   logo_principal_url?: string | null;
+  logo_principal_predeterminado_url?: string | null;
   logo_secundario_clave: string | null;
   logo_secundario_url?: string | null;
+  logo_secundario_predeterminado_url?: string | null;
   cintillo_pie_clave: string | null;
   cintillo_pie_url?: string | null;
+  cintillo_pie_predeterminado_url?: string | null;
   color_fondo: string | null;
   actualizado_por_id: number | null;
   actualizado_en: string | null;

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 vi.mock("next-auth/react", () => ({
   useSession: () => ({
@@ -159,6 +159,16 @@ describe("UsuarioDetallePage (O18)", () => {
     expect(screen.queryByText("cargos.ver_cargos")).toBeNull();
     expect(screen.queryByText("personal.ver_empleados")).toBeNull();
   });
+  it("usa un selector con búsqueda para la lista larga de permisos", async () => {
+    mockObtenerDetalleUsuarioAction.mockResolvedValueOnce(mockUsuarioConExcepciones);
+    render(<UsuarioDetallePage id={11} />);
+    expect(await screen.findByText("Carlos Gómez")).toBeInTheDocument();
+
+    const denegar = screen.getByRole("combobox", { name: "Permiso a denegar" });
+    fireEvent.click(denegar);
+    expect(await screen.findByPlaceholderText(/Buscar permiso o módulo/i)).toBeInTheDocument();
+  });
+
   it("O43: un permiso fuera del catálogo se muestra con un respaldo legible y los avisos están en español", async () => {
     mockObtenerDetalleUsuarioAction.mockResolvedValueOnce({
       ...mockUsuarioConExcepciones,

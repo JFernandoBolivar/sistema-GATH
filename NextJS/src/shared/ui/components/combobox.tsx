@@ -4,6 +4,10 @@
  * Select con buscador (Popover + Command), portado tal cual del legado
  * (`components/ui/combobox.tsx`) para los catálogos largos del wizard de
  * registro de personal.
+ *
+ * Regla UX: toda lista de opciones que pueda superar ~15 elementos debe usar
+ * este Combobox con búsqueda (permisos, catálogos, trabajadores). Un Select
+ * plano solo para listas cortas y estables.
  */
 
 import * as React from "react";
@@ -46,6 +50,8 @@ interface ComboboxProps {
   id?: string;
   invalido?: boolean;
   describedBy?: string;
+  /** Etiqueta accesible cuando no hay un <label htmlFor> visible. */
+  ariaLabel?: string;
 }
 
 export function Combobox({
@@ -61,6 +67,7 @@ export function Combobox({
   id,
   invalido,
   describedBy,
+  ariaLabel,
 }: ComboboxProps) {
   const [open, setOpen] = React.useState(false);
   const todas = React.useMemo(
@@ -78,6 +85,7 @@ export function Combobox({
           role="combobox"
           aria-expanded={open}
           id={id}
+          aria-label={ariaLabel}
           aria-invalid={invalido || undefined}
           aria-describedby={describedBy}
           disabled={disabled}

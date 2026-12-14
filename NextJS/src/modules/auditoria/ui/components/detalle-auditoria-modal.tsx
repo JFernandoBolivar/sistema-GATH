@@ -178,9 +178,14 @@ export function DetalleAuditoriaModal({
                   <Badge variant="outline" className={`font-medium ${colorBadgeSeveridad}`}>
                     {etiquetaAccion}
                   </Badge>
-                  <p className="text-[11px] font-mono text-muted-foreground mt-0.5">
-                    {detalle.accion}
-                  </p>
+                  <details className="mt-1">
+                    <summary className="cursor-pointer text-[11px] text-muted-foreground hover:text-foreground">
+                      Ver código técnico
+                    </summary>
+                    <code className="mt-1 block break-all rounded bg-muted/60 px-1.5 py-1 font-mono text-[11px] text-muted-foreground">
+                      {detalle.accion}
+                    </code>
+                  </details>
                 </div>
               </div>
 

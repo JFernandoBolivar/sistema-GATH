@@ -19,17 +19,12 @@ import type { CampoLogo } from "../../domain/ports/repo-configuracion-visual";
 import { subirLogoConfiguracionAction } from "../../infrastructure/actions/configuracion-actions";
 import { VersionesImagenDialog } from "./versiones-imagen-dialog";
 
-function urlDeCampo(campo: CampoLogo, config: ConfiguracionVisualDTO): string | null {
-  if (campo === "logo_principal_clave") return config.logoPrincipalUrl;
-  if (campo === "logo_secundario_clave") return config.logoSecundarioUrl;
-  return config.cintilloPieUrl;
-}
-
 export function CampoLogoUpload({
   campo,
   etiqueta,
   descripcion,
   urlActual,
+  predeterminado = false,
   deshabilitado,
   onSubido,
 }: {
@@ -37,8 +32,9 @@ export function CampoLogoUpload({
   etiqueta: string;
   descripcion?: string;
   urlActual: string | null;
+  predeterminado?: boolean;
   deshabilitado?: boolean;
-  onSubido: (nuevaUrl: string | null) => void;
+  onSubido: (config: ConfiguracionVisualDTO) => void;
 }) {
   const [archivo, setArchivo] = useState<File | null>(null);
   const [previewLocal, setPreviewLocal] = useState<string | null>(null);
@@ -71,7 +67,7 @@ export function CampoLogoUpload({
         return;
       }
       toast.success(`${etiqueta} actualizado correctamente.`);
-      onSubido(urlDeCampo(campo, resultado));
+      onSubido(resultado as ConfiguracionVisualDTO);
       setRevision((r) => r + 1);
       setArchivo(null);
     });
@@ -87,13 +83,13 @@ export function CampoLogoUpload({
           <p className="text-sm font-semibold text-foreground">{etiqueta}</p>
           {descripcion && <p className="text-xs text-muted-foreground mt-0.5">{descripcion}</p>}
         </div>
-        {previewMostrado ? (
-          <Badge variant="secondary" className="text-[10px] font-medium shrink-0">
-            Vigente
-          </Badge>
-        ) : (
+        {predeterminado ? (
           <Badge variant="outline" className="text-[10px] text-muted-foreground shrink-0">
             Predeterminado
+          </Badge>
+        ) : (
+          <Badge variant="secondary" className="text-[10px] font-medium shrink-0">
+            Vigente
           </Badge>
         )}
       </div>
@@ -144,11 +140,17 @@ export function CampoLogoUpload({
           deshabilitado={deshabilitado}
           recarga={revision}
           onRestaurada={(cfg) => {
-            onSubido(urlDeCampo(campo, cfg));
+            onSubido(cfg);
             setRevision((r) => r + 1);
           }}
         />
       </div>
+
+      {predeterminado && !deshabilitado ? (
+        <p className="text-[11px] text-muted-foreground">
+          Se muestra el logo de respaldo del sistema hasta que cargues uno nuevo.
+        </p>
+      ) : null}
 
       {deshabilitado && (
         <p className="text-[11px] text-muted-foreground/80 italic">

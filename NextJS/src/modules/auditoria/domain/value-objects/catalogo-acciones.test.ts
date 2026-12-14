@@ -51,6 +51,11 @@ describe("Catálogo de acciones de auditoría (FIX-DIS4)", () => {
       "EMISION",
       "ESCANEO",
       "puntocuenta.configuracion_actualizada",
+      "FE_DE_VIDA_REGISTRADA_PRESENCIAL",
+      "SOLICITUD_PRESENCIAL_INICIADA",
+      "PAIS_CREADO",
+      "PARENTESCO_ACTUALIZADO",
+      "POLITICA_CORREO_ACCESO_ACTUALIZADA",
     ];
 
     for (const accion of accionesEsperadas) {
@@ -71,6 +76,10 @@ describe("Catálogo de acciones de auditoría (FIX-DIS4)", () => {
     );
     expect(obtenerEtiquetaAccion("identidad.alta_usuario")).toBe("Creación de usuario");
     expect(obtenerEtiquetaAccion("EMISION")).toBe("Emisión de credencial / carnet");
+    expect(obtenerEtiquetaAccion("FE_DE_VIDA_REGISTRADA_PRESENCIAL")).toBe(
+      "Fe de vida registrada presencialmente",
+    );
+    expect(obtenerEtiquetaAccion("PAIS_CREADO")).toBe("País creado");
   });
 
   it("obtenerEtiquetaAccion genera etiqueta legible para acciones dinámicas desconocidas", () => {

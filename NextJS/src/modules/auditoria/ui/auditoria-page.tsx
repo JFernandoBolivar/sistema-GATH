@@ -781,7 +781,6 @@ export function AuditoriaPage() {
                                 <Badge
                                   variant="outline"
                                   className={`font-medium text-xs whitespace-nowrap ${badgeSeveridad(sev)}`}
-                                  title={registro.accion}
                                 >
                                   {etiqueta}
                                 </Badge>

@@ -53,6 +53,9 @@ export default function ConfiguracionVisualPage() {
   // sin esto la URL es la misma y puede seguir mostrando la anterior en caché.
   const urlVigente = (url: string) =>
     `${url}${url.includes("?") ? "&" : "?"}v=${revisionVisual}`;
+  const urlPrincipal = config?.logoPrincipalUrl ?? config?.logoPrincipalPredeterminadoUrl ?? null;
+  const urlSecundario = config?.logoSecundarioUrl ?? config?.logoSecundarioPredeterminadoUrl ?? null;
+  const urlPie = config?.cintilloPieUrl ?? config?.cintilloPiePredeterminadoUrl ?? null;
 
   const form = useForm<ActualizarConfiguracionVisualFormType>({
     resolver: zodResolver(actualizarConfiguracionVisualSchema),
@@ -258,10 +261,10 @@ export default function ConfiguracionVisualPage() {
                   <>
                     {/* Logo izquierdo */}
                     <div className="w-24 h-12 flex items-center justify-start">
-                      {config?.logoPrincipalUrl ? (
+                      {urlPrincipal ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={urlVigente(config.logoPrincipalUrl)}
+                          src={urlVigente(urlPrincipal)}
                           alt="Logo principal"
                           className="max-h-full max-w-full object-contain"
                         />
@@ -280,10 +283,10 @@ export default function ConfiguracionVisualPage() {
 
                     {/* Logo derecho */}
                     <div className="w-24 h-12 flex items-center justify-end">
-                      {config?.logoSecundarioUrl ? (
+                      {urlSecundario ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={urlVigente(config.logoSecundarioUrl)}
+                          src={urlVigente(urlSecundario)}
                           alt="Logo secundario"
                           className="max-h-full max-w-full object-contain"
                         />
@@ -309,10 +312,10 @@ export default function ConfiguracionVisualPage() {
 
               {/* Pie de página con cintillo */}
               <div className="relative border-t border-border/60 bg-card/60 flex flex-col justify-end min-h-[50px] overflow-hidden">
-                {!esGenerico && config?.cintilloPieUrl ? (
+                {!esGenerico && urlPie ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={urlVigente(config.cintilloPieUrl)}
+                    src={urlVigente(urlPie)}
                     alt="Cintillo de pie"
                     className="w-full h-8 object-cover opacity-90"
                   />
@@ -351,10 +354,11 @@ export default function ConfiguracionVisualPage() {
                 campo="logo_principal_clave"
                 etiqueta="Logo principal (izquierdo)"
                 descripcion="Escudo nacional o emblema institucional (proporción horizontal)."
-                urlActual={config?.logoPrincipalUrl ?? null}
+                urlActual={urlPrincipal}
+                predeterminado={!config?.logoPrincipalClave}
                 deshabilitado={esGenerico}
-                onSubido={(url) => {
-                  setConfig((c) => (c ? { ...c, logoPrincipalUrl: url } : c));
+                onSubido={(cfg) => {
+                  setConfig(cfg);
                   setRevisionVisual((valor) => valor + 1);
                 }}
               />
@@ -362,10 +366,11 @@ export default function ConfiguracionVisualPage() {
                 campo="logo_secundario_clave"
                 etiqueta="Logo secundario (derecho)"
                 descripcion="Logo conmemorativo, bicentenario o de organismo rector."
-                urlActual={config?.logoSecundarioUrl ?? null}
+                urlActual={urlSecundario}
+                predeterminado={!config?.logoSecundarioClave}
                 deshabilitado={esGenerico}
-                onSubido={(url) => {
-                  setConfig((c) => (c ? { ...c, logoSecundarioUrl: url } : c));
+                onSubido={(cfg) => {
+                  setConfig(cfg);
                   setRevisionVisual((valor) => valor + 1);
                 }}
               />
@@ -373,10 +378,11 @@ export default function ConfiguracionVisualPage() {
                 campo="cintillo_pie_clave"
                 etiqueta="Cintillo de pie de página"
                 descripcion="Franja gráfica inferior que abarca el ancho completo del folio."
-                urlActual={config?.cintilloPieUrl ?? null}
+                urlActual={urlPie}
+                predeterminado={!config?.cintilloPieClave}
                 deshabilitado={esGenerico}
-                onSubido={(url) => {
-                  setConfig((c) => (c ? { ...c, cintilloPieUrl: url } : c));
+                onSubido={(cfg) => {
+                  setConfig(cfg);
                   setRevisionVisual((valor) => valor + 1);
                 }}
               />
