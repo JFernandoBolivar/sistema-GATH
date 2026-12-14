@@ -14,6 +14,7 @@ export interface RegistroAuditoriaApiItem {
   accion: string;
   recurso_tipo: string;
   recurso_id: string;
+  recurso_etiqueta?: string;
   ip: string;
   user_agent: string;
   dispositivo: string;

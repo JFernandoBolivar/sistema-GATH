@@ -716,6 +716,25 @@ export const CATALOGO_ACCIONES: Record<string, DefinicionAccion> = {
   },
 };
 
+/** Nombres legibles de los tipos de recurso que aparecen en la bitácora. */
+export const NOMBRES_RECURSOS: Record<string, string> = {
+  Employee: "Trabajador",
+  Usuario: "Usuario",
+  Rol: "Rol",
+  "ConstanciaFeDeVida": "Constancia de fe de vida",
+  CarnetEmitido: "Carnet emitido",
+  CarnetQr: "Carnet (QR)",
+  SolicitudCarnet: "Solicitud de carnet",
+  Evento: "Evento",
+  AlertaJubilacion: "Alerta de jubilación",
+  CargaMasiva: "Carga masiva",
+  documento_familiar: "Documento de familiar",
+  reporte_error_laboral: "Reporte de error laboral",
+  cuenta: "Cuenta de usuario",
+  retencion: "Retención de datos",
+  configuracion_punto_cuenta: "Configuración de punto de cuenta",
+};
+
 /**
  * Mapeo de nombres legibles para los módulos del sistema.
  */

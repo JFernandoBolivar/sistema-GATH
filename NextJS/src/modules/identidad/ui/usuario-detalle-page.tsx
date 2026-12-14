@@ -891,20 +891,23 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
                         </ul>
                       )}
                       <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                        <Combobox
-                          options={[]}
-                          grupos={gruposPermiso}
-                          value={nuevoAllow === "__none" ? "" : nuevoAllow}
-                          onChange={setNuevoAllow}
-                          placeholder="Permiso"
-                          searchPlaceholder="Buscar permiso o módulo..."
-                          emptyText="Sin permisos que coincidan."
-                          className="w-full"
-                          ariaLabel="Permiso a conceder"
-                        />
+                        <div className="min-w-0 flex-1">
+                          <Combobox
+                            options={[]}
+                            grupos={gruposPermiso}
+                            value={nuevoAllow === "__none" ? "" : nuevoAllow}
+                            onChange={setNuevoAllow}
+                            placeholder="Permiso"
+                            searchPlaceholder="Buscar permiso o módulo..."
+                            emptyText="Sin permisos que coincidan."
+                            className="w-full"
+                            ariaLabel="Permiso a conceder"
+                          />
+                        </div>
                         <Button
                           type="button"
                           variant="outline"
+                          className="shrink-0"
                           onClick={() => {
                             if (nuevoAllow !== "__none") {
                               setAllow([...allow, nuevoAllow]);
@@ -941,20 +944,23 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
                         </ul>
                       )}
                       <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                        <Combobox
-                          options={[]}
-                          grupos={gruposPermiso}
-                          value={nuevoDeny === "__none" ? "" : nuevoDeny}
-                          onChange={setNuevoDeny}
-                          placeholder="Permiso"
-                          searchPlaceholder="Buscar permiso o módulo..."
-                          emptyText="Sin permisos que coincidan."
-                          className="w-full"
-                          ariaLabel="Permiso a denegar"
-                        />
+                        <div className="min-w-0 flex-1">
+                          <Combobox
+                            options={[]}
+                            grupos={gruposPermiso}
+                            value={nuevoDeny === "__none" ? "" : nuevoDeny}
+                            onChange={setNuevoDeny}
+                            placeholder="Permiso"
+                            searchPlaceholder="Buscar permiso o módulo..."
+                            emptyText="Sin permisos que coincidan."
+                            className="w-full"
+                            ariaLabel="Permiso a denegar"
+                          />
+                        </div>
                         <Button
                           type="button"
                           variant="outline"
+                          className="shrink-0"
                           onClick={() => {
                             if (nuevoDeny !== "__none") {
                               setDeny([...deny, nuevoDeny]);

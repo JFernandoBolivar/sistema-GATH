@@ -10,6 +10,7 @@ from typing import Callable
 from apps.auditoria.application.use_cases.consultar_auditoria import exportar_auditoria
 from apps.auditoria.domain.value_objects.filtros_auditoria import FiltrosAuditoria
 from apps.auditoria.infrastructure.repositories.repo_auditoria_orm import RepoAuditoriaORM
+from core.domain.auditoria import dispositivo_de_user_agent
 from core.infrastructure.pdf.report_excel import generar_reporte_excel
 from core.infrastructure.pdf.report_pdf import generar_reporte_pdf
 from core.infrastructure.reportes import limite_de_reporte
@@ -39,7 +40,7 @@ def filas_de(registros) -> list[dict]:
             'modulo': r.modulo,
             'recurso': f'{r.recurso_tipo}#{r.recurso_id}'.strip('#') or '—',
             'ip': r.ip or '—',
-            'dispositivo': r.dispositivo or '—',
+            'dispositivo': dispositivo_de_user_agent(r.user_agent) if r.user_agent else (r.dispositivo or '—'),
             'resultado': r.resultado,
         }
         for indice, r in enumerate(registros)

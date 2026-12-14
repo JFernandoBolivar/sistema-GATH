@@ -28,6 +28,7 @@ export function registroApiADTO(item: RegistroAuditoriaApiItem): RegistroAuditor
     accion: item.accion,
     recursoTipo: item.recurso_tipo,
     recursoId: item.recurso_id,
+    recursoEtiqueta: item.recurso_etiqueta ?? "",
     ip: item.ip,
     userAgent: item.user_agent,
     dispositivo: item.dispositivo,

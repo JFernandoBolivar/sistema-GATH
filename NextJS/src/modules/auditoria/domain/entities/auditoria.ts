@@ -28,6 +28,7 @@ export interface RegistroAuditoriaDTO {
   accion: string;
   recursoTipo: string;
   recursoId: string;
+  recursoEtiqueta: string;
   ip: string;
   userAgent: string;
   dispositivo: string;

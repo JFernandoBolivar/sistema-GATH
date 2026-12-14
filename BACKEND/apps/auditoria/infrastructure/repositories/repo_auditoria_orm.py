@@ -26,6 +26,25 @@ def _nombres(cedulas: list[str]) -> dict[str, str]:
     }
 
 
+def _etiquetas_recurso(filas) -> dict[tuple[str, str], str]:
+    """Etiqueta humana del recurso; para trabajadores resuelve nombre y cédula."""
+    cedulas = [
+        fila.recurso_id for fila in filas
+        if fila.recurso_tipo == 'Employee' and fila.recurso_id
+    ]
+    nombres = _nombres(cedulas)
+    etiquetas: dict[tuple[str, str], str] = {}
+    for fila in filas:
+        if fila.recurso_tipo == 'Employee':
+            nombre = nombres.get(fila.recurso_id, '')
+            etiquetas[(fila.recurso_tipo, fila.recurso_id)] = (
+                f'{nombre} ({fila.recurso_id})' if nombre else f'Cédula {fila.recurso_id}'
+            )
+        else:
+            etiquetas[(fila.recurso_tipo, fila.recurso_id)] = ''
+    return etiquetas
+
+
 def _roles_visibles(codigos: list[str]) -> dict[str, str]:
     """Código del rol -> nombre visible. La bitácora conserva el código tal cual."""
     codigos_validos = {c for c in codigos if c}
@@ -84,9 +103,15 @@ class RepoAuditoriaORM:
                     recurso_id__icontains=identificador.strip(),
                 )
             else:
+                cedulas_recurso = list(
+                    EmployeeModel.objects.filter(
+                        Q(nombres__icontains=recurso) | Q(apellidos__icontains=recurso)
+                    ).values_list('cedulaidentidad', flat=True)
+                )
                 qs = qs.filter(
                     Q(recurso_tipo__icontains=recurso)
                     | Q(recurso_id__icontains=recurso)
+                    | Q(recurso_tipo__iexact='Employee', recurso_id__in=cedulas_recurso)
                 )
         if filtros.ip:
             qs = qs.filter(ip_origen__icontains=filtros.ip)
@@ -104,12 +129,14 @@ class RepoAuditoriaORM:
         roles = _roles_visibles([f.actor_rol for f in filas])
         sin_rol = [f.actor_cedula for f in filas if not f.actor_rol and f.actor_cedula]
         roles_actuales = _roles_actuales(sin_rol)
+        etiquetas_recurso = _etiquetas_recurso(filas)
         return [
             self._a_entidad(
                 fila,
                 nombres.get(fila.actor_cedula, ''),
                 roles.get(fila.actor_rol, ''),
                 roles_actuales.get(fila.actor_cedula, ''),
+                etiquetas_recurso.get((fila.recurso_tipo, fila.recurso_id), ''),
             )
             for fila in filas
         ], total
@@ -124,11 +151,13 @@ class RepoAuditoriaORM:
             _roles_actuales([fila.actor_cedula]).get(fila.actor_cedula, '')
             if not fila.actor_rol and fila.actor_cedula else ''
         )
-        return self._a_entidad(fila, nombre, rol, rol_actual)
+        etiqueta = _etiquetas_recurso([fila]).get((fila.recurso_tipo, fila.recurso_id), '')
+        return self._a_entidad(fila, nombre, rol, rol_actual, etiqueta)
 
     @staticmethod
     def _a_entidad(
         fila: AuditoriaLog, nombre: str, rol_visible: str = '', rol_actual: str = '',
+        recurso_etiqueta: str = '',
     ) -> RegistroAuditoria:
         return RegistroAuditoria(
             id=str(fila.pk),
@@ -140,6 +169,7 @@ class RepoAuditoriaORM:
             accion=fila.accion,
             recurso_tipo=fila.recurso_tipo,
             recurso_id=fila.recurso_id,
+            recurso_etiqueta=recurso_etiqueta,
             ip=str(fila.ip_origen or ''),
             user_agent=fila.user_agent,
             dispositivo=fila.dispositivo,

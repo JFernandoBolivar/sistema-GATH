@@ -14,6 +14,7 @@ class RegistroAuditoriaSerializer(serializers.Serializer):
     accion = serializers.CharField()
     recurso_tipo = serializers.CharField()
     recurso_id = serializers.CharField()
+    recurso_etiqueta = serializers.CharField(required=False)
     ip = serializers.CharField()
     user_agent = serializers.CharField()
     dispositivo = serializers.CharField()

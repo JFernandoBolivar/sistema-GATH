@@ -13,6 +13,7 @@ class RegistroAuditoria:
     accion: str
     recurso_tipo: str
     recurso_id: str
+    recurso_etiqueta: str = ''
     ip: str = ''
     user_agent: str = ''
     dispositivo: str = ''

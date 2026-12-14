@@ -35,6 +35,7 @@ import type { DetalleAuditoriaDTO } from "../../application/dtos/auditoria-dto";
 import { obtenerDetalleAuditoriaAction } from "../../infrastructure/actions/auditoria-actions";
 import {
   NOMBRES_MODULOS,
+  NOMBRES_RECURSOS,
   obtenerEtiquetaAccion,
   obtenerSeveridadAccion,
 } from "../../domain/value-objects/catalogo-acciones";
@@ -213,11 +214,23 @@ export function DetalleAuditoriaModal({
                 <p className="font-medium text-foreground">
                   {NOMBRES_MODULOS[detalle.modulo] || detalle.modulo}
                 </p>
-                <p className="text-xs text-muted-foreground truncate" title={detalle.recursoTipo}>
-                  {detalle.recursoTipo
-                    ? `${detalle.recursoTipo}${detalle.recursoId ? ` #${detalle.recursoId}` : ""}`
-                    : "—"}
+                <p className="text-xs text-muted-foreground">
+                  {detalle.recursoEtiqueta
+                    || [NOMBRES_RECURSOS[detalle.recursoTipo] || detalle.recursoTipo, detalle.recursoId]
+                      .filter(Boolean)
+                      .join(" · ")
+                    || "—"}
                 </p>
+                {detalle.recursoTipo ? (
+                  <details className="mt-1">
+                    <summary className="cursor-pointer text-[11px] text-muted-foreground hover:text-foreground">
+                      Ver referencia técnica
+                    </summary>
+                    <code className="mt-1 block break-all rounded bg-muted/60 px-1.5 py-1 font-mono text-[11px] text-muted-foreground">
+                      {`${detalle.recursoTipo}${detalle.recursoId ? `#${detalle.recursoId}` : ""}`}
+                    </code>
+                  </details>
+                ) : null}
               </div>
 
               <div className="space-y-1">

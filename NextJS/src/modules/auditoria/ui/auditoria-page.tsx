@@ -73,6 +73,7 @@ import {
 } from "../domain/value-objects/permisos-auditoria";
 import {
   NOMBRES_MODULOS,
+  NOMBRES_RECURSOS,
   obtenerEtiquetaAccion,
   obtenerSeveridadAccion,
   type SeveridadAccion,
@@ -527,17 +528,17 @@ export function AuditoriaPage() {
             {/* Filtro Recurso */}
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="aud-recurso" className="text-sm font-medium">
-                Recurso
+                Recurso o trabajador
               </Label>
               <Input
                 id="aud-recurso"
-                placeholder="Ej. Employee#123 o Employee"
+                placeholder="Cédula, nombre o tipo de recurso"
                 maxLength={100}
                 {...form.register("recurso")}
                 className="h-10 text-sm bg-background"
               />
               <p className="text-[11px] text-muted-foreground">
-                Acepta el tipo, el ID o ambos como aparecen en la columna «Recurso».
+                Busque por cédula o nombre del trabajador, o por el tipo de recurso. También acepta Tipo#ID.
               </p>
             </div>
 
@@ -791,8 +792,15 @@ export function AuditoriaPage() {
                               <TableCell className="text-xs text-foreground/80 font-medium whitespace-nowrap">
                                 {NOMBRES_MODULOS[registro.modulo] || registro.modulo}
                               </TableCell>
-                              <TableCell className="text-xs text-muted-foreground truncate max-w-[120px]" title={`${registro.recursoTipo}#${registro.recursoId}`}>
-                                {`${registro.recursoTipo}#${registro.recursoId}`.replace(/^#|#$/g, "") || "—"}
+                              <TableCell
+                                className="max-w-[180px] truncate text-xs text-muted-foreground"
+                                title={registro.recursoEtiqueta || `${registro.recursoTipo}#${registro.recursoId}`}
+                              >
+                                {registro.recursoEtiqueta
+                                  || [NOMBRES_RECURSOS[registro.recursoTipo] || registro.recursoTipo, registro.recursoId]
+                                    .filter(Boolean)
+                                    .join(" · ")
+                                  || "—"}
                               </TableCell>
                               <TableCell className="font-mono text-xs text-muted-foreground whitespace-nowrap">
                                 {registro.ip || "—"}

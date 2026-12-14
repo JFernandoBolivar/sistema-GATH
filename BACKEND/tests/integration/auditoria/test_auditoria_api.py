@@ -44,7 +44,7 @@ def data(respuesta):
     return respuesta.json()['data']
 
 
-def crear(accion='personal.editar', modulo='personal', cedula=CEDULA, resultado='SUCCESS', user_agent='Mozilla/5.0', **extra):
+def crear(accion='personal.editar', modulo='personal', cedula=CEDULA, resultado='SUCCESS', user_agent='Mozilla/5.0', recurso_tipo='Employee', recurso_id='1', **extra):
     return AuditoriaLog.objects.create(
         trace_id='t',
         actor_id=1,
@@ -52,8 +52,8 @@ def crear(accion='personal.editar', modulo='personal', cedula=CEDULA, resultado=
         actor_rol='ANALISTA',
         modulo=modulo,
         accion=accion,
-        recurso_tipo='Employee',
-        recurso_id='1',
+        recurso_tipo=recurso_tipo,
+        recurso_id=recurso_id,
         ip_origen='10.0.0.1',
         user_agent=user_agent,
         resultado=resultado,
@@ -217,3 +217,16 @@ def test_expone_el_dispositivo_clasificado_y_no_el_user_agent_crudo():
     fila = data(cliente(PERMISO_VER_LOGS).get(BASE))['resultados'][0]
     assert fila['dispositivo'] == 'SISTEMA'
     assert fila['user_agent'] == 'node'
+
+
+def test_busca_recurso_por_cedula_o_nombre_y_muestra_la_etiqueta(empleados):
+    crear(recurso_id=CEDULA)
+    api = cliente(PERMISO_VER_LOGS)
+
+    por_nombre = data(api.get(f'{BASE}?recurso=Ana'))
+    assert por_nombre['total'] == 1
+    assert por_nombre['resultados'][0]['recurso_etiqueta'] == f'Ana Pérez ({CEDULA})'
+
+    por_cedula = data(api.get(f'{BASE}?recurso={CEDULA}'))
+    assert por_cedula['total'] == 1
+    assert por_cedula['resultados'][0]['recurso_etiqueta'].endswith(f'({CEDULA})')
