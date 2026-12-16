@@ -135,7 +135,6 @@ export function FormularioPuesto({
 
   const num = (v: string): number | null => (v ? Number(v) : null);
   const cargoSeleccionado = cat?.cargos.find((c) => c.id === datos.cargoId);
-  const etiquetaPuesto = cargoSeleccionado?.nombre ?? (datos.titulo || "Cargo sin catalogar");
 
   function guardar() {
     setError(null);
@@ -199,7 +198,7 @@ export function FormularioPuesto({
                 <div>
                   <h3 className="text-sm font-semibold">Cargo y clasificación</h3>
                   <p className="text-xs text-muted-foreground">
-                    El título del puesto se toma del cargo seleccionado.
+                    Seleccione el cargo del catálogo y, si aplica, su clasificación.
                   </p>
                 </div>
               </div>
@@ -223,10 +222,6 @@ export function FormularioPuesto({
                     placeholder="Seleccione el cargo"
                     searchPlaceholder="Buscar cargo…"
                   />
-                  <div className="flex flex-wrap items-center gap-2 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-xs">
-                    <span className="text-muted-foreground">Título del puesto:</span>
-                    <span className="font-semibold text-foreground">{etiquetaPuesto}</span>
-                  </div>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="flex flex-col gap-1.5">
