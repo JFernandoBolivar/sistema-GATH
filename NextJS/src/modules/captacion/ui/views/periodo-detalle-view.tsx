@@ -166,7 +166,7 @@ export function FormularioPuesto({
 
   return (
     <Dialog open onOpenChange={(v) => (!v && !pendiente ? onCerrar() : undefined)}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{puesto ? "Editar cargo" : "Agregar cargo al período"}</DialogTitle>
           <DialogDescription>
@@ -282,7 +282,7 @@ export function FormularioPuesto({
                     searchPlaceholder="Buscar dependencia…"
                   />
                 </div>
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <div className="flex flex-col gap-1.5">
                     <Label htmlFor="pue-general">Dirección general / Oficina</Label>
                     <Combobox
@@ -316,7 +316,7 @@ export function FormularioPuesto({
                       disabled={!datos.direccionGeneralId || lineas.cargando}
                     />
                   </div>
-                  <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-col gap-1.5 sm:col-span-2">
                     <Label htmlFor="pue-coordinacion">Coordinación</Label>
                     <Combobox
                       id="pue-coordinacion"

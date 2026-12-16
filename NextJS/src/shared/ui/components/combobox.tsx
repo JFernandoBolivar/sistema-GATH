@@ -101,7 +101,10 @@ export function Combobox({
           <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
+      <PopoverContent
+        className="w-[min(28rem,calc(100vw-2rem))] min-w-[var(--radix-popover-trigger-width)] p-0"
+        align="start"
+      >
         <Command>
           <CommandInput placeholder={searchPlaceholder} />
           <CommandList>
@@ -123,7 +126,7 @@ export function Combobox({
                         option.value === value ? "opacity-100" : "opacity-0",
                       )}
                     />
-                    <span className="truncate">{option.label}</span>
+                    <span className="whitespace-normal break-words text-left leading-snug">{option.label}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -145,7 +148,7 @@ export function Combobox({
                         option.value === value ? "opacity-100" : "opacity-0",
                       )}
                     />
-                    <span className="truncate">{option.label}</span>
+                    <span className="whitespace-normal break-words text-left leading-snug">{option.label}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>
