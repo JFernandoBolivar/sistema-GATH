@@ -91,8 +91,8 @@ describe("FormularioRequisito", () => {
       />,
     );
 
-    await user.click(screen.getByRole("combobox", { name: /Campo a validar/ }));
-    await user.click(await screen.findByRole("option", { name: "Año de graduación" }));
+    await user.click(screen.getByRole("radio", { name: /Formación académica/ }));
+    await user.click(screen.getByRole("radio", { name: /Año de graduación/ }));
     expect(screen.getByText(/Año en que obtuvo el título/)).toBeInTheDocument();
     expect(screen.queryByText(/academico\.anio/)).not.toBeInTheDocument();
     await user.type(screen.getByLabelText(/Descripción/), "Graduado en los últimos años");
@@ -122,8 +122,8 @@ describe("FormularioRequisito", () => {
     );
 
     await user.click(screen.getByRole("radio", { name: /Legal/ }));
-    await user.click(screen.getByRole("combobox", { name: /Campo a validar/ }));
-    await user.click(await screen.findByRole("option", { name: "Nacionalidad" }));
+    await user.click(screen.getByRole("radio", { name: /Datos personales/ }));
+    await user.click(screen.getByRole("radio", { name: /Nacionalidad/ }));
     await user.type(screen.getByLabelText(/Descripción/), "Ser venezolano");
     await user.click(screen.getByRole("button", { name: "Guardar" }));
 

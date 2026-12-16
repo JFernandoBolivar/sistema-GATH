@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   Briefcase,
   Building2,
+  CalendarClock,
   Check,
   CheckCircle2,
   Copy,
@@ -15,8 +16,10 @@ import {
   DoorOpen,
   Download,
   FileText,
+  GraduationCap,
   Info,
   Landmark,
+  Languages,
   ListChecks,
   Loader2,
   Pencil,
@@ -25,6 +28,7 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
+  UserRound,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -429,14 +433,21 @@ const DETALLE_CATEGORIA: Record<
 
 const OPERADORES_CON_VALOR = new Set(["MAYOR_IGUAL", "MENOR_IGUAL", "IGUAL", "CONTIENE"]);
 
-const GRUPOS_CAMPOS_REQUISITO = Array.from(
+const ICONO_POR_GRUPO: Record<string, LucideIcon> = {
+  "Formación académica": GraduationCap,
+  "Experiencia laboral": Briefcase,
+  "Currículum": FileText,
+  "Disponibilidad": CalendarClock,
+  "Idiomas y certificaciones": Languages,
+  "Datos personales": UserRound,
+};
+
+const GRUPOS_CAMPO_REQUISITO = Array.from(
   new Set(CAMPOS_REQUISITO.map((c) => c.grupo)),
 ).map((grupo) => ({
-  etiqueta: grupo,
-  opciones: CAMPOS_REQUISITO.filter((c) => c.grupo === grupo).map((c) => ({
-    value: c.valor,
-    label: c.etiqueta,
-  })),
+  grupo,
+  icono: ICONO_POR_GRUPO[grupo] ?? FileText,
+  campos: CAMPOS_REQUISITO.filter((c) => c.grupo === grupo),
 }));
 
 export function FormularioRequisito({
@@ -450,12 +461,24 @@ export function FormularioRequisito({
   } : REQUISITO_VACIO);
   const [error, setError] = useState<string | null>(null);
   const [pendiente, iniciar] = useTransition();
+  const [grupoActivo, setGrupoActivo] = useState<string>(() => {
+    const inicial = CAMPOS_REQUISITO.find((c) => c.valor === (requisito?.campo ?? ""));
+    if (inicial) return inicial.grupo;
+    return requisito?.campo ? "personalizado" : "";
+  });
   const exigeJustificacion = datos.categoria === "LEGAL" || datos.categoria === "INSTITUCIONAL";
   const campoSeleccionado = CAMPOS_REQUISITO.find((c) => c.valor === datos.campo);
   const campoPersonalizado = datos.campo !== "" && !campoSeleccionado;
-  const opcionesPersonalizadas = campoPersonalizado
-    ? [{ value: datos.campo, label: "Campo personalizado (actual)" }]
-    : [];
+  const camposDelGrupo = grupoActivo === "personalizado"
+    ? []
+    : GRUPOS_CAMPO_REQUISITO.find((g) => g.grupo === grupoActivo)?.campos ?? [];
+
+  function elegirGrupo(grupo: string) {
+    setGrupoActivo(grupo);
+    if (grupo === "personalizado") return;
+    const actual = CAMPOS_REQUISITO.find((c) => c.valor === datos.campo);
+    if (!actual || actual.grupo !== grupo) setDatos((d) => ({ ...d, campo: "" }));
+  }
 
   function guardar() {
     setError(null);
@@ -561,24 +584,99 @@ export function FormularioRequisito({
               </div>
             </div>
             <div className="mt-4 grid gap-4">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="req-campo">Campo a validar *</Label>
-                <Combobox
-                  id="req-campo"
-                  options={opcionesPersonalizadas}
-                  grupos={GRUPOS_CAMPOS_REQUISITO}
-                  value={datos.campo}
-                  onChange={(v) => setDatos((d) => ({ ...d, campo: v }))}
-                  placeholder="Seleccione el dato a evaluar"
-                  searchPlaceholder="Buscar dato…"
-                />
-                <p className="text-xs text-muted-foreground">
-                  {campoSeleccionado?.ayuda
-                    ?? (campoPersonalizado
-                      ? "Campo existente no catalogado. Puede conservarlo o elegir uno de la lista."
-                      : "Elija qué dato del expediente del postulante se evaluará.")}
-                </p>
+              <div className="flex flex-col gap-2">
+                <div>
+                  <Label>Grupo de datos *</Label>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Elija primero el grupo al que pertenece el dato que desea evaluar.
+                  </p>
+                </div>
+                <div role="radiogroup" aria-label="Grupo de datos" className="grid gap-2 sm:grid-cols-3">
+                  {GRUPOS_CAMPO_REQUISITO.map(({ grupo, icono: Icono }) => {
+                    const activo = grupoActivo === grupo;
+                    return (
+                      <button
+                        key={grupo}
+                        type="button"
+                        role="radio"
+                        aria-checked={activo}
+                        onClick={() => elegirGrupo(grupo)}
+                        className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm font-medium transition-all ${
+                          activo
+                            ? "border-primary bg-primary/5 text-foreground shadow-sm ring-1 ring-primary/20"
+                            : "border-border/70 bg-background text-muted-foreground hover:border-primary/40 hover:bg-muted/30 hover:text-foreground"
+                        }`}
+                      >
+                        <Icono className={`size-4 shrink-0 ${activo ? "text-primary" : "text-muted-foreground"}`} aria-hidden />
+                        <span className="min-w-0 flex-1">{grupo}</span>
+                        {activo ? <CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden /> : null}
+                      </button>
+                    );
+                  })}
+                  {campoPersonalizado ? (
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={grupoActivo === "personalizado"}
+                      onClick={() => elegirGrupo("personalizado")}
+                      className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm font-medium transition-all ${
+                        grupoActivo === "personalizado"
+                          ? "border-primary bg-primary/5 text-foreground shadow-sm ring-1 ring-primary/20"
+                          : "border-border/70 bg-background text-muted-foreground hover:border-primary/40 hover:bg-muted/30 hover:text-foreground"
+                      }`}
+                    >
+                      <Info className={`size-4 shrink-0 ${grupoActivo === "personalizado" ? "text-primary" : "text-muted-foreground"}`} aria-hidden />
+                      <span className="min-w-0 flex-1">Personalizado</span>
+                      {grupoActivo === "personalizado" ? <CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden /> : null}
+                    </button>
+                  ) : null}
+                </div>
               </div>
+
+              {grupoActivo === "" ? (
+                <p className="rounded-md border border-dashed border-border/70 bg-background p-3 text-xs text-muted-foreground">
+                  Seleccione arriba el grupo de datos para ver los campos disponibles.
+                </p>
+              ) : grupoActivo === "personalizado" ? (
+                <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
+                  <p className="text-sm font-medium">Campo personalizado (actual)</p>
+                  <p className="text-xs text-muted-foreground">
+                    Este requisito usa un campo no catalogado. Se conservará si guarda sin elegir otro.
+                  </p>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <Label>Campo a validar *</Label>
+                  <div role="radiogroup" aria-label="Campo a validar" className="grid gap-2 sm:grid-cols-2">
+                    {camposDelGrupo.map((c) => {
+                      const seleccionado = datos.campo === c.valor;
+                      return (
+                        <button
+                          key={c.valor}
+                          type="button"
+                          role="radio"
+                          aria-checked={seleccionado}
+                          onClick={() => setDatos((d) => ({ ...d, campo: c.valor }))}
+                          className={`flex flex-col items-start gap-1 rounded-lg border p-3 text-left transition-all ${
+                            seleccionado
+                              ? "border-primary bg-primary/5 shadow-sm ring-1 ring-primary/20"
+                              : "border-border/70 bg-background hover:border-primary/40 hover:bg-muted/30"
+                          }`}
+                        >
+                          <span className="flex w-full items-center justify-between gap-2">
+                            <span className="text-sm font-medium">{c.etiqueta}</span>
+                            {seleccionado ? <CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden /> : null}
+                          </span>
+                          <span className="text-xs text-muted-foreground">Ej. {c.ejemplo}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {campoSeleccionado?.ayuda ?? "Seleccione el dato que se evaluará."}
+                  </p>
+                </div>
+              )}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                   <Label>Comparación *</Label>
