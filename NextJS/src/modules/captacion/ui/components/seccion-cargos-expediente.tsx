@@ -19,6 +19,8 @@ import {
   ETAPA_DOCUMENTO,
   OPERADORES,
   PRIORIDAD_POSTULACION,
+  etiquetaCampoRequisito,
+  textoOperadorRequisito,
   type CategoriaRequisito,
   type DatosDocumento,
   type DatosPostulacionCargo,
@@ -194,7 +196,8 @@ function DialogoEvaluar({ postulacion, onCerrar, onGuardado }: { postulacion: Po
                           <StatusBadge texto={res.texto} tono={res.tono} />
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {r.campo} {r.operador.toLowerCase()} {r.valorEsperado || "(cualquier valor)"}
+                          {etiquetaCampoRequisito(r.campo)} {textoOperadorRequisito(r.operador).toLowerCase()}
+                          {r.valorEsperado ? ` ${r.valorEsperado}` : " (cualquier valor)"}
                           {r.valorEncontrado ? ` · encontrado: ${r.valorEncontrado}` : ""}
                         </p>
                         {r.detalle ? <p className="mt-1 text-xs text-warning">{r.detalle}</p> : null}

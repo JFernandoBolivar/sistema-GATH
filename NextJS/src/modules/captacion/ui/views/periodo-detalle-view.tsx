@@ -4,7 +4,30 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import useSWR from "swr";
-import { ArrowLeft, Briefcase, Building2, Check, Copy, DoorClosed, DoorOpen, Download, FileText, Loader2, Pencil, Plus, Trash2, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  Briefcase,
+  Building2,
+  Check,
+  CheckCircle2,
+  Copy,
+  DoorClosed,
+  DoorOpen,
+  Download,
+  FileText,
+  Info,
+  Landmark,
+  ListChecks,
+  Loader2,
+  Pencil,
+  Plus,
+  Scale,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -37,6 +60,8 @@ import {
   ESTADO_PERIODO,
   ETAPA_DOCUMENTO,
   OPERADORES,
+  etiquetaCampoRequisito,
+  textoOperadorRequisito,
   type CategoriaRequisito,
   type DatosDocumento,
   type DatosPuesto,
@@ -375,7 +400,46 @@ const REQUISITO_VACIO: DatosRequisito = {
   categoria: "DESEABLE", campo: "", operador: "TIENE", valor: "", descripcion: "", justificacion: "", orden: 0, activo: true,
 };
 
-function FormularioRequisito({
+const ORDEN_CATEGORIAS: CategoriaRequisito[] = ["DESEABLE", "INFORMATIVO", "LEGAL", "INSTITUCIONAL"];
+const DETALLE_CATEGORIA: Record<
+  CategoriaRequisito,
+  { descripcion: string; bloquea: boolean; icono: LucideIcon }
+> = {
+  DESEABLE: {
+    descripcion: "Suma méritos al postulante; no impide avanzar.",
+    bloquea: false,
+    icono: Sparkles,
+  },
+  INFORMATIVO: {
+    descripcion: "Es un dato de referencia; no bloquea.",
+    bloquea: false,
+    icono: Info,
+  },
+  LEGAL: {
+    descripcion: "Lo exige la ley; si no se cumple, puede bloquear.",
+    bloquea: true,
+    icono: Scale,
+  },
+  INSTITUCIONAL: {
+    descripcion: "Lo exige la institución; si no se cumple, puede bloquear.",
+    bloquea: true,
+    icono: Landmark,
+  },
+};
+
+const OPERADORES_CON_VALOR = new Set(["MAYOR_IGUAL", "MENOR_IGUAL", "IGUAL", "CONTIENE"]);
+
+const GRUPOS_CAMPOS_REQUISITO = Array.from(
+  new Set(CAMPOS_REQUISITO.map((c) => c.grupo)),
+).map((grupo) => ({
+  etiqueta: grupo,
+  opciones: CAMPOS_REQUISITO.filter((c) => c.grupo === grupo).map((c) => ({
+    value: c.valor,
+    label: c.etiqueta,
+  })),
+}));
+
+export function FormularioRequisito({
   puestoId, requisito, onCerrar, onGuardado,
 }: {
   puestoId: string; requisito: Requisito | null; onCerrar: () => void; onGuardado: () => void;
@@ -387,13 +451,32 @@ function FormularioRequisito({
   const [error, setError] = useState<string | null>(null);
   const [pendiente, iniciar] = useTransition();
   const exigeJustificacion = datos.categoria === "LEGAL" || datos.categoria === "INSTITUCIONAL";
+  const campoSeleccionado = CAMPOS_REQUISITO.find((c) => c.valor === datos.campo);
+  const campoPersonalizado = datos.campo !== "" && !campoSeleccionado;
+  const opcionesPersonalizadas = campoPersonalizado
+    ? [{ value: datos.campo, label: "Campo personalizado (actual)" }]
+    : [];
 
   function guardar() {
     setError(null);
+    if (!datos.campo) return setError("Seleccione el dato que desea evaluar.");
+    if (!datos.descripcion.trim()) return setError("Indique la descripción del requisito.");
+    if (exigeJustificacion && !datos.justificacion.trim()) {
+      return setError("La justificación es obligatoria para requisitos legales o institucionales.");
+    }
+    if (OPERADORES_CON_VALOR.has(datos.operador) && !datos.valor.trim()) {
+      return setError("Indique el valor esperado para la comparación seleccionada.");
+    }
+    const limpio: DatosRequisito = {
+      ...datos,
+      valor: datos.valor.trim(),
+      descripcion: datos.descripcion.trim(),
+      justificacion: datos.justificacion.trim(),
+    };
     iniciar(async () => {
       const r = requisito
-        ? await editarRequisitoAction(requisito.id, datos)
-        : await crearRequisitoAction(puestoId, datos);
+        ? await editarRequisitoAction(requisito.id, limpio)
+        : await crearRequisitoAction(puestoId, limpio);
       if (!r.ok) return setError(r.error);
       toast.success(requisito ? "Requisito actualizado." : "Requisito agregado.");
       onGuardado();
@@ -403,61 +486,184 @@ function FormularioRequisito({
 
   return (
     <Dialog open onOpenChange={(v) => (!v && !pendiente ? onCerrar() : undefined)}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{requisito ? "Editar requisito" : "Agregar requisito"}</DialogTitle>
           <DialogDescription>
-            Todo requisito nace como deseable o informativo. Para que bloquee, debe ser legal o institucional y llevar justificación.
+            Defina qué se exige al postulante. El tipo determina si el requisito puede bloquear la
+            postulación; los requisitos legales e institucionales requieren justificación.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label>Categoría *</Label>
-              <Select value={datos.categoria} onValueChange={(v) => setDatos((d) => ({ ...d, categoria: v as CategoriaRequisito }))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {(Object.keys(CATEGORIA_REQUISITO) as CategoriaRequisito[]).map((c) => (
-                    <SelectItem key={c} value={c}>{CATEGORIA_REQUISITO[c].texto}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+        <div className="flex flex-col gap-4">
+          <section className="rounded-xl border border-border/70 bg-muted/15 p-4">
+            <div className="flex items-start gap-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <ListChecks className="size-4.5" aria-hidden />
+              </span>
+              <div>
+                <h3 className="text-sm font-semibold">Tipo de requisito</h3>
+                <p className="text-xs text-muted-foreground">
+                  Elija si es un mérito, una referencia o una condición obligatoria.
+                </p>
+              </div>
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>Operador *</Label>
-              <Select value={datos.operador} onValueChange={(v) => setDatos((d) => ({ ...d, operador: v }))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {OPERADORES.map(([valor, texto]) => <SelectItem key={valor} value={valor}>{texto}</SelectItem>)}
-                </SelectContent>
-              </Select>
+            <div
+              role="radiogroup"
+              aria-label="Tipo de requisito"
+              className="mt-4 grid gap-3 sm:grid-cols-2"
+            >
+              {ORDEN_CATEGORIAS.map((c) => {
+                const detalle = DETALLE_CATEGORIA[c];
+                const Icono = detalle.icono;
+                const seleccionada = datos.categoria === c;
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    role="radio"
+                    aria-checked={seleccionada}
+                    onClick={() => setDatos((d) => ({ ...d, categoria: c }))}
+                    className={`flex w-full flex-col items-start gap-1.5 rounded-xl border p-3 text-left transition-all ${
+                      seleccionada
+                        ? "border-primary bg-primary/5 shadow-sm ring-1 ring-primary/20"
+                        : "border-border/70 bg-background hover:border-primary/40 hover:bg-muted/30"
+                    }`}
+                  >
+                    <span className="flex w-full items-center justify-between gap-2">
+                      <span className="flex items-center gap-2 text-sm font-semibold">
+                        <Icono className="size-4 text-primary" aria-hidden />
+                        {CATEGORIA_REQUISITO[c].texto}
+                      </span>
+                      {seleccionada ? (
+                        <CheckCircle2 className="size-4 text-primary" aria-hidden />
+                      ) : null}
+                    </span>
+                    <span className="text-xs text-muted-foreground">{detalle.descripcion}</span>
+                    <span className="text-[11px] font-medium text-muted-foreground">
+                      {detalle.bloquea ? "Puede bloquear la postulación" : "No bloquea la postulación"}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="req-campo">Campo *</Label>
-              <Input id="req-campo" list="campos-requisito" value={datos.campo} maxLength={80} onChange={(e) => setDatos((d) => ({ ...d, campo: e.target.value }))} placeholder="Ej. academico.nivel" />
-              <datalist id="campos-requisito">
-                {CAMPOS_REQUISITO.map((c) => <option key={c} value={c} />)}
-              </datalist>
+          </section>
+
+          <section className="rounded-xl border border-border/70 bg-muted/15 p-4">
+            <div className="flex items-start gap-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <FileText className="size-4.5" aria-hidden />
+              </span>
+              <div>
+                <h3 className="text-sm font-semibold">Dato a evaluar</h3>
+                <p className="text-xs text-muted-foreground">
+                  Seleccione el dato del expediente y cómo se comparará con el valor esperado.
+                </p>
+              </div>
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="req-valor">Valor esperado</Label>
-              <Input id="req-valor" value={datos.valor} maxLength={200} onChange={(e) => setDatos((d) => ({ ...d, valor: e.target.value }))} />
+            <div className="mt-4 grid gap-4">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="req-campo">Campo a validar *</Label>
+                <Combobox
+                  id="req-campo"
+                  options={opcionesPersonalizadas}
+                  grupos={GRUPOS_CAMPOS_REQUISITO}
+                  value={datos.campo}
+                  onChange={(v) => setDatos((d) => ({ ...d, campo: v }))}
+                  placeholder="Seleccione el dato a evaluar"
+                  searchPlaceholder="Buscar dato…"
+                />
+                <p className="text-xs text-muted-foreground">
+                  {campoSeleccionado?.ayuda
+                    ?? (campoPersonalizado
+                      ? "Campo existente no catalogado. Puede conservarlo o elegir uno de la lista."
+                      : "Elija qué dato del expediente del postulante se evaluará.")}
+                </p>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-1.5">
+                  <Label>Comparación *</Label>
+                  <Select value={datos.operador} onValueChange={(v) => setDatos((d) => ({ ...d, operador: v }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {OPERADORES.map(([valor, texto]) => (
+                        <SelectItem key={valor} value={valor}>{texto}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Cómo se compara el dato del postulante con el valor esperado.
+                  </p>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="req-valor">Valor esperado</Label>
+                  <Input
+                    id="req-valor"
+                    value={datos.valor}
+                    maxLength={200}
+                    placeholder={campoSeleccionado?.ejemplo ? `Ej. ${campoSeleccionado.ejemplo}` : "Valor de referencia"}
+                    onChange={(e) => setDatos((d) => ({ ...d, valor: e.target.value }))}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Déjelo vacío si solo desea exigir que el dato exista.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="req-desc">Descripción *</Label>
+                <Textarea
+                  id="req-desc"
+                  value={datos.descripcion}
+                  maxLength={300}
+                  className="min-h-20"
+                  placeholder="Ej. Título universitario en telecomunicaciones"
+                  onChange={(e) => setDatos((d) => ({ ...d, descripcion: e.target.value }))}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Explique el requisito en palabras claras para el postulante y Captación.
+                </p>
+              </div>
             </div>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="req-desc">Descripción *</Label>
-            <Input id="req-desc" value={datos.descripcion} maxLength={300} onChange={(e) => setDatos((d) => ({ ...d, descripcion: e.target.value }))} placeholder="Ej. Título universitario en telecomunicaciones" />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="req-just">Justificación {exigeJustificacion ? "*" : "(opcional)"}</Label>
-            <Textarea id="req-just" value={datos.justificacion} maxLength={1000} className="min-h-20" onChange={(e) => setDatos((d) => ({ ...d, justificacion: e.target.value }))} />
-          </div>
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={datos.activo} onCheckedChange={(v) => setDatos((d) => ({ ...d, activo: v === true }))} />
-            Requisito activo
-          </label>
+          </section>
+
+          <section className="rounded-xl border border-border/70 bg-muted/15 p-4">
+            <div className="flex items-start gap-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <ShieldCheck className="size-4.5" aria-hidden />
+              </span>
+              <div>
+                <h3 className="text-sm font-semibold">Justificación y vigencia</h3>
+                <p className="text-xs text-muted-foreground">
+                  Indique por qué se solicita y si debe evaluarse en la convocatoria.
+                </p>
+              </div>
+            </div>
+            <div className="mt-4 grid gap-4">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="req-just">Justificación {exigeJustificacion ? "*" : "(opcional)"}</Label>
+                <Textarea
+                  id="req-just"
+                  value={datos.justificacion}
+                  maxLength={1000}
+                  className={`min-h-24 ${exigeJustificacion ? "border-warning/50" : ""}`}
+                  placeholder={exigeJustificacion ? "Explique la norma o decisión institucional que lo respalda" : "Opcional"}
+                  onChange={(e) => setDatos((d) => ({ ...d, justificacion: e.target.value }))}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {exigeJustificacion
+                    ? "Obligatoria: el requisito es legal o institucional y puede bloquear la postulación."
+                    : "Opcional para requisitos deseables o informativos."}
+                </p>
+              </div>
+              <label className="flex min-h-11 items-center gap-2 rounded-md border border-border/70 bg-background px-3 text-sm">
+                <Checkbox
+                  checked={datos.activo}
+                  onCheckedChange={(v) => setDatos((d) => ({ ...d, activo: v === true }))}
+                />
+                Requisito activo
+              </label>
+            </div>
+          </section>
+
           {error ? <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{error}</p> : null}
         </div>
         <DialogFooter>
@@ -723,7 +929,10 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
                               <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <StatusBadge texto={cat.texto} tono={cat.tono} />
-                                  <span className="text-sm font-medium">{r.campo} {r.operador.toLowerCase()} {r.valor}</span>
+                                  <span className="text-sm font-medium">
+                                    {etiquetaCampoRequisito(r.campo)} {textoOperadorRequisito(r.operador).toLowerCase()}
+                                    {r.valor ? ` ${r.valor}` : ""}
+                                  </span>
                                 </div>
                                 <p className="mt-1 text-sm text-muted-foreground">{r.descripcion}</p>
                                 {r.justificacion ? <p className="mt-1 text-xs text-muted-foreground">Justificación: {r.justificacion}</p> : null}

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -22,16 +22,25 @@ vi.mock("@/modules/cargos/infrastructure/actions/cargos-actions", () => ({
   getTiposNominaAction: vi.fn(async () => []),
 }));
 
-const { crearPuestoAction, editarPuestoAction } = vi.hoisted(() => ({
-  crearPuestoAction: vi.fn(async () => ({ ok: true, data: {} })),
-  editarPuestoAction: vi.fn(async () => ({ ok: true, data: {} })),
-}));
+const { crearPuestoAction, editarPuestoAction, crearRequisitoAction, editarRequisitoAction } =
+  vi.hoisted(() => ({
+    crearPuestoAction: vi.fn(async () => ({ ok: true, data: {} })),
+    editarPuestoAction: vi.fn(async () => ({ ok: true, data: {} })),
+    crearRequisitoAction: vi.fn(async () => ({ ok: true, data: {} })),
+    editarRequisitoAction: vi.fn(async () => ({ ok: true, data: {} })),
+  }));
 vi.mock("../../infrastructure/actions/periodos-actions", () => ({
   crearPuestoAction,
   editarPuestoAction,
+  crearRequisitoAction,
+  editarRequisitoAction,
 }));
 
-import { FormularioPuesto } from "./periodo-detalle-view";
+import { FormularioPuesto, FormularioRequisito } from "./periodo-detalle-view";
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
 
 describe("FormularioPuesto", () => {
   it("selecciona el cargo del catálogo y deriva el título del puesto", async () => {
@@ -66,5 +75,61 @@ describe("FormularioPuesto", () => {
         }),
       ),
     );
+  });
+});
+
+
+describe("FormularioRequisito", () => {
+  it("elige el campo desde etiquetas amigables y guarda la clave interna", async () => {
+    const user = userEvent.setup();
+    render(
+      <FormularioRequisito
+        puestoId="pue-1"
+        requisito={null}
+        onCerrar={vi.fn()}
+        onGuardado={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole("combobox", { name: /Campo a validar/ }));
+    await user.click(await screen.findByRole("option", { name: "Año de graduación" }));
+    expect(screen.getByText(/Año en que obtuvo el título/)).toBeInTheDocument();
+    expect(screen.queryByText(/academico\.anio/)).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText(/Descripción/), "Graduado en los últimos años");
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
+
+    await waitFor(() =>
+      expect(crearRequisitoAction).toHaveBeenCalledWith(
+        "pue-1",
+        expect.objectContaining({
+          campo: "academico.anio",
+          categoria: "DESEABLE",
+          descripcion: "Graduado en los últimos años",
+        }),
+      ),
+    );
+  });
+
+  it("exige justificación cuando el requisito es legal", async () => {
+    const user = userEvent.setup();
+    render(
+      <FormularioRequisito
+        puestoId="pue-1"
+        requisito={null}
+        onCerrar={vi.fn()}
+        onGuardado={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole("radio", { name: /Legal/ }));
+    await user.click(screen.getByRole("combobox", { name: /Campo a validar/ }));
+    await user.click(await screen.findByRole("option", { name: "Nacionalidad" }));
+    await user.type(screen.getByLabelText(/Descripción/), "Ser venezolano");
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
+
+    expect(
+      await screen.findByText(/La justificación es obligatoria para requisitos legales/),
+    ).toBeInTheDocument();
+    expect(crearRequisitoAction).not.toHaveBeenCalled();
   });
 });

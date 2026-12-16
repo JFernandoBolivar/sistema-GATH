@@ -353,23 +353,143 @@ export const OPERADORES = [
   ["CONTIENE", "Contiene"],
 ] as const;
 
-/** Campos conocidos del expediente para evaluar requisitos (A6). */
-export const CAMPOS_REQUISITO = [
-  "academico.nivel",
-  "academico.titulo",
-  "academico.institucion",
-  "academico.anio",
-  "experiencia.empresa",
-  "experiencia.cargo",
-  "experiencia.anios",
-  "experiencia.funciones",
-  "cv.url",
-  "disponibilidad.fecha",
-  "disponibilidad.modalidad",
-  "disponibilidad.movilidad",
-  "idiomas",
-  "certificaciones",
-  "referencias",
-  "estado_civil",
-  "nacionalidad",
-] as const;
+export interface CampoRequisito {
+  valor: string;
+  etiqueta: string;
+  grupo: string;
+  ayuda: string;
+  ejemplo: string;
+}
+
+/** Campos del expediente que se pueden evaluar, con nombres y ayudas para el usuario. */
+export const CAMPOS_REQUISITO: readonly CampoRequisito[] = [
+  {
+    valor: "academico.nivel",
+    etiqueta: "Nivel académico",
+    grupo: "Formación académica",
+    ayuda: "Nivel de estudios alcanzado por el postulante (técnico, universitario, postgrado...).",
+    ejemplo: "Universitario",
+  },
+  {
+    valor: "academico.titulo",
+    etiqueta: "Título obtenido",
+    grupo: "Formación académica",
+    ayuda: "Nombre del título o carrera declarada.",
+    ejemplo: "Ingeniero en Telecomunicaciones",
+  },
+  {
+    valor: "academico.institucion",
+    etiqueta: "Institución educativa",
+    grupo: "Formación académica",
+    ayuda: "Universidad, instituto o centro donde estudió.",
+    ejemplo: "Universidad Central de Venezuela",
+  },
+  {
+    valor: "academico.anio",
+    etiqueta: "Año de graduación",
+    grupo: "Formación académica",
+    ayuda: "Año en que obtuvo el título.",
+    ejemplo: "2020",
+  },
+  {
+    valor: "experiencia.empresa",
+    etiqueta: "Empresa u organismo",
+    grupo: "Experiencia laboral",
+    ayuda: "Dónde ha trabajado el postulante.",
+    ejemplo: "CONATEL",
+  },
+  {
+    valor: "experiencia.cargo",
+    etiqueta: "Cargo desempeñado",
+    grupo: "Experiencia laboral",
+    ayuda: "Puesto ocupado en su experiencia.",
+    ejemplo: "Analista",
+  },
+  {
+    valor: "experiencia.anios",
+    etiqueta: "Años de experiencia",
+    grupo: "Experiencia laboral",
+    ayuda: "Tiempo total de experiencia; el sistema lo calcula con las fechas declaradas.",
+    ejemplo: "3",
+  },
+  {
+    valor: "experiencia.funciones",
+    etiqueta: "Funciones realizadas",
+    grupo: "Experiencia laboral",
+    ayuda: "Descripción de las tareas que desempeñó.",
+    ejemplo: "Atención al usuario",
+  },
+  {
+    valor: "cv.url",
+    etiqueta: "Currículum adjunto",
+    grupo: "Currículum",
+    ayuda: "Archivo o enlace del currículum cargado por el postulante.",
+    ejemplo: "https://...",
+  },
+  {
+    valor: "disponibilidad.fecha",
+    etiqueta: "Fecha de disponibilidad",
+    grupo: "Disponibilidad",
+    ayuda: "Fecha en que el postulante puede incorporarse.",
+    ejemplo: "2027-01-15",
+  },
+  {
+    valor: "disponibilidad.modalidad",
+    etiqueta: "Modalidad de trabajo",
+    grupo: "Disponibilidad",
+    ayuda: "Presencial, híbrida o a distancia.",
+    ejemplo: "Presencial",
+  },
+  {
+    valor: "disponibilidad.movilidad",
+    etiqueta: "Disponibilidad para viajar",
+    grupo: "Disponibilidad",
+    ayuda: "Si puede desplazarse o cambiar de residencia.",
+    ejemplo: "Nacional",
+  },
+  {
+    valor: "idiomas",
+    etiqueta: "Idiomas",
+    grupo: "Idiomas y certificaciones",
+    ayuda: "Idiomas declarados por el postulante (nombre y nivel).",
+    ejemplo: "Inglés B2",
+  },
+  {
+    valor: "certificaciones",
+    etiqueta: "Certificaciones o cursos",
+    grupo: "Idiomas y certificaciones",
+    ayuda: "Cursos y certificaciones declaradas.",
+    ejemplo: "ITIL Foundation",
+  },
+  {
+    valor: "referencias",
+    etiqueta: "Referencias personales o laborales",
+    grupo: "Idiomas y certificaciones",
+    ayuda: "Contactos de referencia del postulante.",
+    ejemplo: "María Pérez",
+  },
+  {
+    valor: "estado_civil",
+    etiqueta: "Estado civil",
+    grupo: "Datos personales",
+    ayuda: "Estado civil declarado.",
+    ejemplo: "Soltero",
+  },
+  {
+    valor: "nacionalidad",
+    etiqueta: "Nacionalidad",
+    grupo: "Datos personales",
+    ayuda: "Nacionalidad declarada (Venezolana o Extranjera).",
+    ejemplo: "Venezolana",
+  },
+];
+
+/** Etiqueta legible de un campo de requisito; conserva los campos personalizados. */
+export function etiquetaCampoRequisito(valor: string): string {
+  return CAMPOS_REQUISITO.find((c) => c.valor === valor)?.etiqueta ?? "Campo personalizado";
+}
+
+/** Texto legible de un operador de requisito. */
+export function textoOperadorRequisito(valor: string): string {
+  return OPERADORES.find(([v]) => v === valor)?.[1] ?? valor;
+}
