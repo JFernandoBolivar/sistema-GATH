@@ -110,6 +110,31 @@ describe("FormularioRequisito", () => {
     );
   });
 
+  it("permite guardar y seguir agregando otro requisito sin cerrar la modal", async () => {
+    const onCerrar = vi.fn();
+    const onGuardado = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <FormularioRequisito
+        puestoId="pue-1"
+        requisito={null}
+        onCerrar={onCerrar}
+        onGuardado={onGuardado}
+      />,
+    );
+
+    await user.click(screen.getByRole("radio", { name: /Formación académica/ }));
+    await user.click(screen.getByRole("radio", { name: /Nivel académico/ }));
+    await user.type(screen.getByLabelText(/Descripción/), "Nivel universitario");
+    await user.click(screen.getByRole("button", { name: "Guardar y agregar otro" }));
+
+    await waitFor(() => expect(crearRequisitoAction).toHaveBeenCalledTimes(1));
+    expect(onGuardado).toHaveBeenCalled();
+    expect(onCerrar).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/Descripción/)).toHaveValue("");
+    expect(screen.queryByRole("radio", { name: /Nivel académico/ })).not.toBeInTheDocument();
+  });
+
   it("exige justificación cuando el requisito es legal", async () => {
     const user = userEvent.setup();
     render(

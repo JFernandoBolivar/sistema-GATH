@@ -480,7 +480,7 @@ export function FormularioRequisito({
     if (!actual || actual.grupo !== grupo) setDatos((d) => ({ ...d, campo: "" }));
   }
 
-  function guardar() {
+  function guardar(agregarOtro = false) {
     setError(null);
     if (!datos.campo) return setError("Seleccione el dato que desea evaluar.");
     if (!datos.descripcion.trim()) return setError("Indique la descripción del requisito.");
@@ -501,8 +501,15 @@ export function FormularioRequisito({
         ? await editarRequisitoAction(requisito.id, limpio)
         : await crearRequisitoAction(puestoId, limpio);
       if (!r.ok) return setError(r.error);
-      toast.success(requisito ? "Requisito actualizado." : "Requisito agregado.");
       onGuardado();
+      if (agregarOtro) {
+        setDatos(REQUISITO_VACIO);
+        setGrupoActivo("");
+        setError(null);
+        toast.success("Requisito agregado. Puede agregar otro.");
+        return;
+      }
+      toast.success(requisito ? "Requisito actualizado." : "Requisito agregado.");
       onCerrar();
     });
   }
@@ -580,6 +587,7 @@ export function FormularioRequisito({
                 <h3 className="text-sm font-semibold">Dato a evaluar</h3>
                 <p className="text-xs text-muted-foreground">
                   Seleccione el dato del expediente y cómo se comparará con el valor esperado.
+                  Cada requisito evalúa un solo dato: para exigir varios, agregue un requisito por cada uno.
                 </p>
               </div>
             </div>
@@ -766,7 +774,12 @@ export function FormularioRequisito({
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onCerrar} disabled={pendiente}>Cancelar</Button>
-          <Button type="button" onClick={guardar} disabled={pendiente}>{pendiente ? "Guardando…" : "Guardar"}</Button>
+          {!requisito ? (
+            <Button type="button" variant="outline" onClick={() => guardar(true)} disabled={pendiente}>
+              Guardar y agregar otro
+            </Button>
+          ) : null}
+          <Button type="button" onClick={() => guardar()} disabled={pendiente}>{pendiente ? "Guardando…" : "Guardar"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
