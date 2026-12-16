@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import useSWR from "swr";
-import { ArrowLeft, Check, Copy, DoorClosed, DoorOpen, Download, FileText, Loader2, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { ArrowLeft, Briefcase, Building2, Check, Copy, DoorClosed, DoorOpen, Download, FileText, Loader2, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -184,143 +184,186 @@ export function FormularioPuesto({
             <Loader2 className="size-4 animate-spin" aria-hidden /> Cargando catálogos…
           </p>
         ) : (
-          <div className="grid gap-4">
+          <div className="flex flex-col gap-4">
             {puesto && puesto.cargoId === null ? (
               <p role="note" className="rounded-md border border-warning/40 bg-warning/5 p-3 text-sm">
                 Este cargo se creó con texto libre. Seleccione el cargo del catálogo para guardarlo.
               </p>
             ) : null}
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="pue-cargo">Cargo *</Label>
-              <Combobox
-                id="pue-cargo"
-                options={aOpciones(cat.cargos)}
-                value={datos.cargoId ? String(datos.cargoId) : ""}
-                onChange={(v) => {
-                  const id = num(v);
-                  const item = cat.cargos.find((c) => c.id === id);
-                  setDatos((d) => ({
-                    ...d,
-                    cargoId: id,
-                    titulo: item?.nombre ?? d.titulo,
-                    codigo: item?.codigo ?? d.codigo,
-                  }));
-                }}
-                placeholder="Seleccione el cargo"
-                searchPlaceholder="Buscar cargo…"
-              />
-              <p className="text-xs text-muted-foreground">
-                Título del puesto: <span className="font-medium text-foreground">{etiquetaPuesto}</span>
-              </p>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="pue-especifico">Cargo específico</Label>
-                <Combobox
-                  id="pue-especifico"
-                  options={aOpciones(cat.especificos)}
-                  value={datos.cargoEspecificoId ? String(datos.cargoEspecificoId) : ""}
-                  onChange={(v) => setDatos((d) => ({ ...d, cargoEspecificoId: num(v) }))}
-                  placeholder="Opcional"
-                  searchPlaceholder="Buscar cargo específico…"
-                />
+
+            <section className="rounded-xl border border-border/70 bg-muted/15 p-4">
+              <div className="flex items-start gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Briefcase className="size-4.5" aria-hidden />
+                </span>
+                <div>
+                  <h3 className="text-sm font-semibold">Cargo y clasificación</h3>
+                  <p className="text-xs text-muted-foreground">
+                    El título del puesto se toma del cargo seleccionado.
+                  </p>
+                </div>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="pue-nomina">Tipo de nómina</Label>
-                <Combobox
-                  id="pue-nomina"
-                  options={aOpciones(cat.nominas)}
-                  value={datos.tipoNominaId ? String(datos.tipoNominaId) : ""}
-                  onChange={(v) => setDatos((d) => ({ ...d, tipoNominaId: num(v) }))}
-                  placeholder="Opcional"
-                  searchPlaceholder="Buscar nómina…"
-                />
+              <div className="mt-4 grid gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="pue-cargo">Cargo *</Label>
+                  <Combobox
+                    id="pue-cargo"
+                    options={aOpciones(cat.cargos)}
+                    value={datos.cargoId ? String(datos.cargoId) : ""}
+                    onChange={(v) => {
+                      const id = num(v);
+                      const item = cat.cargos.find((c) => c.id === id);
+                      setDatos((d) => ({
+                        ...d,
+                        cargoId: id,
+                        titulo: item?.nombre ?? d.titulo,
+                        codigo: item?.codigo ?? d.codigo,
+                      }));
+                    }}
+                    placeholder="Seleccione el cargo"
+                    searchPlaceholder="Buscar cargo…"
+                  />
+                  <div className="flex flex-wrap items-center gap-2 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-xs">
+                    <span className="text-muted-foreground">Título del puesto:</span>
+                    <span className="font-semibold text-foreground">{etiquetaPuesto}</span>
+                  </div>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="pue-especifico">Cargo específico</Label>
+                    <Combobox
+                      id="pue-especifico"
+                      options={aOpciones(cat.especificos)}
+                      value={datos.cargoEspecificoId ? String(datos.cargoEspecificoId) : ""}
+                      onChange={(v) => setDatos((d) => ({ ...d, cargoEspecificoId: num(v) }))}
+                      placeholder="Opcional"
+                      searchPlaceholder="Buscar cargo específico…"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="pue-nomina">Tipo de nómina</Label>
+                    <Combobox
+                      id="pue-nomina"
+                      options={aOpciones(cat.nominas)}
+                      value={datos.tipoNominaId ? String(datos.tipoNominaId) : ""}
+                      onChange={(v) => setDatos((d) => ({ ...d, tipoNominaId: num(v) }))}
+                      placeholder="Opcional"
+                      searchPlaceholder="Buscar nómina…"
+                    />
+                  </div>
+                </div>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="pue-dependencia">Dependencia *</Label>
-                <Combobox
-                  id="pue-dependencia"
-                  options={aOpciones(cat.dependencias)}
-                  value={datos.dependenciaId ? String(datos.dependenciaId) : ""}
-                  onChange={(v) =>
-                    setDatos((d) => ({
-                      ...d,
-                      dependenciaId: num(v),
-                      direccionGeneralId: null,
-                      direccionLineaId: null,
-                      coordinacionId: null,
-                    }))
-                  }
-                  placeholder="Seleccione la dependencia"
-                  searchPlaceholder="Buscar dependencia…"
-                />
+            </section>
+
+            <section className="rounded-xl border border-border/70 bg-muted/15 p-4">
+              <div className="flex items-start gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Building2 className="size-4.5" aria-hidden />
+                </span>
+                <div>
+                  <h3 className="text-sm font-semibold">Ubicación organizativa</h3>
+                  <p className="text-xs text-muted-foreground">
+                    Indique la dependencia y, si aplica, la dirección y coordinación donde se desempeñará el cargo.
+                  </p>
+                </div>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="pue-general">Dirección general / Oficina</Label>
-                <Combobox
-                  id="pue-general"
-                  options={aOpciones(generales.items)}
-                  value={datos.direccionGeneralId ? String(datos.direccionGeneralId) : ""}
-                  onChange={(v) =>
-                    setDatos((d) => ({
-                      ...d,
-                      direccionGeneralId: num(v),
-                      direccionLineaId: null,
-                      coordinacionId: null,
-                    }))
-                  }
-                  placeholder={datos.dependenciaId ? (generales.cargando ? "Cargando…" : "Opcional") : "Elija primero la dependencia"}
-                  searchPlaceholder="Buscar…"
-                  disabled={!datos.dependenciaId || generales.cargando}
-                />
+              <div className="mt-4 grid gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="pue-dependencia">Dependencia *</Label>
+                  <Combobox
+                    id="pue-dependencia"
+                    options={aOpciones(cat.dependencias)}
+                    value={datos.dependenciaId ? String(datos.dependenciaId) : ""}
+                    onChange={(v) =>
+                      setDatos((d) => ({
+                        ...d,
+                        dependenciaId: num(v),
+                        direccionGeneralId: null,
+                        direccionLineaId: null,
+                        coordinacionId: null,
+                      }))
+                    }
+                    placeholder="Seleccione la dependencia"
+                    searchPlaceholder="Buscar dependencia…"
+                  />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="pue-general">Dirección general / Oficina</Label>
+                    <Combobox
+                      id="pue-general"
+                      options={aOpciones(generales.items)}
+                      value={datos.direccionGeneralId ? String(datos.direccionGeneralId) : ""}
+                      onChange={(v) =>
+                        setDatos((d) => ({
+                          ...d,
+                          direccionGeneralId: num(v),
+                          direccionLineaId: null,
+                          coordinacionId: null,
+                        }))
+                      }
+                      placeholder={datos.dependenciaId ? (generales.cargando ? "Cargando…" : "Opcional") : "Elija primero la dependencia"}
+                      searchPlaceholder="Buscar…"
+                      disabled={!datos.dependenciaId || generales.cargando}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="pue-linea">Dirección de línea</Label>
+                    <Combobox
+                      id="pue-linea"
+                      options={aOpciones(lineas.items)}
+                      value={datos.direccionLineaId ? String(datos.direccionLineaId) : ""}
+                      onChange={(v) =>
+                        setDatos((d) => ({ ...d, direccionLineaId: num(v), coordinacionId: null }))
+                      }
+                      placeholder={datos.direccionGeneralId ? (lineas.cargando ? "Cargando…" : "Opcional") : "Elija primero la dirección general"}
+                      searchPlaceholder="Buscar…"
+                      disabled={!datos.direccionGeneralId || lineas.cargando}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="pue-coordinacion">Coordinación</Label>
+                    <Combobox
+                      id="pue-coordinacion"
+                      options={aOpciones(coordinaciones.items)}
+                      value={datos.coordinacionId ? String(datos.coordinacionId) : ""}
+                      onChange={(v) => setDatos((d) => ({ ...d, coordinacionId: num(v) }))}
+                      placeholder={datos.direccionLineaId ? (coordinaciones.cargando ? "Cargando…" : "Opcional") : "Elija primero la dirección de línea"}
+                      searchPlaceholder="Buscar…"
+                      disabled={!datos.direccionLineaId || coordinaciones.cargando}
+                    />
+                  </div>
+                </div>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="pue-linea">Dirección de línea</Label>
-                <Combobox
-                  id="pue-linea"
-                  options={aOpciones(lineas.items)}
-                  value={datos.direccionLineaId ? String(datos.direccionLineaId) : ""}
-                  onChange={(v) =>
-                    setDatos((d) => ({ ...d, direccionLineaId: num(v), coordinacionId: null }))
-                  }
-                  placeholder={datos.direccionGeneralId ? (lineas.cargando ? "Cargando…" : "Opcional") : "Elija primero la dirección general"}
-                  searchPlaceholder="Buscar…"
-                  disabled={!datos.direccionGeneralId || lineas.cargando}
-                />
+            </section>
+
+            <section className="rounded-xl border border-border/70 bg-muted/15 p-4">
+              <div className="flex items-start gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Users className="size-4.5" aria-hidden />
+                </span>
+                <div>
+                  <h3 className="text-sm font-semibold">Convocatoria</h3>
+                  <p className="text-xs text-muted-foreground">
+                    Defina cuántos puestos se ofrecen y si el cargo queda disponible en el período.
+                  </p>
+                </div>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="pue-coordinacion">Coordinación</Label>
-                <Combobox
-                  id="pue-coordinacion"
-                  options={aOpciones(coordinaciones.items)}
-                  value={datos.coordinacionId ? String(datos.coordinacionId) : ""}
-                  onChange={(v) => setDatos((d) => ({ ...d, coordinacionId: num(v) }))}
-                  placeholder={datos.direccionLineaId ? (coordinaciones.cargando ? "Cargando…" : "Opcional") : "Elija primero la dirección de línea"}
-                  searchPlaceholder="Buscar…"
-                  disabled={!datos.direccionLineaId || coordinaciones.cargando}
-                />
+              <div className="mt-4 grid gap-4 sm:grid-cols-[14rem_1fr] sm:items-start">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="pue-plazas">Plazas (puestos disponibles) *</Label>
+                  <Input id="pue-plazas" type="number" min={1} max={999} value={datos.plazas} onChange={(e) => setDatos((d) => ({ ...d, plazas: Number(e.target.value) || 1 }))} />
+                  <p className="text-xs text-muted-foreground">
+                    Cantidad de personas a contratar para este cargo en la convocatoria.
+                  </p>
+                </div>
+                <label className="flex min-h-11 items-center gap-2 rounded-md border border-border/70 bg-background px-3 text-sm sm:mt-6">
+                  <Checkbox checked={datos.activo} onCheckedChange={(v) => setDatos((d) => ({ ...d, activo: v === true }))} />
+                  Cargo activo en la convocatoria
+                </label>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="pue-plazas">Plazas *</Label>
-                <Input id="pue-plazas" type="number" min={1} max={999} value={datos.plazas} onChange={(e) => setDatos((d) => ({ ...d, plazas: Number(e.target.value) || 1 }))} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="pue-codigo">Código (opcional)</Label>
-                <Input id="pue-codigo" value={datos.codigo} maxLength={50} onChange={(e) => setDatos((d) => ({ ...d, codigo: e.target.value }))} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="pue-ubicacion">Ubicación (opcional)</Label>
-                <Input id="pue-ubicacion" value={datos.ubicacion} maxLength={200} onChange={(e) => setDatos((d) => ({ ...d, ubicacion: e.target.value }))} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="pue-modalidad">Modalidad (opcional)</Label>
-                <Input id="pue-modalidad" value={datos.modalidad} maxLength={80} onChange={(e) => setDatos((d) => ({ ...d, modalidad: e.target.value }))} placeholder="Presencial, híbrida…" />
-              </div>
-            </div>
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox checked={datos.activo} onCheckedChange={(v) => setDatos((d) => ({ ...d, activo: v === true }))} />
-              Cargo activo
-            </label>
+            </section>
+
             {error ? <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{error}</p> : null}
           </div>
         )}
@@ -655,7 +698,9 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="text-lg font-semibold">{p.titulo}</h3>
-                    <p className="text-sm text-muted-foreground">{p.codigo || "Sin código"} · {p.plazas} plaza(s){p.ubicacion ? ` · ${p.ubicacion}` : ""}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {[p.codigo, `${p.plazas} plaza(s)`, p.ubicacion].filter(Boolean).join(" · ")}
+                    </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {p.cargoId === null ? <StatusBadge texto="Sin catalogar" tono="warning" /> : null}
