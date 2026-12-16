@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import useSWR from "swr";
-import { ArrowLeft, Check, Copy, DoorClosed, DoorOpen, Download, FileText, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { ArrowLeft, Check, Copy, DoorClosed, DoorOpen, Download, FileText, Loader2, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -14,11 +14,22 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { Combobox } from "@/shared/ui/components/combobox";
 import { PageHeader } from "@/shared/ui/components/page-header";
 import { StatusBadge } from "@/shared/ui/components/status-badge";
 import { VistaCargando, VistaError, VistaVacia } from "@/shared/ui/components/vista-estados";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/components/select";
 import { tienePermiso } from "@/shared/lib/evaluador-iam";
+import {
+  getCoordinacionesAction,
+  getDenominacionesAction,
+  getDenominacionesEspecificasAction,
+  getDependenciasAction,
+  getDireccionesGeneralesAction,
+  getDireccionesLineaAction,
+  getTiposNominaAction,
+} from "@/modules/cargos/infrastructure/actions/cargos-actions";
+import { aOpciones, useHijos, type Item } from "../components/catalogos-cargo";
 import { SeccionMetricasPeriodo } from "../components/seccion-metricas-periodo";
 import {
   CATEGORIA_REQUISITO,
@@ -71,27 +82,82 @@ function guardarXlsx(base64: string, nombre: string): void {
 }
 
 const PUESTO_VACIO: DatosPuesto = {
-  titulo: "", codigo: "", plazas: 1, ubicacion: "", modalidad: "", cargoId: null, dependenciaId: null, activo: true,
+  titulo: "", codigo: "", plazas: 1, ubicacion: "", modalidad: "",
+  cargoId: null, cargoEspecificoId: null, tipoNominaId: null,
+  direccionGeneralId: null, direccionLineaId: null, coordinacionId: null,
+  dependenciaId: null, activo: true,
 };
 
-function FormularioPuesto({
+interface CatalogosPuesto {
+  cargos: Item[];
+  especificos: Item[];
+  nominas: Item[];
+  dependencias: Item[];
+}
+
+export function FormularioPuesto({
   periodoId, puesto, onCerrar, onGuardado,
 }: {
   periodoId: string; puesto: Puesto | null; onCerrar: () => void; onGuardado: () => void;
 }) {
   const [datos, setDatos] = useState<DatosPuesto>(() => puesto ? {
     titulo: puesto.titulo, codigo: puesto.codigo, plazas: puesto.plazas, ubicacion: puesto.ubicacion,
-    modalidad: puesto.modalidad, cargoId: puesto.cargoId, dependenciaId: puesto.dependenciaId, activo: puesto.activo,
+    modalidad: puesto.modalidad, cargoId: puesto.cargoId, cargoEspecificoId: puesto.cargoEspecificoId,
+    tipoNominaId: puesto.tipoNominaId, direccionGeneralId: puesto.direccionGeneralId,
+    direccionLineaId: puesto.direccionLineaId, coordinacionId: puesto.coordinacionId,
+    dependenciaId: puesto.dependenciaId, activo: puesto.activo,
   } : PUESTO_VACIO);
+  const [cat, setCat] = useState<CatalogosPuesto | null>(null);
+  const [errorCat, setErrorCat] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendiente, iniciar] = useTransition();
 
+  useEffect(() => {
+    let activo = true;
+    Promise.all([
+      getDenominacionesAction(),
+      getDenominacionesEspecificasAction(),
+      getTiposNominaAction(),
+      getDependenciasAction(),
+    ])
+      .then(([cargos, especificos, nominas, dependencias]) => {
+        if (activo) setCat({ cargos, especificos, nominas, dependencias });
+      })
+      .catch(() => activo && setErrorCat(true));
+    return () => {
+      activo = false;
+    };
+  }, []);
+
+  const generales = useHijos(datos.dependenciaId, getDireccionesGeneralesAction);
+  const lineas = useHijos(datos.direccionGeneralId, getDireccionesLineaAction);
+  const coordinaciones = useHijos(datos.direccionLineaId, getCoordinacionesAction);
+
+  const num = (v: string): number | null => (v ? Number(v) : null);
+  const cargoSeleccionado = cat?.cargos.find((c) => c.id === datos.cargoId);
+  const etiquetaPuesto = cargoSeleccionado?.nombre ?? (datos.titulo || "Cargo sin catalogar");
+
   function guardar() {
     setError(null);
+    if (!cat) return setError("No se han cargado los catálogos de cargos y organización. Intente nuevamente.");
+    if (datos.cargoId === null) return setError("Seleccione el cargo del catálogo.");
+    if (datos.dependenciaId === null) return setError("Seleccione la dependencia.");
+    if (!Number.isInteger(datos.plazas) || datos.plazas < 1 || datos.plazas > 999) {
+      return setError("Las plazas deben ser un número entero entre 1 y 999.");
+    }
+    const titulo = (cargoSeleccionado?.nombre ?? datos.titulo).trim();
+    if (!titulo) return setError("El cargo seleccionado no tiene un nombre válido.");
+    const datosAGuardar: DatosPuesto = {
+      ...datos,
+      titulo,
+      codigo: (cargoSeleccionado?.codigo ?? datos.codigo).trim(),
+      ubicacion: datos.ubicacion.trim(),
+      modalidad: datos.modalidad.trim(),
+    };
     iniciar(async () => {
       const r = puesto
-        ? await editarPuestoAction(puesto.id, datos)
-        : await crearPuestoAction(periodoId, datos);
+        ? await editarPuestoAction(puesto.id, datosAGuardar)
+        : await crearPuestoAction(periodoId, datosAGuardar);
       if (!r.ok) return setError(r.error);
       toast.success(puesto ? "Cargo actualizado." : "Cargo agregado.");
       onGuardado();
@@ -101,43 +167,166 @@ function FormularioPuesto({
 
   return (
     <Dialog open onOpenChange={(v) => (!v && !pendiente ? onCerrar() : undefined)}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{puesto ? "Editar cargo" : "Agregar cargo al período"}</DialogTitle>
-          <DialogDescription>Defina el cargo, las plazas y dónde se ubica. Los requisitos se agregan después.</DialogDescription>
+          <DialogDescription>
+            Elija el cargo del catálogo y la dependencia. El título del puesto se toma del cargo
+            seleccionado; los demás datos son opcionales.
+          </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="pue-titulo">Cargo *</Label>
-            <Input id="pue-titulo" value={datos.titulo} maxLength={200} onChange={(e) => setDatos((d) => ({ ...d, titulo: e.target.value }))} placeholder="Ej. Analista de telecomunicaciones" />
+        {errorCat ? (
+          <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+            No se pudieron cargar los catálogos de cargos y organización. Verifique su conexión o permisos e intente nuevamente.
+          </p>
+        ) : !cat ? (
+          <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" aria-hidden /> Cargando catálogos…
+          </p>
+        ) : (
+          <div className="grid gap-4">
+            {puesto && puesto.cargoId === null ? (
+              <p role="note" className="rounded-md border border-warning/40 bg-warning/5 p-3 text-sm">
+                Este cargo se creó con texto libre. Seleccione el cargo del catálogo para guardarlo.
+              </p>
+            ) : null}
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="pue-cargo">Cargo *</Label>
+              <Combobox
+                id="pue-cargo"
+                options={aOpciones(cat.cargos)}
+                value={datos.cargoId ? String(datos.cargoId) : ""}
+                onChange={(v) => {
+                  const id = num(v);
+                  const item = cat.cargos.find((c) => c.id === id);
+                  setDatos((d) => ({
+                    ...d,
+                    cargoId: id,
+                    titulo: item?.nombre ?? d.titulo,
+                    codigo: item?.codigo ?? d.codigo,
+                  }));
+                }}
+                placeholder="Seleccione el cargo"
+                searchPlaceholder="Buscar cargo…"
+              />
+              <p className="text-xs text-muted-foreground">
+                Título del puesto: <span className="font-medium text-foreground">{etiquetaPuesto}</span>
+              </p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="pue-especifico">Cargo específico</Label>
+                <Combobox
+                  id="pue-especifico"
+                  options={aOpciones(cat.especificos)}
+                  value={datos.cargoEspecificoId ? String(datos.cargoEspecificoId) : ""}
+                  onChange={(v) => setDatos((d) => ({ ...d, cargoEspecificoId: num(v) }))}
+                  placeholder="Opcional"
+                  searchPlaceholder="Buscar cargo específico…"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="pue-nomina">Tipo de nómina</Label>
+                <Combobox
+                  id="pue-nomina"
+                  options={aOpciones(cat.nominas)}
+                  value={datos.tipoNominaId ? String(datos.tipoNominaId) : ""}
+                  onChange={(v) => setDatos((d) => ({ ...d, tipoNominaId: num(v) }))}
+                  placeholder="Opcional"
+                  searchPlaceholder="Buscar nómina…"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="pue-dependencia">Dependencia *</Label>
+                <Combobox
+                  id="pue-dependencia"
+                  options={aOpciones(cat.dependencias)}
+                  value={datos.dependenciaId ? String(datos.dependenciaId) : ""}
+                  onChange={(v) =>
+                    setDatos((d) => ({
+                      ...d,
+                      dependenciaId: num(v),
+                      direccionGeneralId: null,
+                      direccionLineaId: null,
+                      coordinacionId: null,
+                    }))
+                  }
+                  placeholder="Seleccione la dependencia"
+                  searchPlaceholder="Buscar dependencia…"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="pue-general">Dirección general / Oficina</Label>
+                <Combobox
+                  id="pue-general"
+                  options={aOpciones(generales.items)}
+                  value={datos.direccionGeneralId ? String(datos.direccionGeneralId) : ""}
+                  onChange={(v) =>
+                    setDatos((d) => ({
+                      ...d,
+                      direccionGeneralId: num(v),
+                      direccionLineaId: null,
+                      coordinacionId: null,
+                    }))
+                  }
+                  placeholder={datos.dependenciaId ? (generales.cargando ? "Cargando…" : "Opcional") : "Elija primero la dependencia"}
+                  searchPlaceholder="Buscar…"
+                  disabled={!datos.dependenciaId || generales.cargando}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="pue-linea">Dirección de línea</Label>
+                <Combobox
+                  id="pue-linea"
+                  options={aOpciones(lineas.items)}
+                  value={datos.direccionLineaId ? String(datos.direccionLineaId) : ""}
+                  onChange={(v) =>
+                    setDatos((d) => ({ ...d, direccionLineaId: num(v), coordinacionId: null }))
+                  }
+                  placeholder={datos.direccionGeneralId ? (lineas.cargando ? "Cargando…" : "Opcional") : "Elija primero la dirección general"}
+                  searchPlaceholder="Buscar…"
+                  disabled={!datos.direccionGeneralId || lineas.cargando}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="pue-coordinacion">Coordinación</Label>
+                <Combobox
+                  id="pue-coordinacion"
+                  options={aOpciones(coordinaciones.items)}
+                  value={datos.coordinacionId ? String(datos.coordinacionId) : ""}
+                  onChange={(v) => setDatos((d) => ({ ...d, coordinacionId: num(v) }))}
+                  placeholder={datos.direccionLineaId ? (coordinaciones.cargando ? "Cargando…" : "Opcional") : "Elija primero la dirección de línea"}
+                  searchPlaceholder="Buscar…"
+                  disabled={!datos.direccionLineaId || coordinaciones.cargando}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="pue-plazas">Plazas *</Label>
+                <Input id="pue-plazas" type="number" min={1} max={999} value={datos.plazas} onChange={(e) => setDatos((d) => ({ ...d, plazas: Number(e.target.value) || 1 }))} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="pue-codigo">Código (opcional)</Label>
+                <Input id="pue-codigo" value={datos.codigo} maxLength={50} onChange={(e) => setDatos((d) => ({ ...d, codigo: e.target.value }))} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="pue-ubicacion">Ubicación (opcional)</Label>
+                <Input id="pue-ubicacion" value={datos.ubicacion} maxLength={200} onChange={(e) => setDatos((d) => ({ ...d, ubicacion: e.target.value }))} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="pue-modalidad">Modalidad (opcional)</Label>
+                <Input id="pue-modalidad" value={datos.modalidad} maxLength={80} onChange={(e) => setDatos((d) => ({ ...d, modalidad: e.target.value }))} placeholder="Presencial, híbrida…" />
+              </div>
+            </div>
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox checked={datos.activo} onCheckedChange={(v) => setDatos((d) => ({ ...d, activo: v === true }))} />
+              Cargo activo
+            </label>
+            {error ? <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{error}</p> : null}
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="pue-codigo">Código</Label>
-              <Input id="pue-codigo" value={datos.codigo} maxLength={50} onChange={(e) => setDatos((d) => ({ ...d, codigo: e.target.value }))} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="pue-plazas">Plazas *</Label>
-              <Input id="pue-plazas" type="number" min={1} max={999} value={datos.plazas} onChange={(e) => setDatos((d) => ({ ...d, plazas: Number(e.target.value) || 1 }))} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="pue-ubicacion">Ubicación</Label>
-              <Input id="pue-ubicacion" value={datos.ubicacion} maxLength={200} onChange={(e) => setDatos((d) => ({ ...d, ubicacion: e.target.value }))} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="pue-modalidad">Modalidad</Label>
-              <Input id="pue-modalidad" value={datos.modalidad} maxLength={80} onChange={(e) => setDatos((d) => ({ ...d, modalidad: e.target.value }))} placeholder="Presencial, híbrida…" />
-            </div>
-          </div>
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={datos.activo} onCheckedChange={(v) => setDatos((d) => ({ ...d, activo: v === true }))} />
-            Cargo activo
-          </label>
-          {error ? <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{error}</p> : null}
-        </div>
+        )}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onCerrar} disabled={pendiente}>Cancelar</Button>
-          <Button type="button" onClick={guardar} disabled={pendiente}>{pendiente ? "Guardando…" : "Guardar"}</Button>
+          <Button type="button" onClick={guardar} disabled={pendiente || !cat}>{pendiente ? "Guardando…" : "Guardar"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -469,6 +658,7 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
                     <p className="text-sm text-muted-foreground">{p.codigo || "Sin código"} · {p.plazas} plaza(s){p.ubicacion ? ` · ${p.ubicacion}` : ""}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    {p.cargoId === null ? <StatusBadge texto="Sin catalogar" tono="warning" /> : null}
                     {p.activo ? <StatusBadge texto="Activo" tono="success" /> : <StatusBadge texto="Inactivo" tono="neutral" />}
                     {editable ? (
                       <>

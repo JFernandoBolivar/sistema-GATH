@@ -114,7 +114,10 @@ export const periodosApi = {
   crearPuesto: async (periodoId: string, datos: DatosPuesto): Promise<Puesto> => {
     const sobre = await apiClient.post<ApiResponse<Crudo>>(`${BASE}/periodos/${periodoId}/puestos/`, {
       titulo: datos.titulo, codigo: datos.codigo, plazas: datos.plazas, ubicacion: datos.ubicacion,
-      modalidad: datos.modalidad, cargo_id: datos.cargoId, dependencia_id: datos.dependenciaId, activo: datos.activo,
+      modalidad: datos.modalidad, cargo_id: datos.cargoId,
+      cargo_especifico_id: datos.cargoEspecificoId, tipo_nomina_id: datos.tipoNominaId,
+      direccion_general_id: datos.direccionGeneralId, direccion_linea_id: datos.direccionLineaId,
+      coordinacion_id: datos.coordinacionId, dependencia_id: datos.dependenciaId, activo: datos.activo,
     });
     return puestoDesdeApi(sobre.data);
   },
@@ -127,6 +130,11 @@ export const periodosApi = {
       ...(datos.ubicacion !== undefined ? { ubicacion: datos.ubicacion } : {}),
       ...(datos.modalidad !== undefined ? { modalidad: datos.modalidad } : {}),
       ...(datos.cargoId !== undefined ? { cargo_id: datos.cargoId } : {}),
+      ...(datos.cargoEspecificoId !== undefined ? { cargo_especifico_id: datos.cargoEspecificoId } : {}),
+      ...(datos.tipoNominaId !== undefined ? { tipo_nomina_id: datos.tipoNominaId } : {}),
+      ...(datos.direccionGeneralId !== undefined ? { direccion_general_id: datos.direccionGeneralId } : {}),
+      ...(datos.direccionLineaId !== undefined ? { direccion_linea_id: datos.direccionLineaId } : {}),
+      ...(datos.coordinacionId !== undefined ? { coordinacion_id: datos.coordinacionId } : {}),
       ...(datos.dependenciaId !== undefined ? { dependencia_id: datos.dependenciaId } : {}),
       ...(datos.activo !== undefined ? { activo: datos.activo } : {}),
     });

@@ -280,6 +280,11 @@ export interface DatosPuesto {
   ubicacion: string;
   modalidad: string;
   cargoId: number | null;
+  cargoEspecificoId: number | null;
+  tipoNominaId: number | null;
+  direccionGeneralId: number | null;
+  direccionLineaId: number | null;
+  coordinacionId: number | null;
   dependenciaId: number | null;
   activo: boolean;
 }
