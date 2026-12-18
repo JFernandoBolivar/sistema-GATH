@@ -2,9 +2,11 @@
 
 import { useRef, useState, useTransition } from "react";
 import { CheckCircle2, Download, FileText, Info, Loader2, ShieldAlert, UploadCloud, X, XCircle } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/shared/ui/components/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { LIMITES_TEXTO } from "@/shared/domain/validation/limites-texto";
@@ -28,6 +30,15 @@ interface Props {
 }
 
 const VACIO: ValoresPsicofisico = { resultado: "", fechaAplicacion: "", observaciones: "", informe: null };
+
+function valoresDe(r: ResultadoPsicofisico): ValoresPsicofisico {
+  return {
+    resultado: r.resultado ?? "",
+    fechaAplicacion: r.fechaAplicacion ?? "",
+    observaciones: r.observaciones ?? "",
+    informe: null,
+  };
+}
 
 function CampoInformePdf({
   archivo,
@@ -77,7 +88,7 @@ function CampoInformePdf({
           <UploadCloud className="size-5" aria-hidden />
         </span>
         <span className="text-sm font-medium">
-          {archivo ? "Cambiar el informe PDF" : "Selecciona o arrastra el informe PDF"}
+          {archivo ? "Cambiar el informe PDF" : "Seleccione o arrastre el informe PDF"}
         </span>
         <span id="psico-informe-ayuda" className="text-xs text-muted-foreground">
           PDF · máximo 10 MB
@@ -116,13 +127,29 @@ function CampoInformePdf({
 }
 
 export function SeccionPsicofisico({ psicofisico, puedeRegistrar, motivoSinEdicion, onRegistrar, onDescargarInforme, onRegistrado, onAviso }: Props) {
-  const [v, setV] = useState<ValoresPsicofisico>(VACIO);
+  const registrado = psicofisico.resultado !== null;
+  const [editando, setEditando] = useState(!registrado);
+  const [v, setV] = useState<ValoresPsicofisico>(() => valoresDe(psicofisico));
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [pendiente, iniciar] = useTransition();
   const [descargando, setDescargando] = useState(false);
   const [claveArchivo, setClaveArchivo] = useState(0);
-  const registrado = psicofisico.resultado !== null;
+
+  function abrirCorreccion() {
+    setV(valoresDe(psicofisico));
+    setErrores({});
+    setErrorServidor(null);
+    setClaveArchivo((k) => k + 1);
+    setEditando(true);
+  }
+
+  function cancelar() {
+    setV(VACIO);
+    setErrores({});
+    setErrorServidor(null);
+    setEditando(false);
+  }
 
   function guardar() {
     const e = validarPsicofisico(v);
@@ -142,7 +169,8 @@ export function SeccionPsicofisico({ psicofisico, puedeRegistrar, motivoSinEdici
       }
       setV(VACIO);
       setClaveArchivo((k) => k + 1);
-      onAviso("exito", "Resultado psicofísico registrado.");
+      setEditando(false);
+      onAviso("exito", registrado ? "Resultado psicofísico corregido." : "Resultado psicofísico registrado.");
       onRegistrado();
     });
   }
@@ -184,16 +212,23 @@ export function SeccionPsicofisico({ psicofisico, puedeRegistrar, motivoSinEdici
                 </span>
               </div>
             </div>
-            {psicofisico.tieneInforme ? (
-              <Button type="button" variant="outline" className="w-full sm:w-fit" onClick={descargar} disabled={descargando}>
-                {descargando ? <Loader2 className="animate-spin" aria-hidden /> : <Download aria-hidden />}
-                Descargar informe PDF {psicofisico.informeTamano ? `(${formatearTamano(psicofisico.informeTamano)})` : ""}
-              </Button>
-            ) : (
-              <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <FileText className="size-4" aria-hidden /> Sin informe adjunto
-              </p>
-            )}
+            <div className="flex flex-wrap gap-2">
+              {psicofisico.tieneInforme ? (
+                <Button type="button" variant="outline" onClick={descargar} disabled={descargando}>
+                  {descargando ? <Loader2 className="animate-spin" aria-hidden /> : <Download aria-hidden />}
+                  Descargar informe PDF {psicofisico.informeTamano ? `(${formatearTamano(psicofisico.informeTamano)})` : ""}
+                </Button>
+              ) : (
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <FileText className="size-4" aria-hidden /> Sin informe adjunto
+                </p>
+              )}
+              {puedeRegistrar && !editando ? (
+                <Button type="button" variant="outline" onClick={abrirCorreccion}>
+                  Corregir resultado
+                </Button>
+              ) : null}
+            </div>
           </div>
           {psicofisico.sugiereRechazo ? (
             <p className="mt-4 flex items-start gap-2 rounded-lg border border-warning/30 bg-card p-3 text-sm">
@@ -222,7 +257,7 @@ export function SeccionPsicofisico({ psicofisico, puedeRegistrar, motivoSinEdici
         </p>
       )}
 
-      {puedeRegistrar ? (
+      {puedeRegistrar && editando ? (
         <form
           className="flex flex-col rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-6"
           onSubmit={(e) => {
@@ -232,9 +267,11 @@ export function SeccionPsicofisico({ psicofisico, puedeRegistrar, motivoSinEdici
           noValidate
         >
           <div className="flex flex-col gap-1 border-b pb-4">
-            <h3 className="text-base font-semibold">{registrado ? "Corregir el resultado" : "Registrar el resultado"}</h3>
+            <h3 className="text-base font-semibold">
+              {registrado ? "Corregir el resultado psicofísico" : "Registrar el resultado psicofísico"}
+            </h3>
             <p className="text-sm text-pretty text-muted-foreground">
-              Registra el concepto del test y, si lo tienes, adjunta el informe firmado. Quedará en el expediente.
+              Registre el concepto del test y, si lo tiene, adjunte el informe firmado. Quedará en el expediente.
             </p>
           </div>
 
@@ -244,29 +281,34 @@ export function SeccionPsicofisico({ psicofisico, puedeRegistrar, motivoSinEdici
                 <legend className="mb-1 text-sm font-medium">
                   Resultado <span className="text-muted-foreground">*</span>
                 </legend>
-                <div className="grid grid-cols-2 gap-3">
+                <RadioGroup
+                  value={v.resultado}
+                  onValueChange={(valor) => setV((p) => ({ ...p, resultado: valor as "APTO" | "NO_APTO" | "" }))}
+                  className="grid grid-cols-2 gap-3"
+                  aria-label="Resultado psicofísico"
+                >
                   {(
                     [
                       ["APTO", "Apto"],
                       ["NO_APTO", "No apto"],
                     ] as const
-                  ).map(([valor, etiqueta]) => (
-                    <label
-                      key={valor}
-                      className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border px-4 text-sm font-medium transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:text-primary"
-                    >
-                      <input
-                        type="radio"
-                        name="resultado-psicofisico"
-                        value={valor}
-                        checked={v.resultado === valor}
-                        onChange={() => setV((p) => ({ ...p, resultado: valor }))}
-                        className="size-4"
-                      />
-                      {etiqueta}
-                    </label>
-                  ))}
-                </div>
+                  ).map(([valor, etiqueta]) => {
+                    const activo = v.resultado === valor;
+                    return (
+                      <Label
+                        key={valor}
+                        htmlFor={`psico-resultado-${valor}`}
+                        className={cn(
+                          "flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border px-4 text-sm font-medium transition-colors",
+                          activo ? "border-primary bg-primary/5 text-primary" : "border-border bg-background",
+                        )}
+                      >
+                        <RadioGroupItem id={`psico-resultado-${valor}`} value={valor} />
+                        {etiqueta}
+                      </Label>
+                    );
+                  })}
+                </RadioGroup>
                 {errores.resultado ? <p className="text-sm text-danger">{errores.resultado}</p> : null}
               </fieldset>
 
@@ -284,7 +326,9 @@ export function SeccionPsicofisico({ psicofisico, puedeRegistrar, motivoSinEdici
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="psico-observaciones">Observaciones <span className="font-normal text-muted-foreground">(opcional)</span></Label>
+                <Label htmlFor="psico-observaciones">
+                  Observaciones <span className="font-normal text-muted-foreground">(opcional)</span>
+                </Label>
                 <Textarea
                   id="psico-observaciones"
                   value={v.observaciones}
@@ -307,7 +351,7 @@ export function SeccionPsicofisico({ psicofisico, puedeRegistrar, motivoSinEdici
                   <FileText className="size-4 text-primary" aria-hidden /> Sobre el informe
                 </p>
                 <p className="mt-1 text-pretty text-muted-foreground">
-                  Adjunta el informe en PDF. Se guarda con el expediente y Captación podrá descargarlo después.
+                  Adjunte el informe en PDF. Se guarda con el expediente y Captación podrá descargarlo después.
                 </p>
               </div>
             </div>
@@ -321,17 +365,26 @@ export function SeccionPsicofisico({ psicofisico, puedeRegistrar, motivoSinEdici
 
           <div className="mt-5 flex flex-col-reverse gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-muted-foreground">El resultado y el informe quedan registrados en el historial.</p>
-            <Button type="submit" className="w-full sm:w-auto" disabled={pendiente}>
-              {pendiente ? <Loader2 className="animate-spin" aria-hidden /> : null}
-              {registrado ? "Guardar corrección" : "Registrar resultado"}
-            </Button>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row">
+              {registrado ? (
+                <Button type="button" variant="outline" onClick={cancelar} disabled={pendiente} className="w-full sm:w-auto">
+                  Cancelar
+                </Button>
+              ) : null}
+              <Button type="submit" className="w-full sm:w-auto" disabled={pendiente}>
+                {pendiente ? <Loader2 className="animate-spin" aria-hidden /> : null}
+                {registrado ? "Guardar corrección" : "Registrar resultado"}
+              </Button>
+            </div>
           </div>
         </form>
-      ) : (
+      ) : null}
+
+      {!puedeRegistrar ? (
         <p className="text-sm text-muted-foreground">
           {motivoSinEdicion ?? "No se puede registrar el resultado."}
         </p>
-      )}
+      ) : null}
     </div>
   );
 }

@@ -10,15 +10,17 @@ interface Props {
   acciones: readonly AccionExpediente[];
   ocupado?: boolean;
   onElegir: (item: ItemBarraAcciones) => void;
+  /** Explicación cuando no hay acciones (permiso, estado ya decidido, etc.). */
+  mensajeSinAcciones?: string;
 }
 
 /** Decisión de Dirección General: dos botones grandes construidos SOLO desde `acciones[]` del servidor. */
-export function PanelDecision({ acciones, ocupado = false, onElegir }: Props) {
+export function PanelDecision({ acciones, ocupado = false, onElegir, mensajeSinAcciones }: Props) {
   const { aprobar, rechazar } = panelDecision(acciones);
   if (!aprobar && !rechazar) {
     return (
       <p className="text-sm text-muted-foreground" data-testid="sin-acciones">
-        No hay una decisión pendiente para este ingreso con su perfil.
+        {mensajeSinAcciones ?? "No hay una decisión pendiente para este ingreso con su perfil."}
       </p>
     );
   }

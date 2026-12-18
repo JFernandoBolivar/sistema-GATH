@@ -168,6 +168,24 @@ export interface PropuestaCargo {
   dependenciaId: number | null;
   cargoTexto: string;
   oficinaTexto: string;
+  /** Nombres resueltos del catálogo (cargo, específico, nómina, dependencia, direcciones, coordinación). */
+  nombres?: Record<string, string>;
+}
+
+/** Nombre legible del cargo propuesto (catálogo si existe; texto libre como respaldo). */
+export function nombreCargoPropuesta(p: PropuestaCargo): string {
+  return p.nombres?.cargo_especifico || p.nombres?.cargo || p.cargoTexto || "";
+}
+
+/** Oficina propuesta en jerarquía legible (o texto libre legado). */
+export function nombreOficinaPropuesta(p: PropuestaCargo): string {
+  const partes = [
+    p.nombres?.direccion_general,
+    p.nombres?.direccion_linea,
+    p.nombres?.coordinacion,
+    p.nombres?.dependencia,
+  ].filter(Boolean);
+  return partes.length > 0 ? partes.join(" › ") : p.oficinaTexto || "";
 }
 
 export interface FotoExpediente {
@@ -273,13 +291,13 @@ export interface DatosAltaPostulante {
 
 /** Cuerpo `datos` de la transición hacia Presupuesto (claves del backend). */
 export interface DatosPropuesta {
-  cargo_id?: number;
-  cargo_especifico_id?: number;
-  tipo_nomina_id?: number;
-  direccion_general_id?: number;
-  direccion_linea_id?: number;
-  coordinacion_id?: number;
-  dependencia_id?: number;
+  cargo_id?: number | null;
+  cargo_especifico_id?: number | null;
+  tipo_nomina_id?: number | null;
+  direccion_general_id?: number | null;
+  direccion_linea_id?: number | null;
+  coordinacion_id?: number | null;
+  dependencia_id?: number | null;
   cargo_texto?: string;
   oficina_texto?: string;
   observaciones?: string;

@@ -7,6 +7,8 @@ class FiltroVacantes:
     """Criterios de la consulta de vacantes; `None` = sin filtrar por ese criterio."""
 
     cargo_id: int | None = None
+    cargo_especifico_id: int | None = None
+    tipo_nomina_id: int | None = None
     dependencia_id: int | None = None
     direccion_general_id: int | None = None
     direccion_linea_id: int | None = None

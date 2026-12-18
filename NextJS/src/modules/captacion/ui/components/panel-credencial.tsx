@@ -76,7 +76,7 @@ export function PanelCredencial({ credencial, esReingreso = false, onEntendido }
       {credencial.venceEl ? (
         <p className="text-sm text-muted-foreground">
           Vigente hasta el <strong className="text-foreground">{formatearFechaHora(credencial.venceEl)}</strong>
-          {credencial.ventana ? ` (Ventana ${credencial.ventana})` : ""}. El postulante deberá cambiarla en su primer ingreso.
+          {credencial.ventana === 1 ? " (datos iniciales)" : credencial.ventana === 2 ? " (datos complementarios)" : ""}. El postulante deberá cambiarla en su primer ingreso.
         </p>
       ) : null}
 

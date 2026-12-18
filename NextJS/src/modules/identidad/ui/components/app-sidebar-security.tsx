@@ -38,6 +38,7 @@ import {
   RUTA_AUTOGESTION_CONFIG,
   RUTA_CORREO_ACCESO,
   RUTA_PARAMETROS,
+  RUTA_PROCESO_INGRESO,
   RUTA_REGLAS_CATALOGOS,
   RUTA_USUARIOS,
   RUTA_VISUAL,
@@ -126,6 +127,12 @@ const items: MenuItem[] = [
         title: "Reglas de catálogos y motivos de movimiento",
         url: RUTA_REGLAS_CATALOGOS,
         icon: SlidersHorizontal,
+        permiso: "configuracion.editar",
+      },
+      {
+        title: "Proceso de ingreso",
+        url: RUTA_PROCESO_INGRESO,
+        icon: ClipboardList,
         permiso: "configuracion.editar",
       },
     ],
@@ -246,7 +253,7 @@ export function AppSidebarSecurity() {
           ) : (
             <div className="p-2 border-b-3 rounded-2xl ">
               <div className="flex flex-col">
-                <h1 className="font-semibold">{session.user.name}</h1>
+                <p className="font-semibold">{session.user.name}</p>
                 <h2 className="text-sm text-muted-foreground font-bold">
                   C.I: {session.user.cedula}
                 </h2>

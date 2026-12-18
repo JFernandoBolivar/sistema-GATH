@@ -63,11 +63,19 @@ def construir_propuesta(datos: dict, catalogo: CatalogoPropuesta) -> dict:
         )
     propuesta: dict = {}
     for clave, campo in _IDS.items():
-        if datos.get(clave) not in (None, ''):
-            propuesta[campo] = _entero_positivo(clave, datos[clave])
+        if clave in datos:
+            # Enviar `null` o vacío limpia el id: así corregir con texto libre no deja ids viejos mezclados.
+            propuesta[campo] = None if datos.get(clave) in (None, '') else _entero_positivo(clave, datos[clave])
     for clave, (campo, etiqueta, maximo) in _TEXTOS.items():
         if clave in datos and datos[clave] is not None:
             propuesta[campo] = texto_normalizado(datos[clave], etiqueta, maximo=maximo, obligatorio=False)
+    # Si se corrige con texto libre y no se envían ids del grupo, se limpian los ids anteriores del mismo grupo.
+    if datos.get('cargo_texto') and not any(k in datos for k in ('cargo_id', 'cargo_especifico_id', 'tipo_nomina_id')):
+        propuesta.update(cargo_propuesto_id=None, cargo_especifico_propuesto_id=None, tipo_nomina_propuesto_id=None)
+    if datos.get('oficina_texto') and not any(
+        k in datos for k in ('dependencia_id', 'direccion_general_id', 'direccion_linea_id', 'coordinacion_id')
+    ):
+        propuesta.update(dependencia_id=None, direccion_general_id=None, direccion_linea_id=None, coordinacion_id=None)
     errores = catalogo.errores_de_propuesta(PropuestaCatalogo(**{
         k: v for k, v in propuesta.items() if k in PropuestaCatalogo.__dataclass_fields__
     }))

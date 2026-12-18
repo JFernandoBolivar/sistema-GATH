@@ -1,6 +1,6 @@
-import BandejaNotificacionesPage from "@/modules/notificaciones/ui/bandeja-notificaciones-page";
+import { redirect } from "next/navigation";
 
-/** Thin wrapper (R10): bandeja de notificaciones del módulo «postulacion» dentro del layout de Dirección General. */
+/** Las notificaciones son una sola bandeja por usuario: las rutas por área redirigen a la canónica. */
 export default function Page() {
-  return <BandejaNotificacionesPage modulo="postulacion" />;
+  redirect("/personal/notificaciones");
 }

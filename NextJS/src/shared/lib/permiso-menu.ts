@@ -24,18 +24,24 @@ export function puedeVerItemMenu(
 
 /** Filtra ítems de menú (y sus submenús); un grupo sin hijos visibles se oculta. */
 export function filtrarMenuPorPermisos<
-  T extends { permiso?: string; condicion?: CondicionTrabajador; subMenu?: S[] },
-  S extends { permiso?: string; condicion?: CondicionTrabajador },
+  T extends { permiso?: string; permisos?: string[]; condicion?: CondicionTrabajador; subMenu?: S[] },
+  S extends { permiso?: string; permisos?: string[]; condicion?: CondicionTrabajador },
 >(items: T[], permisos: string[] | null | undefined, condicionTrabajador?: string | null): T[] {
+  const visible = (item: { permiso?: string; permisos?: string[]; condicion?: CondicionTrabajador }) => {
+    // `permisos` = basta uno de los códigos indicados (para entradas que agrupan varias etapas).
+    if (item.permisos && item.permisos.length > 0) {
+      const alguno = item.permisos.some((codigo) => tienePermiso(permisos, codigo));
+      return alguno && cumpleCondicion(item.condicion, condicionTrabajador);
+    }
+    return puedeVerItemMenu(permisos, item.permiso, item.condicion, condicionTrabajador);
+  };
   return items
-    .filter((item) => puedeVerItemMenu(permisos, item.permiso, item.condicion, condicionTrabajador))
+    .filter(visible)
     .map((item) =>
       item.subMenu
         ? {
             ...item,
-            subMenu: item.subMenu.filter((s) =>
-              puedeVerItemMenu(permisos, s.permiso, s.condicion, condicionTrabajador),
-            ),
+            subMenu: item.subMenu.filter(visible),
           }
         : item,
     )

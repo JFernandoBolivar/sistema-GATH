@@ -127,7 +127,7 @@ function accionDesdeApi(a: Crudo): AccionExpediente {
     destino: texto(a.destino),
     etiqueta: texto(a.etiqueta),
     requiereMotivo: a.requiere_motivo === true,
-    requierePropuesta: false,
+    requierePropuesta: a.requiere_propuesta === true,
     bloqueada: a.bloqueada === true,
     motivoBloqueo: texto(a.motivo_bloqueo),
     sugerida: a.sugerida === true,
@@ -141,6 +141,7 @@ function hitoDesdeApi(h: Crudo): HitoHistorial {
     fecha: texto(h.fecha),
     actorCedula: texto(h.actor_cedula),
     actorTipo: texto(h.actor_tipo),
+    actorNombre: textoONulo(h.actor_nombre),
     motivo: texto(h.motivo),
   };
 }
@@ -185,6 +186,8 @@ export function detalleAreaDesdeApi(d: Crudo): DetalleArea {
       esReingreso: p.es_reingreso === true,
     },
     reserva: reservaDesdeApi(d.reserva),
+    puesto: puestoDesdeApi(d.puesto),
+    coincidePropuesta: d.coincide_propuesta !== false,
     constancia: constanciaDesdeApi(d.constancia),
     puntoCuenta: puntoCuentaDesdeApi(d.punto_cuenta),
     documentos: { puntoCuenta: textoONulo(docs.punto_cuenta), constanciaAdjunto: textoONulo(docs.constancia_adjunto) },

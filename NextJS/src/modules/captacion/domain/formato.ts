@@ -2,6 +2,9 @@
 
 export function formatearFecha(iso: string | null | undefined): string {
   if (!iso) return "—";
+  // Una fecha sin hora (AAAA-MM-DD) se muestra tal cual, sin cruzar de día por zona horaria.
+  const soloFecha = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (soloFecha) return `${soloFecha[3]}/${soloFecha[2]}/${soloFecha[1]}`;
   const f = new Date(iso);
   if (Number.isNaN(f.getTime())) return "—";
   return new Intl.DateTimeFormat("es-VE", {
@@ -43,5 +46,5 @@ export function describirActor(tipo: string, cedula: string, nombre?: string | n
   if (tipo === "SISTEMA") return "Sistema";
   if (tipo === "POSTULANTE") return "El postulante";
   if (nombre) return cedula ? `${nombre} (C.I. ${cedula})` : nombre;
-  return cedula ? `Captación (C.I. ${cedula})` : "Personal";
+  return cedula ? `Personal (C.I. ${cedula})` : "Personal";
 }

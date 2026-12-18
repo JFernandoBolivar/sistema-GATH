@@ -26,12 +26,12 @@ import {
   Handshake,
   Home,
   IdCard,
+  LayoutDashboard,
   List,
   ListCheck,
   MoveDownRight,
   NotebookTabs,
   SignpostBig,
-  SlidersHorizontal,
   User,
   UserPlus,
   UserRoundSearch,
@@ -47,6 +47,8 @@ export type SubMenuItem = {
   icon: LucideIcon;
   /** Código de permiso requerido (sin él, visible para todos). */
   permiso?: string;
+  /** Basta uno de estos códigos de permiso (para entradas que agrupan varias etapas). */
+  permisos?: string[];
   /** Subtítulo o separador visual previo a este ítem. */
   subtituloPrevio?: string;
   /** Activo también en sus subrutas (detalle de un expediente, solicitud, etc.). */
@@ -59,6 +61,8 @@ export type MenuItem = {
   icon: LucideIcon;
   /** Código de permiso requerido (sin él, visible para todos). */
   permiso?: string;
+  /** Basta uno de estos códigos de permiso. */
+  permisos?: string[];
   subMenu?: SubMenuItem[];
 };
 
@@ -120,6 +124,18 @@ export const MENU_PERSONAL: MenuItem[] = [
     url: "#",
     subMenu: [
       {
+        title: "Resumen de ingreso",
+        url: "/ingreso",
+        icon: LayoutDashboard,
+        permisos: [
+          "postulacion.ver_bandeja",
+          "postulacion.ver_periodos",
+          "postulacion.gestionar_periodos",
+          "postulacion.ver_solicitudes",
+          "postulacion.ver_ingresos",
+        ],
+      },
+      {
         title: "Períodos de captación",
         url: "/captacion/periodos",
         icon: CalendarRange,
@@ -145,13 +161,6 @@ export const MENU_PERSONAL: MenuItem[] = [
         url: "/direccion/ingresos",
         icon: ClipboardCheck,
         permiso: "postulacion.ver_ingresos",
-        activoEnSubrutas: true,
-      },
-      {
-        title: "Proceso de ingreso",
-        url: "/personal/ingreso/proceso",
-        icon: SlidersHorizontal,
-        permiso: "configuracion.editar",
         activoEnSubrutas: true,
       },
     ],

@@ -18,7 +18,7 @@ interface Props {
   etiquetaAbrir?: string;
 }
 
-/** Punto de Cuenta emitido: número, estado con insignia y descarga del PDF. */
+/** Punto de Cuenta emitido: número, estado, emisor, constancia y descarga del PDF. */
 export function PuntoCuentaEmitido({ puntoCuenta, onDescargar, onAviso, conAbrir = false, etiquetaAbrir = "Abrir PDF" }: Props) {
   const [descargando, setDescargando] = useState(false);
   const estado = describirPuntoCuenta(puntoCuenta.estado);
@@ -45,10 +45,30 @@ export function PuntoCuentaEmitido({ puntoCuenta, onDescargar, onAviso, conAbrir
         <p className="font-mono text-lg font-bold" data-testid="punto-cuenta-numero">{puntoCuenta.numero}</p>
         <StatusBadge texto={estado.etiqueta} tono={estado.tono} />
       </div>
-      <p className="text-sm text-muted-foreground">
-        Emitido el {formatearFechaHora(puntoCuenta.emitidoEl)}
-        {puntoCuenta.decididoEl ? ` · Decidido el ${formatearFechaHora(puntoCuenta.decididoEl)}` : ""}
-      </p>
+      <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+        <div className="min-w-0">
+          <dt className="text-xs text-muted-foreground">Emitido</dt>
+          <dd className="font-medium">
+            {puntoCuenta.emitidoPor ? `${puntoCuenta.emitidoPor} · ` : ""}
+            {formatearFechaHora(puntoCuenta.emitidoEl)}
+          </dd>
+        </div>
+        {puntoCuenta.decididoEl || puntoCuenta.decididoPor ? (
+          <div className="min-w-0">
+            <dt className="text-xs text-muted-foreground">Decidido</dt>
+            <dd className="font-medium">
+              {puntoCuenta.decididoPor ? `${puntoCuenta.decididoPor} · ` : ""}
+              {formatearFechaHora(puntoCuenta.decididoEl)}
+            </dd>
+          </div>
+        ) : null}
+        {puntoCuenta.referenciaConstancia ? (
+          <div className="min-w-0 sm:col-span-2">
+            <dt className="text-xs text-muted-foreground">Referencia de la constancia</dt>
+            <dd className="break-words font-medium">{puntoCuenta.referenciaConstancia}</dd>
+          </div>
+        ) : null}
+      </dl>
       {puntoCuenta.tieneDocumento ? (
         <div className="flex flex-col gap-2 sm:flex-row">
           <Button type="button" className="w-full sm:w-fit" onClick={() => void obtener(false)} disabled={descargando}>

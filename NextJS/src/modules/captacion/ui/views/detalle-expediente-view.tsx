@@ -5,37 +5,49 @@ import Link from "next/link";
 import useSWR from "swr";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
-import { ArrowLeft, Briefcase, Camera, ClipboardCheck, FileCheck2, FileText, History, ListChecks, Undo2, KeyRound, Loader2, Mail, MapPinned, Stethoscope, UserRound } from "lucide-react";
-import PageLayout from "@/components/layout/page-layout";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+  ArrowLeft,
+  Camera,
+  ClipboardCheck,
+  FileText,
+  History,
+  KeyRound,
+  Loader2,
+  Mail,
+  MapPinned,
+  Stethoscope,
+  UserRound,
+  Undo2,
+} from "lucide-react";
+
+import PageLayout from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { tienePermiso } from "@/shared/lib/evaluador-iam";
 import { LineaTiempo } from "@/shared/ui/components/linea-tiempo";
+import { DialogoConfirmacion } from "@/shared/ui/components/dialogo-confirmacion";
 import { DialogoVacantes } from "@/modules/presupuesto/ui/components/dialogo-vacantes";
-import { GuiaPasos } from "@/modules/presupuesto/ui/components/guia-pasos";
 import type { FiltrosVacantes } from "@/modules/presupuesto/domain/solicitud";
 import { VistaCargando, VistaError, VistaVacia } from "@/shared/ui/components/vista-estados";
 import { bloqueosVisibles, type PestanaDetalle } from "../../domain/bloqueos";
 import { sinJerga } from "../../domain/jerga";
 import { AvisoReingresoPasivo, InsigniaReingresoPasivo } from "../components/reingreso-pasivo";
 import type { ItemBarraAcciones } from "../../domain/barra-acciones";
-import { describirEstado, type CredencialEmitida, type DatosPropuesta, type DetalleExpediente, type ResultadoAccion } from "../../domain/expediente";
+import {
+  describirEstado,
+  nombreCargoPropuesta,
+  nombreOficinaPropuesta,
+  type CredencialEmitida,
+  type DatosPropuesta,
+  type DetalleExpediente,
+  type ResultadoAccion,
+} from "../../domain/expediente";
 import type { ResultadoContratacion } from "../../domain/contratacion";
 import { ENTREGA_CORREO, ENTREGA_PERSONA, entregaEfectiva, type TipoEntrega } from "../../domain/entrega";
 import { formatearFechaHora, nombreCompleto } from "../../domain/formato";
 import { motivoDeEntrada } from "../../domain/motivo-entrada";
-import { esFlujoCorto, muestraPasoAPaso, pasosIngresoCorto } from "../../domain/ingreso-corto";
+import { esFlujoCorto } from "../../domain/ingreso-corto";
 import { hitosDeHistorial } from "../historial-hitos";
 import { ESTADOS_PSICOFISICO_EDITABLE } from "../../domain/psicofisico";
 import {
@@ -80,8 +92,8 @@ import { SeccionPsicofisico } from "../components/seccion-psicofisico";
 
 const PERMISO_PSICOFISICO = "postulacion.registrar_psicofisico";
 const PERMISO_CREDENCIAL = "postulacion.crear_postulante";
-/** Reabrir la Ventana 2 (y observar faltantes) emiten un acceso nuevo: ahí se elige cómo entregarlo. */
-const DESTINO_REABRE_VENTANA2 = "CONSOLIDANDO";
+/** Reabrir los datos complementarios emiten un acceso nuevo: ahí se elige cómo entregarlo. */
+const DESTINO_REABRE_COMPLEMENTARIOS = "CONSOLIDANDO";
 const ETIQUETA_ENLACE: Record<string, string> = {
   PENDIENTE: "esperando que lo use",
   USADO: "ya usado",
@@ -96,11 +108,25 @@ async function cargar(id: string): Promise<DetalleExpediente> {
   return r.data;
 }
 
+/** Solo con un plazo abierto para el postulante hay credencial que reponer (el backend lo exige igual). */
+const ESTADOS_CON_PLAZO_ABIERTO: ReadonlySet<string> = new Set([
+  "PRE_REGISTRADO",
+  "EN_CAPTURA",
+  "EN_CORRECCION_DATOS",
+  "CONSOLIDANDO",
+]);
 
-/** Solo con una ventana abierta para el postulante hay credencial que reponer (el backend lo exige igual). */
-const ESTADOS_CON_VENTANA_ABIERTA: ReadonlySet<string> = new Set(["PRE_REGISTRADO", "EN_CAPTURA", "EN_CORRECCION_DATOS", "CONSOLIDANDO"]);
 function PuntoPendiente() {
   return <span className="ml-1 size-2 rounded-full bg-warning" role="img" aria-label="Pendiente" />;
+}
+
+function DatoResumen({ etiqueta, valor }: { etiqueta: string; valor: React.ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{etiqueta}</dt>
+      <dd className="break-words font-medium">{valor}</dd>
+    </div>
+  );
 }
 
 export function DetalleExpedienteView({ expedienteId }: { expedienteId: string }) {
@@ -110,7 +136,7 @@ export function DetalleExpedienteView({ expedienteId }: { expedienteId: string }
     revalidateOnFocus: false,
   });
 
-  const [pestana, setPestana] = useState<PestanaDetalle>("datos");
+  const [pestana, setPestana] = useState<PestanaDetalle>("resumen");
   const refPestanas = useRef<HTMLDivElement>(null);
   const [activa, setActiva] = useState<ItemBarraAcciones | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
@@ -123,7 +149,7 @@ export function DetalleExpedienteView({ expedienteId }: { expedienteId: string }
   const [contratando, setContratando] = useState(false);
   const [errorContratar, setErrorContratar] = useState<string | null>(null);
   const [contratacion, setContratacion] = useState<ResultadoContratacion | null>(null);
-  // Flujo sin Presupuesto y/o sin Dirección General (M-5): cada acción abre su panel.
+  // Flujo sin Presupuesto y/o sin Dirección General: cada acción abre su panel.
   const [eligiendoPuesto, setEligiendoPuesto] = useState(false);
   const [confirmaLiberar, setConfirmaLiberar] = useState(false);
   const [confirmaGenerar, setConfirmaGenerar] = useState(false);
@@ -156,16 +182,16 @@ export function DetalleExpedienteView({ expedienteId }: { expedienteId: string }
         destino: item.destino,
         motivo,
         datos,
-        entrega: item.destino === DESTINO_REABRE_VENTANA2 ? entregaEfectiva(entrega, detalle?.postulante.correo) : undefined,
+        entrega: item.destino === DESTINO_REABRE_COMPLEMENTARIOS ? entregaEfectiva(entrega, detalle?.postulante.correo) : undefined,
       });
       if (!r.ok) {
         setErrorAccion(r.error);
         return;
       }
       await mutate(r.data.detalle, { revalidate: false });
-      toast.success(`Listo: «${sinJerga(item.etiqueta)}» aplicada.`);
+      toast.success(`Expediente actualizado: «${sinJerga(item.etiqueta)}».`);
       cerrarAccion();
-      // Reabrir la Ventana 2 u observar faltantes emite una contraseña temporal nueva: se muestra UNA vez.
+      // Reabrir los datos complementarios u observar faltantes emite una contraseña temporal nueva: se muestra UNA vez.
       if (r.data.credencial) {
         const porCorreo = r.data.credencial.enlace !== null;
         setCredencial({
@@ -179,12 +205,12 @@ export function DetalleExpedienteView({ expedienteId }: { expedienteId: string }
     });
   }
 
-  /** Aplica el detalle que devuelve el servidor tras una acción del flujo corto y lleva a la pestaña del resultado. */
+  /** Aplica el detalle que devuelve el servidor tras una acción del flujo corto y lleva a la sección del resultado. */
   async function aplicarFlujo(r: ResultadoAccion<DetalleExpediente>, exito: string): Promise<string | null> {
     if (!r.ok) return r.error;
     await mutate(r.data, { revalidate: false });
     toast.success(exito);
-    setPestana("ingreso");
+    setPestana("incorporacion");
     return null;
   }
 
@@ -282,70 +308,115 @@ export function DetalleExpedienteView({ expedienteId }: { expedienteId: string }
   const tieneVentana2 = !!detalle && (detalle.datosVentana2Legible !== null || detalle.foto.tiene || detalle.expediente.ventana === 2);
   const bloqueos = detalle ? bloqueosVisibles(detalle.acciones) : [];
   const pestanasPendientes = new Set(bloqueos.map((b) => b.pestana).filter((p): p is PestanaDetalle => p !== null));
-  const conPestanaIngreso =
-    !!detalle && esFlujoCorto(detalle.flujo) && (muestraPasoAPaso(detalle.flujo, detalle.expediente.estado) || detalle.reserva !== null || detalle.puntoCuenta !== null);
-  const titulo = detalle ? `Expediente ${detalle.expediente.numero}` : "Expediente";
+  const conSeccionIngreso =
+    !!detalle &&
+    (esFlujoCorto(detalle.flujo) || detalle.reserva !== null || detalle.puntoCuenta !== null);
+  const titulo = detalle ? nombreCompleto(detalle.postulante) : "Expediente";
+  const descripcion = detalle
+    ? `Expediente ${detalle.expediente.numero} · C.I. ${detalle.postulante.cedula}`
+    : "Cargando el expediente del postulante…";
+  const etapaDatos =
+    detalle?.expediente.ventana === 1
+      ? "Datos iniciales"
+      : detalle?.expediente.ventana === 2
+        ? "Datos complementarios"
+        : "Sin plazo activo";
 
   return (
-    <PageLayout title={titulo} description="Revise los datos del postulante y decida el siguiente paso.">
-      <div className="mt-4 flex flex-col gap-5 pb-32 sm:pb-0">
+    <PageLayout
+      title={titulo}
+      description={descripcion}
+      migas={
         <Link href="/captacion/expedientes" className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-primary hover:underline">
-          <ArrowLeft className="size-4" aria-hidden /> Volver a la bandeja
+          <ArrowLeft className="size-4" aria-hidden /> Volver a Postulantes
         </Link>
-
+      }
+    >
+      <div className="flex flex-col gap-5 pb-32 sm:pb-0">
         {isLoading ? (
           <VistaCargando mensaje="Cargando el expediente…" />
         ) : error || !detalle ? (
           <VistaError mensaje={error instanceof Error ? error.message : "No fue posible cargar el expediente."} onReintentar={() => void mutate()} />
         ) : (
           <>
-            <section className="overflow-hidden rounded-xl border border-border/70 bg-card shadow-sm" aria-label="Resumen del expediente">
-              <div className="flex flex-col gap-4 p-4 sm:p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Postulante</p>
-                    <h2 className="break-words text-2xl font-bold">{nombreCompleto(detalle.postulante)}</h2>
-                    <p className="font-mono text-sm text-muted-foreground">C.I. {detalle.postulante.cedula}</p>
-                  </div>
-                  <div className="flex flex-col items-start gap-2 sm:items-end">
-                    <InsigniaEstado estado={detalle.expediente.estado} />
+            <section className="rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-5" aria-label="Ficha del expediente">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <dl className="grid flex-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
+                  <DatoResumen etiqueta="Expediente" valor={<span className="font-mono">{detalle.expediente.numero}</span>} />
+                  <DatoResumen etiqueta="Apertura" valor={formatearFechaHora(detalle.expediente.fechaApertura)} />
+                  <DatoResumen etiqueta="Etapa de datos" valor={etapaDatos} />
+                </dl>
+                <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+                  <InsigniaEstado estado={detalle.expediente.estado} />
+                  <div className="flex flex-wrap gap-1.5">
                     {detalle.expediente.esReingreso ? (
-                      <span className="rounded-full border border-info/40 bg-info-soft px-3 py-0.5 text-xs font-semibold text-info">Reingreso</span>
+                      <span className="rounded-full border border-info/40 bg-info-soft px-2.5 py-0.5 text-xs font-semibold text-info">Reingreso</span>
                     ) : null}
                     {detalle.postulante.esPasivo ? <InsigniaReingresoPasivo /> : null}
                   </div>
                 </div>
-
-                {detalle.postulante.esPasivo ? <AvisoReingresoPasivo opcion={detalle.flujo.reingresoPasivo} /> : null}
-
-                <dl className="grid gap-x-6 gap-y-2 border-t pt-3 text-sm sm:grid-cols-3">
-                  <div className="min-w-0">
-                    <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Expediente</dt>
-                    <dd className="break-all font-mono font-medium">{detalle.expediente.numero}</dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Apertura</dt>
-                    <dd className="font-medium">{formatearFechaHora(detalle.expediente.fechaApertura)}</dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Ventana</dt>
-                    <dd className="font-medium">{detalle.expediente.ventana ? `Ventana ${detalle.expediente.ventana}` : "Sin ventana activa"}</dd>
-                  </div>
-                </dl>
               </div>
+              {detalle.postulante.esPasivo ? <div className="mt-3"><AvisoReingresoPasivo opcion={detalle.flujo.reingresoPasivo} /></div> : null}
+              {detalle.enlaceActivacion ? (
+                <p className="mt-3 border-t pt-3 text-sm text-muted-foreground" data-testid="estado-enlace">
+                  Último enlace de acceso: enviado a{" "}
+                  <strong className="break-all font-mono text-foreground">{detalle.enlaceActivacion.enviadoA}</strong>
+                  {detalle.enlaceActivacion.enviadoEl ? ` el ${formatearFechaHora(detalle.enlaceActivacion.enviadoEl)}` : ""}
+                  {detalle.enlaceActivacion.venceEl ? `, vence el ${formatearFechaHora(detalle.enlaceActivacion.venceEl)}` : ""}
+                  {" — "}
+                  {ETIQUETA_ENLACE[detalle.enlaceActivacion.estado] ?? detalle.enlaceActivacion.estado}
+                  {detalle.enlaceActivacion.usadoEl ? ` (${formatearFechaHora(detalle.enlaceActivacion.usadoEl)})` : ""}.
+                </p>
+              ) : null}
             </section>
 
-            <section className="flex flex-col gap-3 rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-5" aria-label="Acciones del expediente">
+            {contratacion ? (
+              <PanelExitoContratacion resultado={contratacion} nombre={nombreCompleto(detalle.postulante)} onCerrar={() => setContratacion(null)} />
+            ) : null}
+
+            <IndicadorEtapasExpediente detalle={detalle} />
+
+            <AvisoBloqueos bloqueos={bloqueos} onIrAPestana={setPestana} />
+
+            {detalle.expediente.estado === "EN_CORRECCION_CARGO" ? (
+              <div role="note" className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning-soft p-4 text-sm shadow-sm" data-testid="aviso-correccion-cargo">
+                <Undo2 className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
+                <div className="min-w-0">
+                  <p className="font-semibold">Presupuesto devolvió este expediente para corregir el cargo o la oficina.</p>
+                  {motivoDeEntrada(detalle.historial, "EN_CORRECCION_CARGO") ? (
+                    <p className="mt-1 break-words">Motivo: {motivoDeEntrada(detalle.historial, "EN_CORRECCION_CARGO")}</p>
+                  ) : null}
+                  <p className="mt-1 text-muted-foreground">Use «Reabrir hacia Presupuesto» para enviarlo de nuevo con la propuesta corregida.</p>
+                </div>
+              </div>
+            ) : null}
+
+            <BannerContacto
+              contacto={detalle.expediente}
+              ahora={ahora}
+              pendiente={pendiente}
+              error={errorContacto}
+              onRegistrar={registrarContacto}
+              onCerrarError={() => setErrorContacto(null)}
+            />
+
+            <section
+              aria-label="Siguiente paso"
+              className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 shadow-sm sm:p-5"
+            >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="text-base font-semibold">Acciones</h3>
-                <p className="text-xs text-muted-foreground">Disponibles según el estado y sus permisos</p>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-primary">Siguiente paso</p>
+                  <h3 className="text-base font-semibold">Acciones disponibles para este expediente</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Las acciones habilitadas dependen del estado del expediente y de los permisos de su perfil.
+                  </p>
+                </div>
               </div>
               <BarraAcciones acciones={detalle.acciones} ocupado={pendiente} causaEnAviso onElegir={elegirAccion} />
-              {errorAccion && activa?.modo === "directa" ? (
-                <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{errorAccion}</p>
-              ) : null}
-              {tienePermiso(permisos, PERMISO_CREDENCIAL) && ESTADOS_CON_VENTANA_ABIERTA.has(detalle.expediente.estado) ? (
-                <div className="flex flex-wrap gap-2 border-t pt-3">
+              {tienePermiso(permisos, PERMISO_CREDENCIAL) && ESTADOS_CON_PLAZO_ABIERTO.has(detalle.expediente.estado) ? (
+                <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+                  <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Acceso del postulante</span>
                   <Button type="button" variant="ghost" size="sm" onClick={() => abrirAcceso(false)} disabled={pendiente}>
                     {pendiente && !activa ? <Loader2 className="animate-spin" aria-hidden /> : <KeyRound aria-hidden />}
                     Reponer credencial
@@ -358,104 +429,104 @@ export function DetalleExpedienteView({ expedienteId }: { expedienteId: string }
                   ) : null}
                 </div>
               ) : null}
-              {detalle.enlaceActivacion ? (
-                <p className="text-sm text-muted-foreground" data-testid="estado-enlace">
-                  Último enlace de acceso: enviado a <strong className="break-all font-mono text-foreground">{detalle.enlaceActivacion.enviadoA}</strong>
-                  {detalle.enlaceActivacion.enviadoEl ? ` el ${formatearFechaHora(detalle.enlaceActivacion.enviadoEl)}` : ""}
-                  {detalle.enlaceActivacion.venceEl ? `, vence el ${formatearFechaHora(detalle.enlaceActivacion.venceEl)}` : ""}
-                  {" — "}
-                  {ETIQUETA_ENLACE[detalle.enlaceActivacion.estado] ?? detalle.enlaceActivacion.estado}
-                  {detalle.enlaceActivacion.usadoEl ? ` (${formatearFechaHora(detalle.enlaceActivacion.usadoEl)})` : ""}.
-                </p>
-              ) : null}
             </section>
-
-            <IndicadorEtapasExpediente detalle={detalle} />
-
-            {contratacion ? (
-              <PanelExitoContratacion resultado={contratacion} nombre={nombreCompleto(detalle.postulante)} onCerrar={() => setContratacion(null)} />
-            ) : null}
-
-            <AvisoBloqueos bloqueos={bloqueos} onIrAPestana={setPestana} />
-
-            <BannerContacto
-              contacto={detalle.expediente}
-              ahora={ahora}
-              pendiente={pendiente}
-              error={errorContacto}
-              onRegistrar={registrarContacto}
-              onCerrarError={() => setErrorContacto(null)}
-            />
-
-            {detalle.expediente.estado === "EN_CORRECCION_CARGO" ? (
-              <div role="note" className="flex items-start gap-3 rounded-xl border border-warning/30 bg-card p-4 text-sm shadow-sm" data-testid="aviso-correccion-cargo">
-                <Undo2 className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
-                <div className="min-w-0">
-                  <p className="font-semibold">Presupuesto devolvió este expediente para corregir el cargo o la oficina.</p>
-                  {motivoDeEntrada(detalle.historial, "EN_CORRECCION_CARGO") ? (
-                    <p className="mt-1 break-words">Motivo: {motivoDeEntrada(detalle.historial, "EN_CORRECCION_CARGO")}</p>
-                  ) : null}
-                  <p className="mt-1 text-muted-foreground">Use «Reabrir hacia Presupuesto» para enviarlo de nuevo con la propuesta corregida.</p>
-                </div>
-              </div>
-            ) : null}
-
-            {muestraPasoAPaso(detalle.flujo, detalle.expediente.estado) ? (
-              <section aria-label="Paso a paso del ingreso" className="flex flex-col gap-2" data-testid="paso-a-paso-ingreso">
-                <GuiaPasos etiqueta="Pasos del ingreso" pasos={pasosIngresoCorto({ ...detalle, estado: detalle.expediente.estado })} />
-              </section>
-            ) : null}
 
             <Tabs value={pestana} onValueChange={(v) => setPestana(v as PestanaDetalle)} className="gap-4">
               <div className="relative">
-              <div ref={refPestanas} className="-mx-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <TabsList className="h-auto w-max min-w-full justify-start gap-1 rounded-xl border bg-muted/30 p-1 group-data-[orientation=horizontal]/tabs:h-auto sm:min-w-0">
-                <TabsTrigger value="datos" className="min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm sm:flex-none"><UserRound aria-hidden /> Datos</TabsTrigger>
-                <TabsTrigger value="cargos" className="min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm sm:flex-none"><Briefcase aria-hidden /> Cargos</TabsTrigger>
-                {tieneVentana2 ? <TabsTrigger value="ventana2" className="min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm sm:flex-none"><ClipboardCheck aria-hidden /> Datos complementarios{pestanasPendientes.has("ventana2") ? <PuntoPendiente /> : null}</TabsTrigger> : null}
-                {tieneVentana2 ? <TabsTrigger value="foto" className="min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm sm:flex-none"><Camera aria-hidden /> Foto{pestanasPendientes.has("foto") ? <PuntoPendiente /> : null}</TabsTrigger> : null}
-                {tieneVentana2 ? <TabsTrigger value="documentos" className="min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm sm:flex-none"><FileText aria-hidden /> Documentos{pestanasPendientes.has("documentos") ? <PuntoPendiente /> : null}</TabsTrigger> : null}
-                <TabsTrigger value="verificacion" className="min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm sm:flex-none"><FileCheck2 aria-hidden /> Verificación</TabsTrigger>
-                <TabsTrigger value="onboarding" className="min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm sm:flex-none"><ListChecks aria-hidden /> Onboarding</TabsTrigger>
-                {conPestanaIngreso ? <TabsTrigger value="ingreso" className="min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm sm:flex-none"><MapPinned aria-hidden /> Puesto y Punto de Cuenta{pestanasPendientes.has("ingreso") ? <PuntoPendiente /> : null}</TabsTrigger> : null}
-                <TabsTrigger value="psicofisico" className="min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm sm:flex-none"><Stethoscope aria-hidden /> Psicofísico{pestanasPendientes.has("psicofisico") ? <PuntoPendiente /> : null}</TabsTrigger>
-                <TabsTrigger value="historial" className="min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm sm:flex-none"><History aria-hidden /> Historial</TabsTrigger>
-              </TabsList>
+                <div ref={refPestanas} className="-mx-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <TabsList className="h-auto w-max min-w-full justify-start gap-1 rounded-xl border bg-muted/30 p-1 group-data-[orientation=horizontal]/tabs:h-auto sm:min-w-0">
+                    <TabsTrigger value="resumen" className="min-h-10 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                      <UserRound aria-hidden /> Resumen
+                    </TabsTrigger>
+                    <TabsTrigger value="postulacion" className="min-h-10 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                      <ClipboardCheck aria-hidden /> Postulación{pestanasPendientes.has("postulacion") ? <PuntoPendiente /> : null}
+                    </TabsTrigger>
+                    <TabsTrigger value="documentos" className="min-h-10 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                      <FileText aria-hidden /> Documentos{pestanasPendientes.has("documentos") ? <PuntoPendiente /> : null}
+                    </TabsTrigger>
+                    <TabsTrigger value="incorporacion" className="min-h-10 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                      <MapPinned aria-hidden /> Incorporación{pestanasPendientes.has("incorporacion") ? <PuntoPendiente /> : null}
+                    </TabsTrigger>
+                    <TabsTrigger value="historial" className="min-h-10 whitespace-nowrap rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                      <History aria-hidden /> Historial
+                    </TabsTrigger>
+                  </TabsList>
+                </div>
+                <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-muted/30 to-transparent sm:hidden" aria-hidden />
               </div>
-              <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent sm:hidden" aria-hidden />
-              </div>
-              <TabsContent value="datos"><SeccionDatos detalle={detalle} /></TabsContent>
-              <TabsContent value="cargos"><SeccionCargosExpediente expedienteId={expedienteId} /></TabsContent>
-              <TabsContent value="ventana2"><SeccionVentana2 detalle={detalle} /></TabsContent>
-              <TabsContent value="foto"><SeccionFotoExpediente foto={detalle.foto} /></TabsContent>
-              <TabsContent value="documentos"><SeccionDocumentosExpediente expedienteId={expedienteId} /></TabsContent>
-              <TabsContent value="verificacion"><SeccionVerificacionDocumental expedienteId={expedienteId} /></TabsContent>
-              <TabsContent value="onboarding"><SeccionOnboarding expedienteId={expedienteId} /></TabsContent>
-              {conPestanaIngreso ? (
-                <TabsContent value="ingreso">
+
+              <TabsContent value="resumen" className="flex flex-col gap-4">
+                <SeccionDatos detalle={detalle} />
+              </TabsContent>
+
+              <TabsContent value="postulacion" className="flex flex-col gap-6">
+                <SeccionCargosExpediente expedienteId={expedienteId} />
+                <section className="flex flex-col gap-3" aria-label="Datos complementarios">
+                  <div>
+                    <h3 className="flex items-center gap-2 text-base font-semibold">
+                      <ClipboardCheck className="size-4 text-primary" aria-hidden /> Datos complementarios
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      Información que completa el postulante después de la aprobación del ingreso.
+                    </p>
+                  </div>
+                  {tieneVentana2 ? <SeccionVentana2 detalle={detalle} /> : (
+                    <p className="rounded-xl border border-dashed bg-card p-4 text-sm text-muted-foreground">
+                      Aún no hay datos complementarios: se habilitan cuando el ingreso es aprobado.
+                    </p>
+                  )}
+                </section>
+                <section className="flex flex-col gap-3" aria-label="Foto del postulante">
+                  <div>
+                    <h3 className="flex items-center gap-2 text-base font-semibold">
+                      <Camera className="size-4 text-primary" aria-hidden /> Foto
+                    </h3>
+                    <p className="text-sm text-muted-foreground">Fotografía del postulante para su expediente y credencial.</p>
+                  </div>
+                  <SeccionFotoExpediente foto={detalle.foto} />
+                </section>
+              </TabsContent>
+
+              <TabsContent value="documentos" className="flex flex-col gap-6">
+                <SeccionDocumentosExpediente expedienteId={expedienteId} />
+                <SeccionVerificacionDocumental expedienteId={expedienteId} />
+              </TabsContent>
+
+              <TabsContent value="incorporacion" className="flex flex-col gap-6">
+                {conSeccionIngreso ? (
                   <SeccionIngresoCorto
                     detalle={detalle}
                     onDescargarPuntoCuenta={() => descargarPuntoCuentaCaptacionAction(expedienteId, detalle.puntoCuenta?.numero ?? "")}
                     onDescargarFirmado={() => descargarPuntoCuentaFirmadoCaptacionAction(expedienteId, detalle.puntoCuenta?.numero ?? "")}
                     onAviso={(tipo, mensaje) => (tipo === "exito" ? toast.success(mensaje) : toast.error(mensaje))}
                   />
-                </TabsContent>
-              ) : null}
-              <TabsContent value="psicofisico">
-                <SeccionPsicofisico
-                  psicofisico={detalle.psicofisico}
-                  puedeRegistrar={tienePermiso(permisos, PERMISO_PSICOFISICO) && ESTADOS_PSICOFISICO_EDITABLE.has(detalle.expediente.estado)}
-                  motivoSinEdicion={
-                    !tienePermiso(permisos, PERMISO_PSICOFISICO)
-                      ? "Su perfil no tiene permiso para registrar el resultado psicofísico."
-                      : `El resultado ya no se puede modificar: el expediente está «${describirEstado(detalle.expediente.estado).etiqueta}».`
-                  }
-                  onRegistrar={(form) => registrarPsicofisicoAction(expedienteId, form)}
-                  onDescargarInforme={() => descargarInformePsicofisicoAction(expedienteId)}
-                  onRegistrado={() => void mutate()}
-                  onAviso={(tipo, mensaje) => (tipo === "exito" ? toast.success(mensaje) : toast.error(mensaje))}
-                />
+                ) : null}
+                <section className="flex flex-col gap-3" aria-label="Resultado psicofísico">
+                  <div>
+                    <h3 className="flex items-center gap-2 text-base font-semibold">
+                      <Stethoscope className="size-4 text-primary" aria-hidden /> Resultado psicofísico
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      Registre el concepto del test y, si lo tiene, adjunte el informe firmado. Queda en el expediente.
+                    </p>
+                  </div>
+                  <SeccionPsicofisico
+                    psicofisico={detalle.psicofisico}
+                    puedeRegistrar={tienePermiso(permisos, PERMISO_PSICOFISICO) && ESTADOS_PSICOFISICO_EDITABLE.has(detalle.expediente.estado)}
+                    motivoSinEdicion={
+                      !tienePermiso(permisos, PERMISO_PSICOFISICO)
+                        ? "Su perfil no permite registrar el resultado psicofísico."
+                        : `El resultado ya no se puede modificar: el expediente está «${describirEstado(detalle.expediente.estado).etiqueta}».`
+                    }
+                    onRegistrar={(form) => registrarPsicofisicoAction(expedienteId, form)}
+                    onDescargarInforme={() => descargarInformePsicofisicoAction(expedienteId)}
+                    onRegistrado={() => void mutate()}
+                    onAviso={(tipo, mensaje) => (tipo === "exito" ? toast.success(mensaje) : toast.error(mensaje))}
+                  />
+                </section>
+                <SeccionOnboarding expedienteId={expedienteId} />
               </TabsContent>
+
               <TabsContent value="historial">
                 <section className="rounded-xl border bg-card p-4 sm:p-5">
                   <h3 className="mb-4 text-lg font-semibold">Historial del expediente</h3>
@@ -479,7 +550,7 @@ export function DetalleExpedienteView({ expedienteId }: { expedienteId: string }
                 onConfirmar={(motivo) => ejecutar(activa, motivo)}
                 onCancelar={cerrarAccion}
               >
-                {activa.destino === DESTINO_REABRE_VENTANA2 ? (
+                {activa.destino === DESTINO_REABRE_COMPLEMENTARIOS ? (
                   <SelectorEntrega valor={entrega} onCambio={setEntrega} correo={detalle.postulante.correo} disabled={pendiente} />
                 ) : null}
               </DialogoMotivo>
@@ -498,11 +569,18 @@ export function DetalleExpedienteView({ expedienteId }: { expedienteId: string }
             {eligiendoPuesto ? (
               <DialogoVacantes
                 claveCache={`captacion-${expedienteId}`}
-                sinPropuesta={detalle.expediente.propuesta.cargoId === null && detalle.expediente.propuesta.dependenciaId === null && detalle.expediente.propuesta.direccionGeneralId === null}
-                titulo={detalle.reserva?.vigente ? "Cambiar el puesto reservado" : "Reservar el puesto"}
+                sinPropuesta={!nombreCargoPropuesta(detalle.expediente.propuesta) && !nombreOficinaPropuesta(detalle.expediente.propuesta)}
+                titulo={detalle.reserva?.vigente ? "Cambiar el puesto reservado" : "Reservar puesto"}
+                propuesta={{
+                  cargoId: detalle.expediente.propuesta.cargoId,
+                  dependenciaId: detalle.expediente.propuesta.dependenciaId,
+                  direccionGeneralId: detalle.expediente.propuesta.direccionGeneralId,
+                  direccionLineaId: detalle.expediente.propuesta.direccionLineaId,
+                  coordinacionId: detalle.expediente.propuesta.coordinacionId,
+                }}
                 cargar={(f: FiltrosVacantes) => listarVacantesCaptacionAction(expedienteId, f)}
-                onReservar={async (puestoId) => {
-                  const e = await aplicarFlujo(await reservarPuestoCaptacionAction(expedienteId, puestoId), "Puesto reservado.");
+                onReservar={async (puestoId, motivo) => {
+                  const e = await aplicarFlujo(await reservarPuestoCaptacionAction(expedienteId, puestoId, motivo), "Puesto reservado.");
                   if (!e) setEligiendoPuesto(false);
                   return e;
                 }}
@@ -526,57 +604,31 @@ export function DetalleExpedienteView({ expedienteId }: { expedienteId: string }
                 onCancelar={cerrarFlujo}
               />
             ) : null}
-            <AlertDialog open={confirmaLiberar} onOpenChange={(a) => (!a && !pendiente ? cerrarFlujo() : undefined)}>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Liberar la reserva</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    El puesto {detalle.reserva?.puesto?.codigo ?? ""} volverá a estar disponible y deberá reservar otro antes de generar el Punto de Cuenta.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                {errorFlujo ? <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{errorFlujo}</p> : null}
-                <AlertDialogFooter>
-                  <AlertDialogCancel disabled={pendiente}>Cancelar</AlertDialogCancel>
-                  <AlertDialogAction
-                    disabled={pendiente}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      ejecutarFlujo(() => liberarReservaCaptacionAction(expedienteId), "Reserva liberada.");
-                    }}
-                  >
-                    {pendiente ? <Loader2 className="animate-spin" aria-hidden /> : null}
-                    Liberar puesto
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-            <AlertDialog open={confirmaGenerar} onOpenChange={(a) => (!a && !pendiente ? cerrarFlujo() : undefined)}>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Generar el Punto de Cuenta</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    {detalle.flujo.requiereDireccionGeneral
-                      ? `Se generará el Punto de Cuenta para el puesto ${detalle.reserva?.puesto?.codigo ?? "reservado"} y el expediente ${detalle.expediente.numero} pasará a la Dirección General para su decisión.`
-                      : `Se generará el Punto de Cuenta para el puesto ${detalle.reserva?.puesto?.codigo ?? "reservado"}: podrá descargarlo, imprimirlo y firmarlo.`}{" "}
-                    Después no se podrá cambiar ni liberar el puesto reservado.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                {errorFlujo ? <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{errorFlujo}</p> : null}
-                <AlertDialogFooter>
-                  <AlertDialogCancel disabled={pendiente}>Cancelar</AlertDialogCancel>
-                  <AlertDialogAction
-                    disabled={pendiente}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      ejecutarFlujo(() => generarPuntoCuentaCaptacionAction(expedienteId), "Punto de Cuenta generado.");
-                    }}
-                  >
-                    {pendiente ? <Loader2 className="animate-spin" aria-hidden /> : null}
-                    Generar Punto de Cuenta
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+            <DialogoConfirmacion
+              abierto={confirmaLiberar}
+              titulo="Liberar la reserva"
+              descripcion={`El puesto ${detalle.reserva?.puesto?.codigo ?? ""} volverá a estar disponible y deberá reservar otro antes de generar el Punto de Cuenta.`}
+              etiquetaConfirmar="Liberar puesto"
+              peligro
+              pendiente={pendiente}
+              error={errorFlujo}
+              onConfirmar={() => ejecutarFlujo(() => liberarReservaCaptacionAction(expedienteId), "Reserva liberada.")}
+              onCancelar={cerrarFlujo}
+            />
+            <DialogoConfirmacion
+              abierto={confirmaGenerar}
+              titulo="Generar el Punto de Cuenta"
+              descripcion={
+                detalle.flujo.requiereDireccionGeneral
+                  ? `Se generará el Punto de Cuenta para el puesto ${detalle.reserva?.puesto?.codigo ?? "reservado"} y el expediente ${detalle.expediente.numero} pasará a la Dirección General para su decisión. Después no se podrá cambiar ni liberar el puesto reservado.`
+                  : `Se generará el Punto de Cuenta para el puesto ${detalle.reserva?.puesto?.codigo ?? "reservado"}: podrá descargarlo, imprimirlo y firmarlo. Después no se podrá cambiar ni liberar el puesto reservado.`
+              }
+              etiquetaConfirmar="Generar Punto de Cuenta"
+              pendiente={pendiente}
+              error={errorFlujo}
+              onConfirmar={() => ejecutarFlujo(() => generarPuntoCuentaCaptacionAction(expedienteId), "Punto de Cuenta generado.")}
+              onCancelar={cerrarFlujo}
+            />
             <DialogoContratar
               abierto={contratando}
               pendiente={pendiente}
@@ -585,52 +637,45 @@ export function DetalleExpedienteView({ expedienteId }: { expedienteId: string }
               onConfirmar={contratar}
               onCancelar={() => setContratando(false)}
             />
-            <AlertDialog open={activa?.modo === "directa"} onOpenChange={(a) => (!a && !pendiente ? cerrarAccion() : undefined)}>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>{activa?.etiqueta}</AlertDialogTitle>
-                  <AlertDialogDescription>¿Confirma que desea aplicar esta acción al expediente {detalle.expediente.numero}?</AlertDialogDescription>
-                </AlertDialogHeader>
-                {activa?.destino === DESTINO_REABRE_VENTANA2 ? (
-                  <SelectorEntrega valor={entrega} onCambio={setEntrega} correo={detalle.postulante.correo} disabled={pendiente} />
-                ) : null}
-                <AlertDialogFooter>
-                  <AlertDialogCancel disabled={pendiente}>Cancelar</AlertDialogCancel>
-                  <AlertDialogAction
-                    disabled={pendiente}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      if (activa) ejecutar(activa);
-                    }}
-                  >
-                    {pendiente ? <Loader2 className="animate-spin" aria-hidden /> : null}
-                    Confirmar
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+            <DialogoConfirmacion
+              abierto={activa?.modo === "directa"}
+              titulo={activa?.etiqueta ?? ""}
+              descripcion={
+                <>
+                  ¿Confirma que desea aplicar esta acción al expediente {detalle.expediente.numero}?
+                  {activa?.destino === DESTINO_REABRE_COMPLEMENTARIOS ? (
+                    <span className="mt-3 block">
+                      <SelectorEntrega valor={entrega} onCambio={setEntrega} correo={detalle.postulante.correo} disabled={pendiente} />
+                    </span>
+                  ) : null}
+                </>
+              }
+              etiquetaConfirmar={activa?.etiqueta ?? "Confirmar"}
+              peligro={activa?.variante === "peligro"}
+              pendiente={pendiente}
+              error={errorAccion}
+              onConfirmar={() => {
+                if (activa) ejecutar(activa);
+              }}
+              onCancelar={cerrarAccion}
+            />
           </>
         )}
 
-        <AlertDialog open={confirmaReposicion} onOpenChange={setConfirmaReposicion}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{reenviando ? "Reenviar el enlace de acceso" : "Reponer la credencial"}</AlertDialogTitle>
-              <AlertDialogDescription>
-                {entregaEfectiva(entrega, detalle?.postulante.correo) === ENTREGA_CORREO
-                  ? "Se enviará un enlace nuevo al correo del postulante. El enlace anterior, la contraseña temporal previa y las sesiones abiertas dejarán de funcionar."
-                  : "Se generará una contraseña temporal nueva. La anterior, el enlace pendiente y las sesiones abiertas del postulante dejarán de funcionar."}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            {detalle ? <SelectorEntrega valor={entrega} onCambio={setEntrega} correo={detalle.postulante.correo} /> : null}
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-              <AlertDialogAction onClick={reponer}>
-                {entregaEfectiva(entrega, detalle?.postulante.correo) === ENTREGA_CORREO ? "Enviar enlace" : "Reponer credencial"}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <DialogoConfirmacion
+          abierto={confirmaReposicion}
+          titulo={reenviando ? "Reenviar el enlace de acceso" : "Reponer la credencial"}
+          descripcion={
+            entregaEfectiva(entrega, detalle?.postulante.correo) === ENTREGA_CORREO
+              ? "Se enviará un enlace nuevo al correo del postulante. El enlace anterior, la contraseña temporal previa y las sesiones abiertas dejarán de funcionar."
+              : "Se generará una contraseña temporal nueva. La anterior, el enlace pendiente y las sesiones abiertas del postulante dejarán de funcionar."
+          }
+          etiquetaConfirmar={entregaEfectiva(entrega, detalle?.postulante.correo) === ENTREGA_CORREO ? "Enviar enlace" : "Reponer credencial"}
+          onConfirmar={reponer}
+          onCancelar={() => setConfirmaReposicion(false)}
+        >
+          {detalle ? <SelectorEntrega valor={entrega} onCambio={setEntrega} correo={detalle.postulante.correo} /> : null}
+        </DialogoConfirmacion>
 
         <Dialog open={credencial !== null} onOpenChange={() => undefined}>
           <DialogContent className="sm:max-w-xl" showCloseButton={false} onEscapeKeyDown={(e) => e.preventDefault()} onInteractOutside={(e) => e.preventDefault()}>

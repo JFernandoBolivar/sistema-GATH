@@ -4,19 +4,19 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Loader2 } from "lucide-react";
 import PageLayout from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
-import { AccionesListadoMenu } from "@/shared/ui/components/acciones-listado-menu";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { formatearFechaHora, nombreCompleto } from "@/modules/captacion/domain/formato";
+import { formatearFecha, formatearFechaHora, nombreCompleto } from "@/modules/captacion/domain/formato";
 import { InsigniaEstado } from "@/modules/captacion/ui/components/insignia-estado";
 import { Paginador } from "@/modules/captacion/ui/components/paginador";
 import type { FilaArea, PaginaArea } from "@/modules/presupuesto/domain/solicitud";
 import { BarraFiltros, type FiltroActivoChip } from "@/shared/ui/components/barra-filtros";
+import { StatusBadge } from "@/shared/ui/components/status-badge";
 import { VistaCargando, VistaError, VistaVacia } from "@/shared/ui/components/vista-estados";
 import { PESTANAS_DIRECCION, type PestanaDireccion } from "../../domain/ingreso";
 import { contarIngresosAction, listarIngresosAction } from "../../infrastructure/actions/direccion-actions";
@@ -41,7 +41,23 @@ function useRetraso<T>(valor: T, ms: number): T {
   return retrasado;
 }
 
-function FilaTabla({ fila }: { fila: FilaArea }) {
+/** Decisión de Dirección General según el estado del Punto de Cuenta (no el estado actual del expediente). */
+function DecisiónPuntoCuenta({ fila }: { fila: FilaArea }) {
+  if (fila.puntoCuentaEstado === "FIRMADO") return <StatusBadge texto="Aprobado y firmado" tono="success" />;
+  if (fila.puntoCuentaEstado === "RECHAZADO") return <StatusBadge texto="Rechazado" tono="danger" />;
+  if (fila.puntoCuentaEstado === "EMITIDO") return <StatusBadge texto="Emitido, por decidir" tono="info" />;
+  return <span className="text-sm text-muted-foreground">—</span>;
+}
+
+function EtiquetaReingreso() {
+  return (
+    <span className="rounded-full border border-info/40 bg-info-soft px-2 py-0.5 text-xs font-semibold text-info">
+      Reingreso
+    </span>
+  );
+}
+
+function FilaTabla({ fila, historico }: { fila: FilaArea; historico: boolean }) {
   const router = useRouter();
   const abrir = () => router.push(`/direccion/ingresos/${fila.id}`);
   return (
@@ -53,24 +69,24 @@ function FilaTabla({ fila }: { fila: FilaArea }) {
       className={`cursor-pointer border-b transition-colors hover:bg-muted/40 ${fila.pendiente ? "bg-warning-soft/40" : ""}`}>
       <td className="whitespace-nowrap p-3 font-mono text-sm">{fila.numero}</td>
       <td className="p-3">
-        <Link href={`/direccion/ingresos/${fila.id}`} className="font-semibold hover:underline" aria-label={`Abrir ingreso ${fila.numero} de ${nombreCompleto(fila.postulante)}`}>{nombreCompleto(fila.postulante)}</Link>
+        <Link href={`/direccion/ingresos/${fila.id}`} className="font-semibold hover:underline" aria-label={`Abrir ingreso ${fila.numero} de ${nombreCompleto(fila.postulante)}`}>
+          {nombreCompleto(fila.postulante)}
+        </Link>
         <p className="font-mono text-xs text-muted-foreground">C.I. {fila.postulante.cedula}</p>
+        {fila.esReingreso ? <div className="mt-1"><EtiquetaReingreso /></div> : null}
       </td>
       <td className="p-3 text-sm">
         <p className="break-words">{fila.cargoTexto || "—"}</p>
         <p className="break-words text-xs text-muted-foreground">{fila.oficinaTexto}</p>
       </td>
       <td className="p-3 font-mono text-sm">{fila.puntoCuentaNumero ?? "—"}</td>
-      <td className="p-3"><InsigniaEstado estado={fila.estado} /></td>
+      <td className="p-3">{historico ? <DecisiónPuntoCuenta fila={fila} /> : <InsigniaEstado estado={fila.estado} />}</td>
       <td className="whitespace-nowrap p-3 text-sm text-muted-foreground">{formatearFechaHora(fila.ultimoCambio)}</td>
-      <td className="p-3 text-right">
-        <AccionesListadoMenu etiquetaMenu={`Acciones del ingreso ${fila.numero}`} acciones={[]} accionPrincipal={{ etiqueta: "Abrir ingreso", onSelect: abrir }} />
-      </td>
     </tr>
   );
 }
 
-function TarjetaFila({ fila }: { fila: FilaArea }) {
+function TarjetaFila({ fila, historico }: { fila: FilaArea; historico: boolean }) {
   return (
     <li>
       <Link
@@ -86,8 +102,10 @@ function TarjetaFila({ fila }: { fila: FilaArea }) {
           <ChevronRight className="mt-1 size-5 shrink-0 text-muted-foreground" aria-hidden />
         </div>
         {fila.cargoTexto ? <p className="break-words text-sm">{fila.cargoTexto}</p> : null}
+        {fila.oficinaTexto ? <p className="break-words text-xs text-muted-foreground">{fila.oficinaTexto}</p> : null}
         <div className="flex flex-wrap items-center gap-2">
-          <InsigniaEstado estado={fila.estado} />
+          {historico ? <DecisiónPuntoCuenta fila={fila} /> : <InsigniaEstado estado={fila.estado} />}
+          {fila.esReingreso ? <EtiquetaReingreso /> : null}
         </div>
         <p className="text-xs text-muted-foreground">
           {fila.puntoCuentaNumero ? `Punto de Cuenta ${fila.puntoCuentaNumero} · ` : ""}
@@ -97,6 +115,11 @@ function TarjetaFila({ fila }: { fila: FilaArea }) {
     </li>
   );
 }
+
+const DESCRIPCION_VACIA: Record<PestanaDireccion, string> = {
+  pendientes: "Cuando Presupuesto emita un Punto de Cuenta aparecerá aquí.",
+  historico: "Aquí aparecerán los ingresos aprobados o rechazados por Dirección General.",
+};
 
 export function BandejaIngresosView() {
   const [pestana, setPestana] = useState<PestanaDireccion>("pendientes");
@@ -132,8 +155,8 @@ export function BandejaIngresosView() {
   const chips = useMemo<FiltroActivoChip[]>(() => {
     const c: FiltroActivoChip[] = [];
     if (busqueda.trim()) c.push({ id: "q", label: "Búsqueda", valorLegible: busqueda.trim(), onRemover: () => { setBusqueda(""); setPagina(1); } });
-    if (desde) c.push({ id: "desde", label: "Desde", valorLegible: desde, onRemover: () => { setDesde(""); setPagina(1); } });
-    if (hasta) c.push({ id: "hasta", label: "Hasta", valorLegible: hasta, onRemover: () => { setHasta(""); setPagina(1); } });
+    if (desde) c.push({ id: "desde", label: "Desde", valorLegible: formatearFecha(desde), onRemover: () => { setDesde(""); setPagina(1); } });
+    if (hasta) c.push({ id: "hasta", label: "Hasta", valorLegible: formatearFecha(hasta), onRemover: () => { setHasta(""); setPagina(1); } });
     return c;
   }, [busqueda, desde, hasta]);
 
@@ -146,13 +169,18 @@ export function BandejaIngresosView() {
 
   const filas = data?.resultados ?? [];
   const hayFiltros = chips.length > 0;
+  const historico = pestana === "historico";
 
   return (
     <PageLayout
-      title={pestana === "historico" ? "Histórico de decisiones" : "Ingresos por decidir"}
-      description={pestana === "historico" ? "Ingresos que la Dirección General ya aprobó o rechazó." : "Revise el Punto de Cuenta de cada postulante y apruebe o rechace su ingreso."}
+      title="Aprobación de ingresos"
+      description={
+        historico
+          ? "Consulta de los ingresos que la Dirección General ya aprobó o rechazó."
+          : "Revise el Punto de Cuenta de cada postulante y apruebe o rechace su ingreso."
+      }
     >
-      <div className="mt-4 flex flex-col gap-5">
+      <div className="flex flex-col gap-5">
         <Tabs
           value={pestana}
           onValueChange={(v) => {
@@ -169,12 +197,17 @@ export function BandejaIngresosView() {
                   {p.etiqueta}
                   <span
                     aria-label={conteos?.[p.id] != null ? `${conteos[p.id]} ingresos` : undefined}
-                    className={`min-w-6 rounded-full px-1.5 text-xs font-semibold ${p.id === "pendientes" && (conteos?.[p.id] ?? 0) > 0 ? "bg-warning text-white" : "bg-muted text-muted-foreground"}`}
+                    className={`min-w-6 rounded-full px-1.5 text-xs font-semibold ${p.id === "pendientes" && (conteos?.[p.id] ?? 0) > 0 ? "border border-warning/30 bg-warning-soft text-warning" : "bg-muted text-muted-foreground"}`}
                   >
                     {conteos?.[p.id] ?? "–"}
                   </span>
                 </TabsTrigger>
               ))}
+              {isValidating && !isLoading ? (
+                <span role="status" className="ml-2 inline-flex items-center gap-1 self-center text-xs text-muted-foreground">
+                  <Loader2 className="size-3 animate-spin" aria-hidden /> Actualizando…
+                </span>
+              ) : null}
             </TabsList>
           </div>
         </Tabs>
@@ -190,6 +223,7 @@ export function BandejaIngresosView() {
           chipsActivos={chips}
           conteoFiltrosActivos={(desde ? 1 : 0) + (hasta ? 1 : 0)}
           tituloFiltrosMovil="Filtrar por fecha"
+          columnasEscritorio={2}
         >
           <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor="filtro-desde">Último cambio desde</Label>
@@ -207,12 +241,12 @@ export function BandejaIngresosView() {
           <VistaError mensaje={error instanceof Error ? error.message : "No fue posible cargar la bandeja."} onReintentar={() => void mutate()} />
         ) : filas.length === 0 ? (
           <VistaVacia
-            titulo={hayFiltros ? "Ningún ingreso coincide" : pestana === "pendientes" ? "No hay ingresos por decidir" : "Aún no hay decisiones registradas"}
-            descripcion={hayFiltros ? "Pruebe con otra búsqueda o limpie los filtros." : "Cuando Presupuesto emita un Punto de Cuenta aparecerá aquí."}
+            titulo={hayFiltros ? "Ningún ingreso coincide" : historico ? "Aún no hay decisiones registradas" : "No hay ingresos por decidir"}
+            descripcion={hayFiltros ? "Pruebe con otra búsqueda o limpie los filtros." : DESCRIPCION_VACIA[pestana]}
             accion={hayFiltros ? <Button type="button" variant="outline" onClick={limpiar}>Limpiar filtros</Button> : undefined}
           />
         ) : (
-          <Card className="gap-0 overflow-hidden p-0">
+          <Card className="gap-0 overflow-hidden p-0" aria-busy={isValidating}>
             <div className="hidden md:block">
               <table className="w-full text-left" aria-label="Ingresos de Dirección General">
                 <thead className="border-b bg-muted/50 text-sm text-muted-foreground">
@@ -221,16 +255,15 @@ export function BandejaIngresosView() {
                     <th scope="col" className="p-3 font-semibold">Postulante</th>
                     <th scope="col" className="p-3 font-semibold">Cargo y oficina</th>
                     <th scope="col" className="p-3 font-semibold">Punto de Cuenta</th>
-                    <th scope="col" className="p-3 font-semibold">Estado</th>
+                    <th scope="col" className="p-3 font-semibold">{historico ? "Decisión" : "Estado"}</th>
                     <th scope="col" className="p-3 font-semibold">Último cambio</th>
-                    <th scope="col" className="p-3"><span className="sr-only">Acción</span></th>
                   </tr>
                 </thead>
-                <tbody>{filas.map((f) => <FilaTabla key={f.id} fila={f} />)}</tbody>
+                <tbody>{filas.map((f) => <FilaTabla key={f.id} fila={f} historico={historico} />)}</tbody>
               </table>
             </div>
             <ul className="flex flex-col gap-3 p-3 md:hidden" aria-label="Ingresos de Dirección General">
-              {filas.map((f) => <TarjetaFila key={f.id} fila={f} />)}
+              {filas.map((f) => <TarjetaFila key={f.id} fila={f} historico={historico} />)}
             </ul>
             <div className="px-4 pb-4">
               <Paginador pagina={data?.pagina ?? 1} totalPaginas={data?.totalPaginas ?? 1} total={data?.total ?? 0} cargando={isValidating} onPagina={setPagina} />

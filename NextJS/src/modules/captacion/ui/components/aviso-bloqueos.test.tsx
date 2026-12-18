@@ -12,8 +12,8 @@ describe("AvisoBloqueos", () => {
           {
             accion: "Abrir hacia Presupuesto",
             causa: "El resultado del test psicofísico es obligatorio y todavía no está registrado.",
-            pestana: "psicofisico",
-            etiquetaPestana: "Psicofísico",
+            pestana: "incorporacion",
+            etiquetaPestana: "Incorporación",
           },
         ]}
         onIrAPestana={onIrAPestana}
@@ -22,8 +22,8 @@ describe("AvisoBloqueos", () => {
 
     expect(screen.getByText("Hay acciones bloqueadas")).toBeInTheDocument();
     expect(screen.getByText(/El resultado del test psicofísico/)).toBeInTheDocument();
-    const boton = screen.getByRole("button", { name: /Ir a Psicofísico/i });
+    const boton = screen.getByRole("button", { name: /Ir a Incorporación/i });
     fireEvent.click(boton);
-    expect(onIrAPestana).toHaveBeenCalledWith("psicofisico");
+    expect(onIrAPestana).toHaveBeenCalledWith("incorporacion");
   });
 });

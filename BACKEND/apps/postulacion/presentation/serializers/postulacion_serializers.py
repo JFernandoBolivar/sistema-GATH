@@ -277,11 +277,14 @@ class FiltrosVacantesSerializer(serializers.Serializer):
     `coordinacion` y `q` (código, denominación o unidad)."""
 
     cargo = serializers.IntegerField(min_value=1, required=False)
+    cargo_especifico = serializers.IntegerField(min_value=1, required=False)
+    tipo_nomina = serializers.IntegerField(min_value=1, required=False)
     oficina = serializers.IntegerField(min_value=1, required=False)
     dependencia = serializers.IntegerField(min_value=1, required=False)
     direccion_linea = serializers.IntegerField(min_value=1, required=False)
     coordinacion = serializers.IntegerField(min_value=1, required=False)
     q = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    todas = serializers.BooleanField(required=False, default=False)
 
 
 class TransicionAreaSerializer(serializers.Serializer):
@@ -291,6 +294,7 @@ class TransicionAreaSerializer(serializers.Serializer):
 
 class ReservaSerializer(serializers.Serializer):
     puesto_id = serializers.IntegerField(min_value=1)
+    motivo = serializers.CharField(max_length=500, required=False, allow_blank=True, default='')
 
 
 class LiberarReservaSerializer(serializers.Serializer):
@@ -310,6 +314,7 @@ class DetalleAreaSerializer(serializers.Serializer):
     postulante = serializers.JSONField()
     reserva = serializers.JSONField(allow_null=True)
     puesto = serializers.JSONField(allow_null=True)
+    coincide_propuesta = serializers.JSONField(required=False)
     constancia = serializers.JSONField(allow_null=True)
     punto_cuenta = serializers.JSONField(allow_null=True)
     documentos = serializers.JSONField()

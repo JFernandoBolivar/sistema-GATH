@@ -88,6 +88,12 @@ function FilaDocumento({ doc, expedienteId }: { doc: DocumentoExpedienteDTO; exp
       )}
       {doc.firmaInvalidada && <p className="text-sm text-warning">La firma anterior quedó sin efecto porque el postulante cambió datos del documento.</p>}
 
+      {(llenados.length > 0 || doc.firma) && (
+        <details className="rounded-lg border border-border/60 bg-muted/20 p-3 text-sm">
+          <summary className="cursor-pointer font-medium text-muted-foreground">
+            Ver datos llenados y evidencia de firma
+          </summary>
+          <div className="mt-3 flex flex-col gap-3">
       {llenados.length > 0 && (
         <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
           {llenados.map((c) => (
@@ -123,6 +129,9 @@ function FilaDocumento({ doc, expedienteId }: { doc: DocumentoExpedienteDTO; exp
           <p className="mt-2 text-xs text-pretty text-muted-foreground">«{doc.firma.textoConformidad}»</p>
         </div>
       )}
+          </div>
+        </details>
+      )}
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button type="button" variant="outline" onClick={() => void abrir("ver")} disabled={ocupado !== null} aria-label={`Ver el PDF de ${doc.nombre}`}>
@@ -151,7 +160,7 @@ export function SeccionDocumentosExpediente({ expedienteId }: { expedienteId: st
   return (
     <section className="flex flex-col gap-4" aria-label="Documentos del expediente">
       <p className="text-sm text-muted-foreground" data-testid="resumen-documentos">
-        {data.length} {data.length === 1 ? "documento" : "documentos"} · {firmados} {firmados === 1 ? "firmado" : "firmados"}. La descarga de cada PDF queda registrada en la bitácora.
+        {data.length} {data.length === 1 ? "documento" : "documentos"} · {firmados} {firmados === 1 ? "firmado" : "firmados"}. La descarga de cada PDF queda registrada en el registro de auditoría.
       </p>
       <ul className="flex flex-col gap-4">
         {data.map((d) => (

@@ -19,7 +19,7 @@ export const RUTA_CORREO_ACCESO = "/configuracion/correo-acceso";
 export const RUTA_DOCUMENTOS = "/documentos/plantillas";
 export const RUTA_PUNTO_CUENTA = `${RUTA_DOCUMENTOS}?grupo=punto_cuenta`;
 export const RUTA_PROCESO_INGRESO = "/configuracion/proceso-ingreso";
-/** La misma pantalla dentro de «Gestión de Trabajadores → Ingreso de personal». */
+/** Ruta antigua de «Proceso de ingreso»: redirige a la canónica de Configuración. */
 export const RUTA_PROCESO_INGRESO_PERSONAL = "/personal/ingreso/proceso";
 export const RUTA_AUDITORIA = "/auditoria";
 

@@ -113,11 +113,14 @@ export const captacionApi = {
     const sobre = await apiClient.get<ApiResponse<Crudo>>(`${BASE}/expedientes/${id}/vacantes/`, {
       params: {
         cargo: f.cargo,
+        cargo_especifico: f.cargoEspecifico,
+        tipo_nomina: f.tipoNomina,
         oficina: f.oficina,
         dependencia: f.dependencia,
         direccion_linea: f.direccionLinea,
         coordinacion: f.coordinacion,
         q: f.q?.trim(),
+        todas: f.todas ? true : undefined,
         pagina: f.pagina,
         page_size: f.tamano,
       },
@@ -125,8 +128,11 @@ export const captacionApi = {
     return paginaVacantesDeCaptacionDesdeApi(sobre.data);
   },
 
-  reservar: async (id: string, puestoId: number): Promise<DetalleExpediente> => {
-    const sobre = await apiClient.post<ApiResponse<Crudo>>(`${BASE}/expedientes/${id}/reserva/`, { puesto_id: puestoId });
+  reservar: async (id: string, puestoId: number, motivo?: string): Promise<DetalleExpediente> => {
+    const sobre = await apiClient.post<ApiResponse<Crudo>>(`${BASE}/expedientes/${id}/reserva/`, {
+      puesto_id: puestoId,
+      ...(motivo?.trim() ? { motivo: motivo.trim() } : {}),
+    });
     return detalleDesdeApi(sobre.data);
   },
 

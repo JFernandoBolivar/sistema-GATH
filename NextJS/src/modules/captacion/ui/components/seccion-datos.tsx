@@ -1,5 +1,9 @@
 import { camposDeVentana1 } from "../../domain/datos-ventana1";
-import type { DetalleExpediente } from "../../domain/expediente";
+import {
+  nombreCargoPropuesta,
+  nombreOficinaPropuesta,
+  type DetalleExpediente,
+} from "../../domain/expediente";
 import { formatearFechaHora } from "../../domain/formato";
 
 function Fila({ etiqueta, valor }: { etiqueta: string; valor: string }) {
@@ -25,7 +29,23 @@ function Bloque({ titulo, children }: { titulo: string; children: React.ReactNod
 export function SeccionDatos({ detalle }: { detalle: DetalleExpediente }) {
   const { postulante, expediente } = detalle;
   const propuesta = expediente.propuesta;
-  const hayPropuesta = Boolean(propuesta.cargoTexto || propuesta.oficinaTexto || propuesta.cargoId || propuesta.dependenciaId);
+  const cargo = nombreCargoPropuesta(propuesta);
+  const oficina = nombreOficinaPropuesta(propuesta);
+  const nombres = propuesta.nombres ?? {};
+  const hayPropuesta = Boolean(
+    cargo ||
+      oficina ||
+      propuesta.cargoId !== null ||
+      propuesta.dependenciaId !== null ||
+      propuesta.direccionGeneralId !== null,
+  );
+  const esTextoLibre = Boolean((propuesta.cargoTexto || propuesta.oficinaTexto) && propuesta.cargoId === null && propuesta.dependenciaId === null);
+  const etapaDatos =
+    expediente.ventana === 1
+      ? "Datos iniciales"
+      : expediente.ventana === 2
+        ? "Datos complementarios"
+        : "Sin plazo activo";
   return (
     <div className="flex flex-col gap-4">
       <Bloque titulo="Postulante">
@@ -41,14 +61,34 @@ export function SeccionDatos({ detalle }: { detalle: DetalleExpediente }) {
       </Bloque>
       <Bloque titulo="Expediente">
         <Fila etiqueta="Apertura" valor={formatearFechaHora(expediente.fechaApertura)} />
-        <Fila etiqueta="Vencimiento de la ventana" valor={formatearFechaHora(expediente.venceEl)} />
+        <Fila etiqueta="Etapa de datos" valor={etapaDatos} />
+        <Fila etiqueta="Plazo para completar datos" valor={formatearFechaHora(expediente.venceEl)} />
         {expediente.fechaCierre ? <Fila etiqueta="Cierre" valor={formatearFechaHora(expediente.fechaCierre)} /> : null}
         {expediente.observaciones ? <Fila etiqueta="Observaciones" valor={expediente.observaciones} /> : null}
       </Bloque>
       {hayPropuesta ? (
         <Bloque titulo="Propuesta de cargo y oficina">
-          <Fila etiqueta="Cargo propuesto" valor={propuesta.cargoTexto || (propuesta.cargoId ? "Registrado en el catálogo de cargos" : "No informado")} />
-          <Fila etiqueta="Oficina propuesta" valor={propuesta.oficinaTexto || (propuesta.dependenciaId ? "Registrada en la estructura organizativa" : "No informado")} />
+          <div className="min-w-0">
+            <dt className="flex flex-wrap items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Cargo propuesto
+              {esTextoLibre ? (
+                <span className="rounded-full border border-warning/40 bg-warning-soft px-2 py-0.5 text-[10px] font-semibold normal-case tracking-normal text-warning">
+                  Dato legado
+                </span>
+              ) : null}
+            </dt>
+            <dd className="break-words text-[15px] font-medium">
+              {cargo || (propuesta.cargoId ? "Cargo registrado en el catálogo" : "No informado")}
+            </dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Oficina propuesta</dt>
+            <dd className="break-words text-[15px] font-medium">
+              {oficina || (propuesta.dependenciaId ? "Oficina registrada en la estructura" : "No informado")}
+            </dd>
+          </div>
+          {nombres.cargo_especifico ? <Fila etiqueta="Cargo específico" valor={nombres.cargo_especifico} /> : null}
+          {nombres.tipo_nomina ? <Fila etiqueta="Tipo de nómina" valor={nombres.tipo_nomina} /> : null}
         </Bloque>
       ) : null}
     </div>

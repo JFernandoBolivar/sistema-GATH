@@ -3,7 +3,7 @@ import { bloqueosVisibles, pestanaDeBloqueo } from "./bloqueos";
 
 describe("bloqueos", () => {
   it("reconoce la pestaña", () => {
-    expect(pestanaDeBloqueo("Falta registrar el resultado psicofísico.")).toBe("psicofisico");
+    expect(pestanaDeBloqueo("Falta registrar el resultado psicofísico.")).toBe("incorporacion");
     expect(pestanaDeBloqueo("Otra cosa")).toBeNull();
   });
   it("agrupa causas repetidas", () => {

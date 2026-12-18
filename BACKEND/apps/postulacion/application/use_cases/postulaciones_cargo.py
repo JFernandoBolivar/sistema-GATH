@@ -42,7 +42,9 @@ def _sincronizar_principal(repo_exp: RepoPostulacion, exp, puesto) -> None:
         tipo_nomina_propuesto_id=puesto.tipo_nomina_id, direccion_general_id=puesto.direccion_general_id,
         direccion_linea_id=puesto.direccion_linea_id, coordinacion_id=puesto.coordinacion_id,
         dependencia_id=puesto.dependencia_id, cargo_propuesto_texto=puesto.titulo,
-        oficina_propuesta_texto=puesto.ubicacion,
+        # La oficina de la propuesta son los ids de la estructura organizativa; `ubicacion` es un texto libre del
+        # puesto convocado y no debe contaminar la oficina propuesta.
+        oficina_propuesta_texto='',
     ))
 
 
@@ -84,6 +86,8 @@ def agregar_postulacion(
         puesto = repo.obtener_puesto(puesto_id, bloquear=True)
         if puesto is None:
             raise NotFoundError("El cargo convocado no existe.")
+        if not getattr(puesto, 'activo', True):
+            raise ConflictError("El cargo convocado no está activo en este período.")
         periodo = repo.obtener_periodo(puesto.periodo_id)
         if periodo is None or not periodo.abierto:
             raise ConflictError("El período de ese cargo no está abierto para recibir postulaciones.")

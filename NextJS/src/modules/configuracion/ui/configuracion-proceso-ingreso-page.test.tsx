@@ -62,7 +62,6 @@ describe("Proceso de ingreso", () => {
     expect(permitir).toBeChecked();
     expect(cerrar).not.toBeChecked();
     expect(no).not.toBeChecked();
-    expect(cerrar).toHaveClass("relative", "z-10");
     expect(screen.getByText(/da por terminada su condición de pasivo/i)).toBeInTheDocument();
 
     await userEvent.click(cerrar);

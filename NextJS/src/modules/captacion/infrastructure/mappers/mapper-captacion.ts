@@ -99,6 +99,8 @@ export function psicofisicoDesdeApi(raw: unknown): ResultadoPsicofisico {
 
 function propuestaDesdeApi(raw: unknown): PropuestaCargo {
   const p = objeto(raw);
+  const nombres: Record<string, string> = {};
+  for (const [k, v] of Object.entries(objeto(p.nombres))) if (typeof v === "string") nombres[k] = v;
   return {
     cargoId: numeroONulo(p.cargo_id),
     cargoEspecificoId: numeroONulo(p.cargo_especifico_id),
@@ -109,6 +111,7 @@ function propuestaDesdeApi(raw: unknown): PropuestaCargo {
     dependenciaId: numeroONulo(p.dependencia_id),
     cargoTexto: texto(p.cargo_texto),
     oficinaTexto: texto(p.oficina_texto),
+    nombres,
   };
 }
 

@@ -63,8 +63,8 @@ export async function listarVacantesAction(id: string, filtros: FiltrosVacantes)
   );
 }
 
-export async function reservarPuestoAction(id: string, puestoId: number): Promise<ResultadoAccion<DetalleArea>> {
-  return ejecutar("reservarPuestoAction", "No fue posible reservar el puesto.", () => presupuestoApi.reservar(id, puestoId));
+export async function reservarPuestoAction(id: string, puestoId: number, motivo?: string): Promise<ResultadoAccion<DetalleArea>> {
+  return ejecutar("reservarPuestoAction", "No fue posible reservar el puesto.", () => presupuestoApi.reservar(id, puestoId, motivo));
 }
 
 export async function liberarReservaAction(id: string): Promise<ResultadoAccion<DetalleArea>> {

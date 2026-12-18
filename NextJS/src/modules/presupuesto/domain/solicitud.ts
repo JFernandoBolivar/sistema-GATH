@@ -134,6 +134,10 @@ export interface DetalleArea {
   };
   postulante: { id: string; cedula: string; nombres: string; apellidos: string; esReingreso: boolean };
   reserva: Reserva | null;
+  /** Plaza asociada (reservada o, si ya no hay reserva activa, la del Punto de Cuenta). */
+  puesto: Puesto | null;
+  /** False si la plaza reservada difiere de la propuesta de Captación. */
+  coincidePropuesta: boolean;
   constancia: Constancia | null;
   puntoCuenta: PuntoCuenta | null;
   documentos: { puntoCuenta: string | null; constanciaAdjunto: string | null };
@@ -145,11 +149,15 @@ export interface DetalleArea {
 // --- Vacantes ---
 export interface FiltrosVacantes {
   cargo?: number;
+  cargoEspecifico?: number;
+  tipoNomina?: number;
   oficina?: number;
   dependencia?: number;
   direccionLinea?: number;
   coordinacion?: number;
   q?: string;
+  /** Buscar entre todas las vacantes (sin la propuesta del expediente). */
+  todas?: boolean;
   pagina: number;
   tamano: number;
 }
@@ -290,7 +298,7 @@ export interface OpcionFiltro {
 /** Valores distintos (id y nombre) de una columna de puestos, para armar un filtro desplegable. */
 export function opcionesDeFiltro(
   filas: readonly Puesto[],
-  campo: "cargo" | "dependencia" | "direccionLinea" | "coordinacion",
+  campo: "cargo" | "cargoEspecifico" | "tipoNomina" | "dependencia" | "direccionGeneral" | "direccionLinea" | "coordinacion",
 ): OpcionFiltro[] {
   const vistos = new Map<number, string>();
   for (const f of filas) {

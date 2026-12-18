@@ -69,6 +69,8 @@ export function requisitoDesdeApi(v: unknown): Requisito {
 
 export function puestoDesdeApi(v: unknown): Puesto {
   const d = objeto(v);
+  const nombres: Record<string, string> = {};
+  for (const [k, val] of Object.entries(objeto(d.nombres))) if (typeof val === "string") nombres[k] = val;
   return {
     id: texto(d.id), periodoId: texto(d.periodo_id), titulo: texto(d.titulo), codigo: texto(d.codigo),
     cargoId: nuloNumero(d.cargo_id), cargoEspecificoId: nuloNumero(d.cargo_especifico_id),
@@ -77,6 +79,7 @@ export function puestoDesdeApi(v: unknown): Puesto {
     dependenciaId: nuloNumero(d.dependencia_id), plazas: numero(d.plazas), ubicacion: texto(d.ubicacion),
     modalidad: texto(d.modalidad), activo: d.activo !== false, requisitos: numero(d.requisitos),
     requisitosDetalle: lista(d.requisitos).length ? lista(d.requisitos).map(requisitoDesdeApi) : undefined,
+    nombres,
   };
 }
 

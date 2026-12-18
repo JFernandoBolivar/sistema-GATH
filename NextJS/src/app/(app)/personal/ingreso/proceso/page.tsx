@@ -1,12 +1,6 @@
-import type { Metadata } from "next";
-import { ConfiguracionProcesoIngresoPage } from "@/modules/configuracion/ui/configuracion-proceso-ingreso-page";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Proceso de ingreso | GATH",
-  description: "Etapas del ingreso de personal que se hacen dentro del sistema.",
-};
-
-/** Thin wrapper (R10): misma pantalla que Configuración, dentro de Gestión de Trabajadores. */
+/** Ruta antigua: «Proceso de ingreso» ahora vive solo en Configuración. Redirige para conservar enlaces guardados. */
 export default function Page() {
-  return <ConfiguracionProcesoIngresoPage />;
+  redirect("/configuracion/proceso-ingreso");
 }

@@ -97,6 +97,19 @@ VER = 'postulacion.ver_periodos'
 GESTIONAR = 'postulacion.gestionar_periodos'
 
 
+def _puesto_con_nombres(p) -> dict:
+    """Datos del puesto convocado más los nombres de catálogo del cargo y la oficina."""
+    from apps.postulacion.domain.entities.bandeja import PropuestaCatalogo
+    from apps.postulacion.infrastructure.repositories.repo_postulacion_orm import CatalogoPropuestaORM
+    nombres = CatalogoPropuestaORM().nombres_de_propuesta(PropuestaCatalogo(
+        cargo_propuesto_id=p.cargo_id, cargo_especifico_propuesto_id=p.cargo_especifico_id,
+        tipo_nomina_propuesto_id=p.tipo_nomina_id, dependencia_id=p.dependencia_id,
+        direccion_general_id=p.direccion_general_id, direccion_linea_id=p.direccion_linea_id,
+        coordinacion_id=p.coordinacion_id,
+    ))
+    return {**a_dict_puesto(p), 'nombres': nombres}
+
+
 def _actor(request) -> str:
     return str(getattr(request.user, 'cedula_id', '') or getattr(request.user, 'pk', '') or '')
 
@@ -161,7 +174,7 @@ class PeriodoDetalleView(APIView):
             raise NotFoundError("El período de captación no existe.")
         puestos = []
         for p in repo.listar_puestos(periodo.id):
-            item = a_dict_puesto(p)
+            item = _puesto_con_nombres(p)
             item['requisitos'] = [a_dict_requisito(r) for r in repo.listar_requisitos(p.id)]
             puestos.append(item)
         return ok({
@@ -256,7 +269,7 @@ class PuestosView(APIView):
     def get(self, request, periodo_id):
         repo = RepoPeriodosCaptacionORM()
         return ok([
-            {**a_dict_puesto(p), 'requisitos': [a_dict_requisito(r) for r in repo.listar_requisitos(p.id)]}
+            {**_puesto_con_nombres(p), 'requisitos': [a_dict_requisito(r) for r in repo.listar_requisitos(p.id)]}
             for p in repo.listar_puestos(str(periodo_id))
         ])
 

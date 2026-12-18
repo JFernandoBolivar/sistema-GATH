@@ -37,6 +37,10 @@ class PuestosVacantesORM:
         )
         if filtro.cargo_id is not None:
             qs = qs.filter(denominacioncargoid_id=filtro.cargo_id)
+        if filtro.cargo_especifico_id is not None:
+            qs = qs.filter(denominacioncargoespecificoid_id=filtro.cargo_especifico_id)
+        if filtro.tipo_nomina_id is not None:
+            qs = qs.filter(tiponominaid_id=filtro.tipo_nomina_id)
         reservados = ReservaPuestoModel.objects.filter(estado=ACTIVA)
         if filtro.expediente_propio_id:
             reservados = reservados.exclude(expediente_id=filtro.expediente_propio_id)

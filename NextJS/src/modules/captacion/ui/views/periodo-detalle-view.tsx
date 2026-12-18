@@ -9,7 +9,6 @@ import {
   Briefcase,
   Building2,
   CalendarClock,
-  Check,
   CheckCircle2,
   Copy,
   DoorClosed,
@@ -42,22 +41,20 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Combobox } from "@/shared/ui/components/combobox";
-import { PageHeader } from "@/shared/ui/components/page-header";
 import { StatusBadge } from "@/shared/ui/components/status-badge";
 import { VistaCargando, VistaError, VistaVacia } from "@/shared/ui/components/vista-estados";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/components/select";
 import { tienePermiso } from "@/shared/lib/evaluador-iam";
-import {
-  getCoordinacionesAction,
-  getDenominacionesAction,
-  getDenominacionesEspecificasAction,
-  getDependenciasAction,
-  getDireccionesGeneralesAction,
-  getDireccionesLineaAction,
-  getTiposNominaAction,
-} from "@/modules/cargos/infrastructure/actions/cargos-actions";
-import { aOpciones, useHijos, type Item } from "../components/catalogos-cargo";
+import PageLayout from "@/components/layout/page-layout";
+import { DialogoConfirmacion } from "@/shared/ui/components/dialogo-confirmacion";
 import { SeccionMetricasPeriodo } from "../components/seccion-metricas-periodo";
+import { DialogoCopiarPeriodo } from "../components/dialogo-copiar-periodo";
+import { FormularioPeriodo } from "../components/formulario-periodo";
+import {
+  SelectorCargoOficina,
+  type EstadoCatalogosCargo,
+  type ValorCargoOficina,
+} from "../components/selector-cargo-oficina";
 import {
   CATEGORIA_REQUISITO,
   CAMPOS_REQUISITO,
@@ -79,7 +76,6 @@ import {
 import {
   abrirPeriodoAction,
   cerrarPeriodoAction,
-  copiarPeriodoAction,
   crearDocumentoAction,
   crearPuestoAction,
   crearRequisitoAction,
@@ -110,84 +106,72 @@ function guardarXlsx(base64: string, nombre: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const PUESTO_VACIO: DatosPuesto = {
-  titulo: "", codigo: "", plazas: 1, ubicacion: "", modalidad: "",
-  cargoId: null, cargoEspecificoId: null, tipoNominaId: null,
-  direccionGeneralId: null, direccionLineaId: null, coordinacionId: null,
-  dependenciaId: null, activo: true,
-};
-
-interface CatalogosPuesto {
-  cargos: Item[];
-  especificos: Item[];
-  nominas: Item[];
-  dependencias: Item[];
-}
-
 export function FormularioPuesto({
-  periodoId, puesto, onCerrar, onGuardado,
+  periodoId,
+  puesto,
+  onCerrar,
+  onGuardado,
 }: {
-  periodoId: string; puesto: Puesto | null; onCerrar: () => void; onGuardado: () => void;
+  periodoId: string;
+  puesto: Puesto | null;
+  onCerrar: () => void;
+  onGuardado: () => void;
 }) {
-  const [datos, setDatos] = useState<DatosPuesto>(() => puesto ? {
-    titulo: puesto.titulo, codigo: puesto.codigo, plazas: puesto.plazas, ubicacion: puesto.ubicacion,
-    modalidad: puesto.modalidad, cargoId: puesto.cargoId, cargoEspecificoId: puesto.cargoEspecificoId,
-    tipoNominaId: puesto.tipoNominaId, direccionGeneralId: puesto.direccionGeneralId,
-    direccionLineaId: puesto.direccionLineaId, coordinacionId: puesto.coordinacionId,
-    dependenciaId: puesto.dependenciaId, activo: puesto.activo,
-  } : PUESTO_VACIO);
-  const [cat, setCat] = useState<CatalogosPuesto | null>(null);
-  const [errorCat, setErrorCat] = useState(false);
+  const [valor, setValor] = useState<ValorCargoOficina>(() => ({
+    cargoId: puesto?.cargoId ?? null,
+    cargoEspecificoId: puesto?.cargoEspecificoId ?? null,
+    tipoNominaId: puesto?.tipoNominaId ?? null,
+    dependenciaId: puesto?.dependenciaId ?? null,
+    direccionGeneralId: puesto?.direccionGeneralId ?? null,
+    direccionLineaId: puesto?.direccionLineaId ?? null,
+    coordinacionId: puesto?.coordinacionId ?? null,
+    cargoTexto: puesto?.titulo ?? "",
+    oficinaTexto: "",
+    cargoNombre: puesto?.titulo,
+    cargoCodigo: puesto?.codigo,
+  }));
+  const [plazas, setPlazas] = useState(puesto?.plazas ?? 1);
+  const [activo, setActivo] = useState(puesto?.activo ?? true);
+  const [estadoCat, setEstadoCat] = useState<EstadoCatalogosCargo>("cargando");
   const [error, setError] = useState<string | null>(null);
+  const [intentado, setIntentado] = useState(false);
   const [pendiente, iniciar] = useTransition();
-
-  useEffect(() => {
-    let activo = true;
-    Promise.all([
-      getDenominacionesAction(),
-      getDenominacionesEspecificasAction(),
-      getTiposNominaAction(),
-      getDependenciasAction(),
-    ])
-      .then(([cargos, especificos, nominas, dependencias]) => {
-        if (activo) setCat({ cargos, especificos, nominas, dependencias });
-      })
-      .catch(() => activo && setErrorCat(true));
-    return () => {
-      activo = false;
-    };
-  }, []);
-
-  const generales = useHijos(datos.dependenciaId, getDireccionesGeneralesAction);
-  const lineas = useHijos(datos.direccionGeneralId, getDireccionesLineaAction);
-  const coordinaciones = useHijos(datos.direccionLineaId, getCoordinacionesAction);
-
-  const num = (v: string): number | null => (v ? Number(v) : null);
-  const cargoSeleccionado = cat?.cargos.find((c) => c.id === datos.cargoId);
 
   function guardar() {
     setError(null);
-    if (!cat) return setError("No se han cargado los catálogos de cargos y organización. Intente nuevamente.");
-    if (datos.cargoId === null) return setError("Seleccione el cargo del catálogo.");
-    if (datos.dependenciaId === null) return setError("Seleccione la dependencia.");
-    if (!Number.isInteger(datos.plazas) || datos.plazas < 1 || datos.plazas > 999) {
+    setIntentado(true);
+    if (estadoCat !== "listo") {
+      setError("No se han cargado los catálogos de cargos y organización. Intente nuevamente.");
+      return;
+    }
+    if (valor.cargoId === null) return setError("Seleccione el cargo del catálogo.");
+    if (valor.dependenciaId === null) return setError("Seleccione la dependencia.");
+    if (!Number.isInteger(plazas) || plazas < 1 || plazas > 999) {
       return setError("Las plazas deben ser un número entero entre 1 y 999.");
     }
-    const titulo = (cargoSeleccionado?.nombre ?? datos.titulo).trim();
+    const titulo = (valor.cargoNombre ?? puesto?.titulo ?? "").trim();
     if (!titulo) return setError("El cargo seleccionado no tiene un nombre válido.");
-    const datosAGuardar: DatosPuesto = {
-      ...datos,
+    const datos: DatosPuesto = {
       titulo,
-      codigo: (cargoSeleccionado?.codigo ?? datos.codigo).trim(),
-      ubicacion: datos.ubicacion.trim(),
-      modalidad: datos.modalidad.trim(),
+      codigo: (valor.cargoCodigo ?? puesto?.codigo ?? "").trim(),
+      plazas,
+      ubicacion: puesto?.ubicacion ?? "",
+      modalidad: puesto?.modalidad ?? "",
+      cargoId: valor.cargoId,
+      cargoEspecificoId: valor.cargoEspecificoId,
+      tipoNominaId: valor.tipoNominaId,
+      direccionGeneralId: valor.direccionGeneralId,
+      direccionLineaId: valor.direccionLineaId,
+      coordinacionId: valor.coordinacionId,
+      dependenciaId: valor.dependenciaId,
+      activo,
     };
     iniciar(async () => {
       const r = puesto
-        ? await editarPuestoAction(puesto.id, datosAGuardar)
-        : await crearPuestoAction(periodoId, datosAGuardar);
+        ? await editarPuestoAction(puesto.id, datos)
+        : await crearPuestoAction(periodoId, datos);
       if (!r.ok) return setError(r.error);
-      toast.success(puesto ? "Cargo actualizado." : "Cargo agregado.");
+      toast.success(puesto ? "Cargo actualizado." : "Cargo agregado al período.");
       onGuardado();
       onCerrar();
     });
@@ -195,205 +179,75 @@ export function FormularioPuesto({
 
   return (
     <Dialog open onOpenChange={(v) => (!v && !pendiente ? onCerrar() : undefined)}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{puesto ? "Editar cargo" : "Agregar cargo al período"}</DialogTitle>
           <DialogDescription>
-            Elija el cargo del catálogo y la dependencia. El título del puesto se toma del cargo
-            seleccionado; los demás datos son opcionales.
+            Elija el cargo del catálogo y su ubicación organizativa. El título del puesto se toma del cargo
+            seleccionado; el cargo específico y el tipo de nómina son opcionales.
           </DialogDescription>
         </DialogHeader>
-        {errorCat ? (
-          <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-            No se pudieron cargar los catálogos de cargos y organización. Verifique su conexión o permisos e intente nuevamente.
-          </p>
-        ) : !cat ? (
-          <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" aria-hidden /> Cargando catálogos…
-          </p>
-        ) : (
-          <div className="flex flex-col gap-4">
-            {puesto && puesto.cargoId === null ? (
-              <p role="note" className="rounded-md border border-warning/40 bg-warning/5 p-3 text-sm">
-                Este cargo se creó con texto libre. Seleccione el cargo del catálogo para guardarlo.
-              </p>
-            ) : null}
+        <div className="flex flex-col gap-4">
+          {puesto && puesto.cargoId === null ? (
+            <p role="note" className="rounded-md border border-warning/40 bg-warning-soft p-3 text-sm text-warning">
+              Este cargo se creó con texto libre. Seleccione el cargo del catálogo para guardarlo.
+            </p>
+          ) : null}
 
-            <section className="rounded-xl border border-border/70 bg-muted/15 p-4">
-              <div className="flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <Briefcase className="size-4.5" aria-hidden />
-                </span>
-                <div>
-                  <h3 className="text-sm font-semibold">Cargo y clasificación</h3>
-                  <p className="text-xs text-muted-foreground">
-                    Seleccione el cargo del catálogo y, si aplica, su clasificación.
-                  </p>
-                </div>
-              </div>
-              <div className="mt-4 grid gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="pue-cargo">Cargo *</Label>
-                  <Combobox
-                    id="pue-cargo"
-                    options={aOpciones(cat.cargos)}
-                    value={datos.cargoId ? String(datos.cargoId) : ""}
-                    onChange={(v) => {
-                      const id = num(v);
-                      const item = cat.cargos.find((c) => c.id === id);
-                      setDatos((d) => ({
-                        ...d,
-                        cargoId: id,
-                        titulo: item?.nombre ?? d.titulo,
-                        codigo: item?.codigo ?? d.codigo,
-                      }));
-                    }}
-                    placeholder="Seleccione el cargo"
-                    searchPlaceholder="Buscar cargo…"
-                  />
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="pue-especifico">Cargo específico</Label>
-                    <Combobox
-                      id="pue-especifico"
-                      options={aOpciones(cat.especificos)}
-                      value={datos.cargoEspecificoId ? String(datos.cargoEspecificoId) : ""}
-                      onChange={(v) => setDatos((d) => ({ ...d, cargoEspecificoId: num(v) }))}
-                      placeholder="Opcional"
-                      searchPlaceholder="Buscar cargo específico…"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="pue-nomina">Tipo de nómina</Label>
-                    <Combobox
-                      id="pue-nomina"
-                      options={aOpciones(cat.nominas)}
-                      value={datos.tipoNominaId ? String(datos.tipoNominaId) : ""}
-                      onChange={(v) => setDatos((d) => ({ ...d, tipoNominaId: num(v) }))}
-                      placeholder="Opcional"
-                      searchPlaceholder="Buscar nómina…"
-                    />
-                  </div>
-                </div>
-              </div>
-            </section>
+          <SelectorCargoOficina
+            valor={valor}
+            onChange={setValor}
+            idPrefijo="pue"
+            onEstadoCatalogos={setEstadoCat}
+            conSecciones
+            disabled={pendiente}
+            errorCargo={intentado && valor.cargoId === null ? "Seleccione el cargo del catálogo." : undefined}
+            errorOficina={intentado && valor.dependenciaId === null ? "Seleccione la dependencia." : undefined}
+          />
 
-            <section className="rounded-xl border border-border/70 bg-muted/15 p-4">
-              <div className="flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <Building2 className="size-4.5" aria-hidden />
-                </span>
-                <div>
-                  <h3 className="text-sm font-semibold">Ubicación organizativa</h3>
-                  <p className="text-xs text-muted-foreground">
-                    Indique la dependencia y, si aplica, la dirección y coordinación donde se desempeñará el cargo.
-                  </p>
-                </div>
+          <section className="rounded-xl border border-border/70 bg-muted/15 p-4">
+            <div className="flex items-start gap-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Users className="size-4" aria-hidden />
+              </span>
+              <div>
+                <h3 className="text-sm font-semibold">Convocatoria</h3>
+                <p className="text-xs text-muted-foreground">
+                  Defina cuántos puestos se ofrecen y si el cargo queda disponible en el período.
+                </p>
               </div>
-              <div className="mt-4 grid gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="pue-dependencia">Dependencia *</Label>
-                  <Combobox
-                    id="pue-dependencia"
-                    options={aOpciones(cat.dependencias)}
-                    value={datos.dependenciaId ? String(datos.dependenciaId) : ""}
-                    onChange={(v) =>
-                      setDatos((d) => ({
-                        ...d,
-                        dependenciaId: num(v),
-                        direccionGeneralId: null,
-                        direccionLineaId: null,
-                        coordinacionId: null,
-                      }))
-                    }
-                    placeholder="Seleccione la dependencia"
-                    searchPlaceholder="Buscar dependencia…"
-                  />
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="pue-general">Dirección general / Oficina</Label>
-                    <Combobox
-                      id="pue-general"
-                      options={aOpciones(generales.items)}
-                      value={datos.direccionGeneralId ? String(datos.direccionGeneralId) : ""}
-                      onChange={(v) =>
-                        setDatos((d) => ({
-                          ...d,
-                          direccionGeneralId: num(v),
-                          direccionLineaId: null,
-                          coordinacionId: null,
-                        }))
-                      }
-                      placeholder={datos.dependenciaId ? (generales.cargando ? "Cargando…" : "Opcional") : "Elija primero la dependencia"}
-                      searchPlaceholder="Buscar…"
-                      disabled={!datos.dependenciaId || generales.cargando}
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="pue-linea">Dirección de línea</Label>
-                    <Combobox
-                      id="pue-linea"
-                      options={aOpciones(lineas.items)}
-                      value={datos.direccionLineaId ? String(datos.direccionLineaId) : ""}
-                      onChange={(v) =>
-                        setDatos((d) => ({ ...d, direccionLineaId: num(v), coordinacionId: null }))
-                      }
-                      placeholder={datos.direccionGeneralId ? (lineas.cargando ? "Cargando…" : "Opcional") : "Elija primero la dirección general"}
-                      searchPlaceholder="Buscar…"
-                      disabled={!datos.direccionGeneralId || lineas.cargando}
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5 sm:col-span-2">
-                    <Label htmlFor="pue-coordinacion">Coordinación</Label>
-                    <Combobox
-                      id="pue-coordinacion"
-                      options={aOpciones(coordinaciones.items)}
-                      value={datos.coordinacionId ? String(datos.coordinacionId) : ""}
-                      onChange={(v) => setDatos((d) => ({ ...d, coordinacionId: num(v) }))}
-                      placeholder={datos.direccionLineaId ? (coordinaciones.cargando ? "Cargando…" : "Opcional") : "Elija primero la dirección de línea"}
-                      searchPlaceholder="Buscar…"
-                      disabled={!datos.direccionLineaId || coordinaciones.cargando}
-                    />
-                  </div>
-                </div>
+            </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-[14rem_1fr] sm:items-start">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="pue-plazas">Plazas (puestos disponibles) *</Label>
+                <Input
+                  id="pue-plazas"
+                  type="number"
+                  min={1}
+                  max={999}
+                  value={plazas}
+                  onChange={(e) => setPlazas(Number(e.target.value) || 1)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Cantidad de personas a contratar para este cargo en la convocatoria.
+                </p>
               </div>
-            </section>
+              <label className="flex min-h-11 items-center gap-2 rounded-md border border-border/70 bg-background px-3 text-sm sm:mt-6">
+                <Checkbox checked={activo} onCheckedChange={(v) => setActivo(v === true)} />
+                Cargo activo en la convocatoria
+              </label>
+            </div>
+          </section>
 
-            <section className="rounded-xl border border-border/70 bg-muted/15 p-4">
-              <div className="flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <Users className="size-4.5" aria-hidden />
-                </span>
-                <div>
-                  <h3 className="text-sm font-semibold">Convocatoria</h3>
-                  <p className="text-xs text-muted-foreground">
-                    Defina cuántos puestos se ofrecen y si el cargo queda disponible en el período.
-                  </p>
-                </div>
-              </div>
-              <div className="mt-4 grid gap-4 sm:grid-cols-[14rem_1fr] sm:items-start">
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="pue-plazas">Plazas (puestos disponibles) *</Label>
-                  <Input id="pue-plazas" type="number" min={1} max={999} value={datos.plazas} onChange={(e) => setDatos((d) => ({ ...d, plazas: Number(e.target.value) || 1 }))} />
-                  <p className="text-xs text-muted-foreground">
-                    Cantidad de personas a contratar para este cargo en la convocatoria.
-                  </p>
-                </div>
-                <label className="flex min-h-11 items-center gap-2 rounded-md border border-border/70 bg-background px-3 text-sm sm:mt-6">
-                  <Checkbox checked={datos.activo} onCheckedChange={(v) => setDatos((d) => ({ ...d, activo: v === true }))} />
-                  Cargo activo en la convocatoria
-                </label>
-              </div>
-            </section>
-
-            {error ? <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{error}</p> : null}
-          </div>
-        )}
+          {error ? (
+            <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{error}</p>
+          ) : null}
+        </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onCerrar} disabled={pendiente}>Cancelar</Button>
-          <Button type="button" onClick={guardar} disabled={pendiente || !cat}>{pendiente ? "Guardando…" : "Guardar"}</Button>
+          <Button type="button" onClick={guardar} disabled={pendiente || estadoCat === "cargando"}>
+            {pendiente ? "Guardando…" : "Guardar"}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -791,27 +645,53 @@ const DOCUMENTO_VACIO: DatosDocumento = {
   requiereJuridica: false,
 };
 
+const FORMATOS_DOCUMENTO = ["PDF", "PDF o imagen", "JPG, PNG o PDF"];
+
 function FormularioDocumento({
-  periodoId, documento, puestos, onCerrar, onGuardado,
+  periodoId,
+  documento,
+  puestos,
+  onCerrar,
+  onGuardado,
 }: {
-  periodoId: string; documento: DocumentoRequerido | null; puestos: Puesto[]; onCerrar: () => void; onGuardado: () => void;
+  periodoId: string;
+  documento: DocumentoRequerido | null;
+  puestos: Puesto[];
+  onCerrar: () => void;
+  onGuardado: () => void;
 }) {
-  const [datos, setDatos] = useState<DatosDocumento>(() => documento ? {
-    tipo: documento.tipo, nombre: documento.nombre, puestoId: documento.puestoId, obligatorio: documento.obligatorio,
-    etapa: documento.etapa, formatos: documento.formatos, tamanoMax: documento.tamanoMax, activo: documento.activo,
-    requiereJuridica: documento.requiereJuridica,
-  } : DOCUMENTO_VACIO);
+  const [datos, setDatos] = useState<DatosDocumento>(() =>
+    documento
+      ? {
+          tipo: documento.tipo,
+          nombre: documento.nombre,
+          puestoId: documento.puestoId,
+          obligatorio: documento.obligatorio,
+          etapa: documento.etapa,
+          formatos: documento.formatos,
+          tamanoMax: documento.tamanoMax,
+          activo: documento.activo,
+          requiereJuridica: documento.requiereJuridica,
+        }
+      : DOCUMENTO_VACIO,
+  );
   const [error, setError] = useState<string | null>(null);
   const [pendiente, iniciar] = useTransition();
+  const formatos = FORMATOS_DOCUMENTO.includes(datos.formatos) || !datos.formatos
+    ? FORMATOS_DOCUMENTO
+    : [datos.formatos, ...FORMATOS_DOCUMENTO];
+  const tamanoMb = datos.tamanoMax > 0 ? Number((datos.tamanoMax / (1024 * 1024)).toFixed(2)) : 0;
 
   function guardar() {
     setError(null);
+    if (!datos.tipo.trim()) return setError("Indique el tipo de documento.");
+    if (!datos.nombre.trim()) return setError("Indique el nombre del documento.");
     iniciar(async () => {
       const r = documento
         ? await editarDocumentoAction(documento.id, datos)
         : await crearDocumentoAction(periodoId, datos);
       if (!r.ok) return setError(r.error);
-      toast.success(documento ? "Documento actualizado." : "Documento agregado.");
+      toast.success(documento ? "Documento actualizado." : "Documento agregado al período.");
       onGuardado();
       onCerrar();
     });
@@ -819,100 +699,146 @@ function FormularioDocumento({
 
   return (
     <Dialog open onOpenChange={(v) => (!v && !pendiente ? onCerrar() : undefined)}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{documento ? "Editar documento" : "Agregar documento requerido"}</DialogTitle>
-          <DialogDescription>Indique en qué etapa se pide y si es obligatorio.</DialogDescription>
+          <DialogDescription>
+            Indique en qué etapa se pide, a quién aplica y si es obligatorio. Puede asociarlo a todo el período o a un cargo.
+          </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="doc-tipo">Tipo *</Label>
-              <Input id="doc-tipo" value={datos.tipo} maxLength={60} onChange={(e) => setDatos((d) => ({ ...d, tipo: e.target.value }))} placeholder="CV, título, constancia…" />
+        <div className="flex flex-col gap-4">
+          <section className="flex flex-col gap-4">
+            <h3 className="text-sm font-semibold">Documento</h3>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="doc-tipo">Tipo *</Label>
+                <Input
+                  id="doc-tipo"
+                  value={datos.tipo}
+                  maxLength={60}
+                  onChange={(e) => setDatos((d) => ({ ...d, tipo: e.target.value }))}
+                  placeholder="CV, título, constancia…"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="doc-nombre">Nombre *</Label>
+                <Input
+                  id="doc-nombre"
+                  value={datos.nombre}
+                  maxLength={160}
+                  onChange={(e) => setDatos((d) => ({ ...d, nombre: e.target.value }))}
+                />
+              </div>
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="doc-nombre">Nombre *</Label>
-              <Input id="doc-nombre" value={datos.nombre} maxLength={160} onChange={(e) => setDatos((d) => ({ ...d, nombre: e.target.value }))} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="doc-etapa">Etapa *</Label>
+                <Select
+                  value={datos.etapa}
+                  onValueChange={(v) => setDatos((d) => ({ ...d, etapa: v as EtapaDocumento }))}
+                >
+                  <SelectTrigger id="doc-etapa"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {(Object.keys(ETAPA_DOCUMENTO) as EtapaDocumento[]).map((e) => (
+                      <SelectItem key={e} value={e}>{ETAPA_DOCUMENTO[e]}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="doc-puesto">Alcance (opcional)</Label>
+                <Select
+                  value={datos.puestoId ?? "todos"}
+                  onValueChange={(v) => setDatos((d) => ({ ...d, puestoId: v === "todos" ? null : v }))}
+                >
+                  <SelectTrigger id="doc-puesto"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todos">Todo el período</SelectItem>
+                    {puestos.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>{p.titulo}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label>Etapa *</Label>
-              <Select value={datos.etapa} onValueChange={(v) => setDatos((d) => ({ ...d, etapa: v as EtapaDocumento }))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {(Object.keys(ETAPA_DOCUMENTO) as EtapaDocumento[]).map((e) => <SelectItem key={e} value={e}>{ETAPA_DOCUMENTO[e]}</SelectItem>)}
-                </SelectContent>
-              </Select>
+          </section>
+
+          <section className="flex flex-col gap-4 rounded-xl border border-border/70 bg-muted/15 p-4">
+            <h3 className="text-sm font-semibold">Archivo y exigencia</h3>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="doc-formatos">Formatos permitidos</Label>
+                <Select
+                  value={datos.formatos || "PDF"}
+                  onValueChange={(v) => setDatos((d) => ({ ...d, formatos: v }))}
+                >
+                  <SelectTrigger id="doc-formatos"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {formatos.map((f) => (
+                      <SelectItem key={f} value={f}>{f}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="doc-tamano">Tamaño máximo (MB)</Label>
+                <Input
+                  id="doc-tamano"
+                  type="number"
+                  min={0}
+                  step={0.5}
+                  value={tamanoMb}
+                  onChange={(e) =>
+                    setDatos((d) => ({
+                      ...d,
+                      tamanoMax: Math.max(0, Math.round((Number(e.target.value) || 0) * 1024 * 1024)),
+                    }))
+                  }
+                />
+                <p className="text-xs text-muted-foreground">0 significa sin límite de tamaño.</p>
+              </div>
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>Cargo (opcional)</Label>
-              <Select value={datos.puestoId ?? "todos"} onValueChange={(v) => setDatos((d) => ({ ...d, puestoId: v === "todos" ? null : v }))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="todos">Todo el período</SelectItem>
-                  {puestos.map((p) => <SelectItem key={p.id} value={p.id}>{p.titulo}</SelectItem>)}
-                </SelectContent>
-              </Select>
+            <div className="flex flex-col gap-3">
+              <label className="flex items-start gap-2 text-sm">
+                <Checkbox
+                  checked={datos.obligatorio}
+                  onCheckedChange={(v) => setDatos((d) => ({ ...d, obligatorio: v === true }))}
+                />
+                <span>
+                  <span className="font-medium">Documento obligatorio</span>
+                  <span className="block text-xs text-muted-foreground">Si falta, el expediente no puede completar la etapa.</span>
+                </span>
+              </label>
+              <label className="flex items-start gap-2 text-sm">
+                <Checkbox
+                  checked={datos.requiereJuridica}
+                  onCheckedChange={(v) => setDatos((d) => ({ ...d, requiereJuridica: v === true }))}
+                />
+                <span>
+                  <span className="font-medium">Exigencia legal</span>
+                  <span className="block text-xs text-muted-foreground">
+                    Una excepción sobre este documento requiere aprobación jurídica.
+                  </span>
+                </span>
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  checked={datos.activo}
+                  onCheckedChange={(v) => setDatos((d) => ({ ...d, activo: v === true }))}
+                />
+                Documento activo en el período
+              </label>
             </div>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="doc-formatos">Formatos</Label>
-              <Input id="doc-formatos" value={datos.formatos} maxLength={120} onChange={(e) => setDatos((d) => ({ ...d, formatos: e.target.value }))} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="doc-tamano">Tamaño máximo (bytes)</Label>
-              <Input id="doc-tamano" type="number" min={0} value={datos.tamanoMax} onChange={(e) => setDatos((d) => ({ ...d, tamanoMax: Number(e.target.value) || 0 }))} />
-            </div>
-          </div>
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={datos.obligatorio} onCheckedChange={(v) => setDatos((d) => ({ ...d, obligatorio: v === true }))} />
-            Documento obligatorio
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={datos.requiereJuridica} onCheckedChange={(v) => setDatos((d) => ({ ...d, requiereJuridica: v === true }))} />
-            Exigencia legal: una excepción sobre este documento requiere aprobación jurídica
-          </label>
-          {error ? <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{error}</p> : null}
+          </section>
+
+          {error ? (
+            <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{error}</p>
+          ) : null}
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onCerrar} disabled={pendiente}>Cancelar</Button>
           <Button type="button" onClick={guardar} disabled={pendiente}>{pendiente ? "Guardando…" : "Guardar"}</Button>
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function DialogoCopiar({ periodo, onCerrar, onCopiado }: { periodo: DetallePeriodo; onCerrar: () => void; onCopiado: () => void }) {
-  const [nombre, setNombre] = useState(`Copia de ${periodo.nombre}`);
-  const [apertura, setApertura] = useState("");
-  const [cierre, setCierre] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [pendiente, iniciar] = useTransition();
-  function copiar() {
-    iniciar(async () => {
-      const r = await copiarPeriodoAction(periodo.id, { nombre, fechaApertura: apertura, fechaCierre: cierre });
-      if (!r.ok) return setError(r.error);
-      toast.success("Período copiado.");
-      onCopiado();
-      onCerrar();
-    });
-  }
-  return (
-    <Dialog open onOpenChange={(v) => (!v && !pendiente ? onCerrar() : undefined)}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader><DialogTitle>Copiar período</DialogTitle><DialogDescription>Se copian cargos, requisitos y documentos en un nuevo borrador.</DialogDescription></DialogHeader>
-        <div className="grid gap-4">
-          <div className="flex flex-col gap-1.5"><Label htmlFor="cop2-nombre">Nombre</Label><Input id="cop2-nombre" value={nombre} maxLength={160} onChange={(e) => setNombre(e.target.value)} /></div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5"><Label htmlFor="cop2-apertura">Apertura *</Label><Input id="cop2-apertura" type="datetime-local" value={apertura} onChange={(e) => setApertura(e.target.value)} /></div>
-            <div className="flex flex-col gap-1.5"><Label htmlFor="cop2-cierre">Cierre *</Label><Input id="cop2-cierre" type="datetime-local" value={cierre} onChange={(e) => setCierre(e.target.value)} /></div>
-          </div>
-          {error ? <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{error}</p> : null}
-        </div>
-        <DialogFooter><Button type="button" variant="outline" onClick={onCerrar} disabled={pendiente}>Cancelar</Button><Button type="button" onClick={copiar} disabled={pendiente}>{pendiente ? "Copiando…" : "Copiar"}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );
@@ -925,33 +851,64 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
   const [puestoForm, setPuestoForm] = useState<{ puesto: Puesto | null } | null>(null);
   const [requisitoForm, setRequisitoForm] = useState<{ puestoId: string; requisito: Requisito | null } | null>(null);
   const [documentoForm, setDocumentoForm] = useState<{ documento: DocumentoRequerido | null } | null>(null);
+  const [editarPeriodo, setEditarPeriodo] = useState(false);
   const [copiar, setCopiar] = useState(false);
   const [exportando, setExportando] = useState(false);
   const [pendiente, iniciar] = useTransition();
+  const [confirmacion, setConfirmacion] = useState<{
+    titulo: string;
+    descripcion: string;
+    etiqueta: string;
+    peligro?: boolean;
+    exito: string;
+    accion: () => Promise<{ ok: boolean; error?: string }>;
+  } | null>(null);
   const { data, error, isLoading, mutate } = useSWR(["periodo-captacion", periodoId], async () => {
     const r = await detallePeriodoAction(periodoId);
     if (!r.ok) throw new Error(r.error);
     return r.data;
   });
 
-  function ejecutar(fn: () => Promise<{ ok: boolean; error?: string }>) {
+  function ejecutar(fn: () => Promise<{ ok: boolean; error?: string }>, exito: string) {
     iniciar(async () => {
       const r = await fn();
       if (!r.ok) {
         toast.error(r.error ?? "No fue posible completar la acción.");
         return;
       }
-      toast.success("Listo.");
+      toast.success(exito);
+      setConfirmacion(null);
       void mutate();
     });
   }
 
-  if (isLoading) return <div className="p-4 md:p-6"><VistaCargando mensaje="Cargando período…" /></div>;
-  if (error || !data) return <div className="p-4 md:p-6"><VistaError mensaje={error instanceof Error ? error.message : "No fue posible cargar el período."} onReintentar={() => void mutate()} /></div>;
+  function pedirConfirmacion(c: NonNullable<typeof confirmacion>) {
+    setConfirmacion(c);
+  }
+
+  if (isLoading) {
+    return (
+      <PageLayout title="Período de captación">
+        <VistaCargando mensaje="Cargando período…" />
+      </PageLayout>
+    );
+  }
+  if (error || !data) {
+    return (
+      <PageLayout title="Período de captación">
+        <VistaError
+          mensaje={error instanceof Error ? error.message : "No fue posible cargar el período."}
+          onReintentar={() => void mutate()}
+        />
+      </PageLayout>
+    );
+  }
 
   const e = ESTADO_PERIODO[data.estado];
   const editable = gestiona && data.estado === "BORRADOR";
   const idPeriodo = data.id;
+  const nombrePuesto = (id: string | null) =>
+    id ? data.puestosDetalle.find((p) => p.id === id)?.titulo ?? "Cargo del período" : "Todo el período";
 
   async function exportar() {
     setExportando(true);
@@ -959,36 +916,106 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
     setExportando(false);
     if (!r.ok) return toast.error(r.error);
     guardarXlsx(r.data.base64, r.data.nombre);
+    toast.success("Reporte del período generado.");
   }
 
   return (
-    <div className="flex flex-col gap-6 p-4 md:p-6">
-      <Link href="/captacion/periodos" className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-primary hover:underline">
-        <ArrowLeft className="size-4" aria-hidden /> Volver a períodos
-      </Link>
-      <PageHeader
-        titulo={data.nombre}
-        descripcion={data.descripcion || "Cargos y requisitos de la convocatoria."}
-        accion={<StatusBadge texto={e.texto} tono={e.tono} />}
-      />
-      <section className="rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-5">
-        <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
-          <div><dt className="text-xs uppercase tracking-wide text-muted-foreground">Apertura</dt><dd className="font-medium">{fecha(data.fechaApertura)}</dd></div>
-          <div><dt className="text-xs uppercase tracking-wide text-muted-foreground">Cierre</dt><dd className="font-medium">{fecha(data.fechaCierre)}</dd></div>
-          <div><dt className="text-xs uppercase tracking-wide text-muted-foreground">Alternativas</dt><dd className="font-medium">{data.permiteAlternativas ? `Hasta ${data.maxAlternativas}` : "No"}</dd></div>
-          <div><dt className="text-xs uppercase tracking-wide text-muted-foreground">El postulante elige cargo</dt><dd className="font-medium">{data.permitePostulanteElegir ? "Sí" : "No, lo asigna Captación"}</dd></div>
+    <PageLayout
+      title={data.nombre}
+      description={data.descripcion || "Cargos convocados, requisitos y documentos de la convocatoria."}
+      migas={
+        <Link href="/captacion/periodos" className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-primary hover:underline">
+          <ArrowLeft className="size-4" aria-hidden /> Volver a Períodos de captación
+        </Link>
+      }
+      accion={
+        <div className="flex flex-col items-start gap-2 sm:items-end">
+          <StatusBadge texto={e.texto} tono={e.tono} />
+          {editable ? (
+            <Button type="button" variant="outline" size="sm" onClick={() => setEditarPeriodo(true)}>
+              <Pencil aria-hidden /> Editar período
+            </Button>
+          ) : null}
+        </div>
+      }
+    >
+      <section className="rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-5" aria-label="Resumen del período">
+        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <dt className="text-xs uppercase tracking-wide text-muted-foreground">Apertura</dt>
+            <dd className="font-medium">{fecha(data.fechaApertura)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs uppercase tracking-wide text-muted-foreground">Cierre</dt>
+            <dd className="font-medium">{fecha(data.fechaCierre)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs uppercase tracking-wide text-muted-foreground">Alternativas</dt>
+            <dd className="font-medium">{data.permiteAlternativas ? `Hasta ${data.maxAlternativas}` : "No"}</dd>
+          </div>
+          <div>
+            <dt className="text-xs uppercase tracking-wide text-muted-foreground">El postulante elige cargo</dt>
+            <dd className="font-medium">{data.permitePostulanteElegir ? "Sí" : "No, lo asigna Captación"}</dd>
+          </div>
         </dl>
-        <div className="mt-4 flex flex-wrap gap-2 border-t pt-3">
+        {data.estado === "BORRADOR" ? (
+          <p className="mt-4 flex items-start gap-2 border-t pt-3 text-sm text-muted-foreground">
+            <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+            Este período está en borrador: puede ajustar fechas, cargos, requisitos y documentos. Al abrirlo, la
+            configuración quedará congelada.
+          </p>
+        ) : (
+          <p className="mt-4 flex items-start gap-2 border-t pt-3 text-sm text-muted-foreground">
+            <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+            {data.estado === "ABIERTO"
+              ? "El período está abierto y su configuración está congelada. Para cambiar cargos o documentos, copie el período a un nuevo borrador."
+              : "El período está cerrado: no recibe nuevas postulaciones. Puede copiarlo a un nuevo borrador."}
+          </p>
+        )}
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-3">
+          {gestiona && data.estado === "BORRADOR" ? (
+            <Button
+              type="button"
+              size="sm"
+              disabled={pendiente}
+              onClick={() =>
+                pedirConfirmacion({
+                  titulo: "Abrir el período de captación",
+                  descripcion: `Al abrir «${data.nombre}», la configuración de cargos, requisitos y documentos quedará congelada y los postulantes podrán postularse.`,
+                  etiqueta: "Abrir período",
+                  exito: "Período abierto. La configuración quedó congelada.",
+                  accion: () => abrirPeriodoAction(data.id),
+                })
+              }
+            >
+              <DoorOpen aria-hidden /> Abrir período
+            </Button>
+          ) : null}
+          {gestiona && data.estado === "ABIERTO" ? (
+            <Button
+              type="button"
+              size="sm"
+              disabled={pendiente}
+              onClick={() =>
+                pedirConfirmacion({
+                  titulo: "Cerrar el período de captación",
+                  descripcion: `Al cerrar «${data.nombre}», el período dejará de recibir postulaciones. Podrá copiarlo a un nuevo borrador cuando lo necesite.`,
+                  etiqueta: "Cerrar período",
+                  exito: "Período cerrado. Ya no recibe postulaciones.",
+                  accion: () => cerrarPeriodoAction(data.id),
+                })
+              }
+            >
+              <DoorClosed aria-hidden /> Cerrar período
+            </Button>
+          ) : null}
           <Button type="button" variant="outline" size="sm" onClick={() => void exportar()} disabled={exportando}>
             <Download aria-hidden /> {exportando ? "Generando…" : "Exportar reporte"}
           </Button>
           {gestiona ? (
-            <>
-              {data.estado === "BORRADOR" ? <Button type="button" size="sm" onClick={() => ejecutar(() => abrirPeriodoAction(data.id))} disabled={pendiente}><DoorOpen aria-hidden /> Abrir período</Button> : null}
-              {data.estado === "ABIERTO" ? <Button type="button" variant="outline" size="sm" onClick={() => ejecutar(() => cerrarPeriodoAction(data.id))} disabled={pendiente}><DoorClosed aria-hidden /> Cerrar período</Button> : null}
-              <Button type="button" variant="ghost" size="sm" onClick={() => setCopiar(true)}><Copy aria-hidden /> Copiar</Button>
-              {data.estado === "ABIERTO" ? <span className="inline-flex items-center gap-1 text-xs text-success"><Check className="size-3.5" aria-hidden /> Configuración congelada</span> : null}
-            </>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setCopiar(true)}>
+              <Copy aria-hidden /> Copiar período
+            </Button>
           ) : null}
         </div>
       </section>
@@ -997,46 +1024,128 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
 
       <Tabs defaultValue="cargos" className="gap-4">
         <TabsList className="h-auto w-max min-w-full justify-start gap-1 rounded-xl border bg-muted/30 p-1 sm:min-w-0">
-          <TabsTrigger value="cargos" className="min-h-10 rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm"><Users aria-hidden /> Cargos ({data.puestosDetalle.length})</TabsTrigger>
-          <TabsTrigger value="documentos" className="min-h-10 rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm"><FileText aria-hidden /> Documentos ({data.documentos.length})</TabsTrigger>
+          <TabsTrigger value="cargos" className="min-h-10 rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+            <Users aria-hidden /> Cargos ({data.puestosDetalle.length})
+          </TabsTrigger>
+          <TabsTrigger value="documentos" className="min-h-10 rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+            <FileText aria-hidden /> Documentos ({data.documentos.length})
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="cargos" className="flex flex-col gap-4">
-          {editable ? <Button type="button" className="w-fit" onClick={() => setPuestoForm({ puesto: null })}><Plus aria-hidden /> Agregar cargo</Button> : null}
-          {data.puestosDetalle.length === 0 ? <VistaVacia titulo="Sin cargos" descripcion="Agregue el primer cargo de esta convocatoria." /> : null}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold">Cargos convocados</h2>
+              <p className="text-sm text-muted-foreground">
+                Cada cargo convocado define el cargo, la oficina, las plazas y los requisitos que se evaluarán.
+              </p>
+            </div>
+            {editable ? (
+              <Button type="button" onClick={() => setPuestoForm({ puesto: null })}>
+                <Plus aria-hidden /> Agregar cargo
+              </Button>
+            ) : null}
+          </div>
+          {data.puestosDetalle.length === 0 ? (
+            <VistaVacia
+              titulo="Aún no hay cargos convocados"
+              descripcion={
+                editable
+                  ? "Agregue el primer cargo de esta convocatoria para empezar."
+                  : "Este período no tiene cargos convocados."
+              }
+              accion={
+                editable ? (
+                  <Button type="button" onClick={() => setPuestoForm({ puesto: null })}>
+                    <Plus aria-hidden /> Agregar cargo
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : null}
           <ul className="flex flex-col gap-4">
-            {data.puestosDetalle.map((p) => (
-              <li key={p.id} className="rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="text-lg font-semibold">{p.titulo}</h3>
-                    <p className="text-sm text-muted-foreground">
-                      {[p.codigo, `${p.plazas} plaza(s)`, p.ubicacion].filter(Boolean).join(" · ")}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {p.cargoId === null ? <StatusBadge texto="Sin catalogar" tono="warning" /> : null}
-                    {p.activo ? <StatusBadge texto="Activo" tono="success" /> : <StatusBadge texto="Inactivo" tono="neutral" />}
+            {data.puestosDetalle.map((p) => {
+              const nombres = p.nombres ?? {};
+              const oficina = [
+                nombres.direccion_general,
+                nombres.direccion_linea,
+                nombres.coordinacion,
+              ]
+                .filter(Boolean)
+                .join(" › ") || nombres.dependencia || p.ubicacion || "";
+              const clasificacion = [nombres.cargo_especifico, nombres.tipo_nomina].filter(Boolean).join(" · ");
+              return (
+                <li key={p.id} className="rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-lg font-semibold">{p.titulo}</h3>
+                        {p.cargoId === null ? <StatusBadge texto="Sin catalogar" tono="warning" /> : null}
+                        {!p.activo ? <StatusBadge texto="Inactivo" tono="neutral" /> : null}
+                      </div>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {[p.codigo || "", `${p.plazas} ${p.plazas === 1 ? "plaza" : "plazas"}`].filter(Boolean).join(" · ")}
+                      </p>
+                      {oficina ? (
+                        <p className="mt-1 flex items-start gap-1.5 text-sm">
+                          <Building2 className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                          <span className="break-words">{oficina}</span>
+                        </p>
+                      ) : null}
+                      {clasificacion ? <p className="mt-1 text-sm text-muted-foreground">{clasificacion}</p> : null}
+                    </div>
                     {editable ? (
-                      <>
-                        <Button type="button" variant="ghost" size="sm" onClick={() => setPuestoForm({ puesto: p })}><Pencil aria-hidden /> Editar</Button>
-                        <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={() => { if (confirm(`¿Eliminar el cargo ${p.titulo}?`)) void ejecutar(() => eliminarPuestoAction(p.id)); }}><Trash2 aria-hidden /> Eliminar</Button>
-                      </>
+                      <div className="flex flex-wrap gap-2">
+                        <Button type="button" variant="outline" size="sm" onClick={() => setPuestoForm({ puesto: p })}>
+                          <Pencil aria-hidden /> Editar cargo
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="text-destructive"
+                          onClick={() =>
+                            pedirConfirmacion({
+                              titulo: "Eliminar el cargo del período",
+                              descripcion: `Se eliminará el cargo «${p.titulo}» con sus requisitos. Esta acción no se puede deshacer.`,
+                              etiqueta: "Eliminar cargo",
+                              peligro: true,
+                              exito: "Cargo eliminado del período.",
+                              accion: () => eliminarPuestoAction(p.id),
+                            })
+                          }
+                        >
+                          <Trash2 aria-hidden /> Eliminar
+                        </Button>
+                      </div>
                     ) : null}
                   </div>
-                </div>
-                <div className="mt-4 border-t pt-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h4 className="text-sm font-semibold">Requisitos</h4>
-                    {editable ? <Button type="button" variant="outline" size="sm" onClick={() => setRequisitoForm({ puestoId: p.id, requisito: null })}><Plus aria-hidden /> Agregar requisito</Button> : null}
-                  </div>
-                  {(p.requisitosDetalle ?? []).length === 0 ? <p className="mt-2 text-sm italic text-muted-foreground">Sin requisitos.</p> : (
-                    <ul className="mt-3 flex flex-col gap-2">
-                      {(p.requisitosDetalle ?? []).map((r) => {
-                        const cat = CATEGORIA_REQUISITO[r.categoria];
-                        return (
-                          <li key={r.id} className="rounded-lg bg-muted/30 p-3">
-                            <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="mt-4 border-t pt-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="text-sm font-semibold">
+                        Requisitos ({(p.requisitosDetalle ?? []).length})
+                      </h4>
+                      {editable ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setRequisitoForm({ puestoId: p.id, requisito: null })}
+                        >
+                          <Plus aria-hidden /> Agregar requisito
+                        </Button>
+                      ) : null}
+                    </div>
+                    {(p.requisitosDetalle ?? []).length === 0 ? (
+                      <p className="mt-2 text-sm italic text-muted-foreground">
+                        Sin requisitos configurados: todas las postulaciones quedarán como «No evaluable».
+                      </p>
+                    ) : (
+                      <ul className="mt-3 flex flex-col divide-y rounded-lg border border-border/60">
+                        {(p.requisitosDetalle ?? []).map((r) => {
+                          const cat = CATEGORIA_REQUISITO[r.categoria];
+                          return (
+                            <li key={r.id} className="flex flex-wrap items-start justify-between gap-3 p-3">
                               <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <StatusBadge texto={cat.texto} tono={cat.tono} />
@@ -1046,46 +1155,140 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
                                   </span>
                                 </div>
                                 <p className="mt-1 text-sm text-muted-foreground">{r.descripcion}</p>
-                                {r.justificacion ? <p className="mt-1 text-xs text-muted-foreground">Justificación: {r.justificacion}</p> : null}
+                                {r.justificacion ? (
+                                  <p className="mt-1 text-xs text-muted-foreground">Justificación: {r.justificacion}</p>
+                                ) : null}
                               </div>
                               {editable ? (
-                                <div className="flex gap-1">
-                                  <Button type="button" variant="ghost" size="sm" onClick={() => setRequisitoForm({ puestoId: p.id, requisito: r })}><Pencil aria-hidden /> Editar</Button>
-                                  <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={() => void ejecutar(() => eliminarRequisitoAction(r.id))}><Trash2 aria-hidden /> Quitar</Button>
+                                <div className="flex shrink-0 gap-1">
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setRequisitoForm({ puestoId: p.id, requisito: r })}
+                                  >
+                                    <Pencil aria-hidden /> Editar
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="text-destructive"
+                                    onClick={() =>
+                                      pedirConfirmacion({
+                                        titulo: "Quitar el requisito",
+                                        descripcion: `Se quitará el requisito «${r.descripcion}» del cargo «${p.titulo}».`,
+                                        etiqueta: "Quitar requisito",
+                                        peligro: true,
+                                        exito: "Requisito eliminado.",
+                                        accion: () => eliminarRequisitoAction(r.id),
+                                      })
+                                    }
+                                  >
+                                    <Trash2 aria-hidden /> Quitar
+                                  </Button>
                                 </div>
                               ) : null}
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
-              </li>
-            ))}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </TabsContent>
 
         <TabsContent value="documentos" className="flex flex-col gap-4">
-          {editable ? <Button type="button" className="w-fit" onClick={() => setDocumentoForm({ documento: null })}><Plus aria-hidden /> Agregar documento</Button> : null}
-          {data.documentos.length === 0 ? <VistaVacia titulo="Sin documentos" descripcion="Agregue los documentos que se pedirán en este período." /> : null}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold">Documentos requeridos</h2>
+              <p className="text-sm text-muted-foreground">
+                Indique qué documentos se solicitarán, en qué etapa y si aplican a todo el período o a un cargo.
+              </p>
+            </div>
+            {editable ? (
+              <Button type="button" variant="outline" onClick={() => setDocumentoForm({ documento: null })}>
+                <Plus aria-hidden /> Agregar documento
+              </Button>
+            ) : null}
+          </div>
+          {data.documentos.length === 0 ? (
+            <VistaVacia
+              titulo="Sin documentos requeridos"
+              descripcion={
+                editable
+                  ? "Agregue los documentos que se pedirán en esta convocatoria."
+                  : "Este período no tiene documentos configurados."
+              }
+            />
+          ) : null}
           <ul className="flex flex-col gap-3">
             {data.documentos.map((d) => (
               <li key={d.id} className="rounded-xl border border-border/70 bg-card p-4 shadow-sm">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h3 className="font-semibold">{d.nombre}</h3>
-                    <p className="text-sm text-muted-foreground">{d.tipo} · {ETAPA_DOCUMENTO[d.etapa]} · {d.obligatorio ? "Obligatorio" : "Opcional"} · {d.formatos || "Sin formato"}{d.requiereJuridica ? " · Legal" : ""}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-semibold">{d.nombre}</h3>
+                      {d.obligatorio ? (
+                        <StatusBadge texto="Obligatorio" tono="warning" />
+                      ) : (
+                        <StatusBadge texto="Opcional" tono="neutral" />
+                      )}
+                      {d.requiereJuridica ? <StatusBadge texto="Exigencia legal" tono="info" /> : null}
+                      {!d.activo ? <StatusBadge texto="Inactivo" tono="neutral" /> : null}
+                    </div>
+                    <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm text-muted-foreground sm:grid-cols-2 lg:grid-cols-4">
+                      <div>
+                        <dt className="text-xs">Tipo</dt>
+                        <dd className="font-medium text-foreground">{d.tipo}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs">Alcance</dt>
+                        <dd className="font-medium text-foreground">{nombrePuesto(d.puestoId)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs">Etapa</dt>
+                        <dd className="font-medium text-foreground">{ETAPA_DOCUMENTO[d.etapa]}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs">Formatos y tamaño</dt>
+                        <dd className="font-medium text-foreground">
+                          {[
+                            d.formatos || "Sin formato",
+                            d.tamanoMax > 0 ? `${(d.tamanoMax / (1024 * 1024)).toFixed(1)} MB` : "sin límite",
+                          ].join(" · ")}
+                        </dd>
+                      </div>
+                    </dl>
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    {d.obligatorio ? <StatusBadge texto="Obligatorio" tono="warning" /> : <StatusBadge texto="Opcional" tono="neutral" />}
-                    {editable ? (
-                      <>
-                        <Button type="button" variant="ghost" size="sm" onClick={() => setDocumentoForm({ documento: d })}><Pencil aria-hidden /> Editar</Button>
-                        <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={() => void ejecutar(() => eliminarDocumentoAction(d.id))}><Trash2 aria-hidden /> Eliminar</Button>
-                      </>
-                    ) : null}
-                  </div>
+                  {editable ? (
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="button" variant="outline" size="sm" onClick={() => setDocumentoForm({ documento: d })}>
+                        <Pencil aria-hidden /> Editar
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive"
+                        onClick={() =>
+                          pedirConfirmacion({
+                            titulo: "Eliminar el documento requerido",
+                            descripcion: `Se eliminará «${d.nombre}» de los documentos del período. Esta acción no se puede deshacer.`,
+                            etiqueta: "Eliminar documento",
+                            peligro: true,
+                            exito: "Documento eliminado del período.",
+                            accion: () => eliminarDocumentoAction(d.id),
+                          })
+                        }
+                      >
+                        <Trash2 aria-hidden /> Eliminar
+                      </Button>
+                    </div>
+                  ) : null}
                 </div>
               </li>
             ))}
@@ -1093,10 +1296,61 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
         </TabsContent>
       </Tabs>
 
-      {puestoForm ? <FormularioPuesto periodoId={data.id} puesto={puestoForm.puesto} onCerrar={() => setPuestoForm(null)} onGuardado={() => void mutate()} /> : null}
-      {requisitoForm ? <FormularioRequisito puestoId={requisitoForm.puestoId} requisito={requisitoForm.requisito} onCerrar={() => setRequisitoForm(null)} onGuardado={() => void mutate()} /> : null}
-      {documentoForm ? <FormularioDocumento periodoId={data.id} documento={documentoForm.documento} puestos={data.puestosDetalle} onCerrar={() => setDocumentoForm(null)} onGuardado={() => void mutate()} /> : null}
-      {copiar ? <DialogoCopiar periodo={data} onCerrar={() => setCopiar(false)} onCopiado={() => { void mutate(); router.push("/captacion/periodos"); }} /> : null}
-    </div>
+      {puestoForm ? (
+        <FormularioPuesto
+          periodoId={data.id}
+          puesto={puestoForm.puesto}
+          onCerrar={() => setPuestoForm(null)}
+          onGuardado={() => void mutate()}
+        />
+      ) : null}
+      {requisitoForm ? (
+        <FormularioRequisito
+          puestoId={requisitoForm.puestoId}
+          requisito={requisitoForm.requisito}
+          onCerrar={() => setRequisitoForm(null)}
+          onGuardado={() => void mutate()}
+        />
+      ) : null}
+      {documentoForm ? (
+        <FormularioDocumento
+          periodoId={data.id}
+          documento={documentoForm.documento}
+          puestos={data.puestosDetalle}
+          onCerrar={() => setDocumentoForm(null)}
+          onGuardado={() => void mutate()}
+        />
+      ) : null}
+      {editarPeriodo ? (
+        <FormularioPeriodo
+          abierto
+          periodo={data}
+          onCerrar={() => setEditarPeriodo(false)}
+          onGuardado={() => void mutate()}
+        />
+      ) : null}
+      {copiar ? (
+        <DialogoCopiarPeriodo
+          periodo={data}
+          onCerrar={() => setCopiar(false)}
+          onCopiado={() => {
+            void mutate();
+            router.push("/captacion/periodos");
+          }}
+        />
+      ) : null}
+      <DialogoConfirmacion
+        abierto={confirmacion !== null}
+        titulo={confirmacion?.titulo ?? ""}
+        descripcion={confirmacion?.descripcion}
+        etiquetaConfirmar={confirmacion?.etiqueta}
+        peligro={confirmacion?.peligro}
+        pendiente={pendiente}
+        onConfirmar={() => {
+          if (confirmacion) ejecutar(confirmacion.accion, confirmacion.exito);
+        }}
+        onCancelar={() => setConfirmacion(null)}
+      />
+    </PageLayout>
   );
 }

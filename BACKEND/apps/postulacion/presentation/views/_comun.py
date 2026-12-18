@@ -299,10 +299,42 @@ def resolver_nombres_historial(transiciones, postulante=None) -> dict[str, str]:
     return nombres
 
 
+def nombres_de_propuesta_expediente(exp: ExpedientePostulacion) -> dict[str, str]:
+    """Nombres de catálogo de la propuesta del expediente (cargo, oficina, específico, nómina)."""
+    from apps.postulacion.domain.entities.bandeja import PropuestaCatalogo
+    from apps.postulacion.infrastructure.repositories.repo_postulacion_orm import CatalogoPropuestaORM
+    return CatalogoPropuestaORM().nombres_de_propuesta(PropuestaCatalogo(
+        cargo_propuesto_id=exp.cargo_propuesto_id,
+        cargo_especifico_propuesto_id=exp.cargo_especifico_propuesto_id,
+        tipo_nomina_propuesto_id=exp.tipo_nomina_propuesto_id,
+        dependencia_id=exp.dependencia_id,
+        direccion_general_id=exp.direccion_general_id,
+        direccion_linea_id=exp.direccion_linea_id,
+        coordinacion_id=exp.coordinacion_id,
+    ))
+
+
+def propuesta_coincide_con_puesto(exp: ExpedientePostulacion, puesto: PuestoVacante | None) -> bool:
+    """False si la plaza reservada tiene un cargo u oficina distinto al de la propuesta de Captación."""
+    if puesto is None:
+        return True
+    comparaciones = (
+        (exp.cargo_propuesto_id, puesto.cargo_id),
+        (exp.cargo_especifico_propuesto_id, puesto.cargo_especifico_id),
+        (exp.tipo_nomina_propuesto_id, puesto.tipo_nomina_id),
+        (exp.dependencia_id, puesto.dependencia_id),
+        (exp.direccion_general_id, puesto.direccion_general_id),
+        (exp.direccion_linea_id, puesto.direccion_linea_id),
+        (exp.coordinacion_id, puesto.coordinacion_id),
+    )
+    return all(propuesta is None or propuesta == real for propuesta, real in comparaciones)
+
+
 def a_dict_detalle_captacion(d: DetalleCaptacion) -> dict:
     exp, p = d.base.expediente, d.base.postulante
     nombres_actores = resolver_nombres_historial(d.base.transiciones, p)
     ruta = f'{RUTA_BASE}/expedientes/{exp.id}'
+    propuesta_nombres = nombres_de_propuesta_expediente(exp)
     return {
         'expediente': {
             **a_dict_expediente_resumen(exp), 'fecha_apertura': exp.fecha_apertura, 'fecha_cierre': exp.fecha_cierre,
@@ -313,7 +345,7 @@ def a_dict_detalle_captacion(d: DetalleCaptacion) -> dict:
                 'tipo_nomina_id': exp.tipo_nomina_propuesto_id, 'direccion_general_id': exp.direccion_general_id,
                 'direccion_linea_id': exp.direccion_linea_id, 'coordinacion_id': exp.coordinacion_id,
                 'dependencia_id': exp.dependencia_id, 'cargo_texto': exp.cargo_propuesto_texto,
-                'oficina_texto': exp.oficina_propuesta_texto,
+                'oficina_texto': exp.oficina_propuesta_texto, 'nombres': propuesta_nombres,
             },
         },
         'flujo': {
@@ -540,6 +572,7 @@ def a_dict_detalle_area(d: DetalleArea, area: str) -> dict:
         },
         'reserva': a_dict_reserva(d.reserva, d.puesto),
         'puesto': a_dict_puesto(d.puesto),
+        'coincide_propuesta': propuesta_coincide_con_puesto(exp, d.puesto),
         'constancia': a_dict_constancia(d.constancia),
         'punto_cuenta': a_dict_punto_cuenta(d.punto_cuenta),
         'documentos': {

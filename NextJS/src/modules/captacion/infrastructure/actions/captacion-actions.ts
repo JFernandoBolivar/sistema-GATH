@@ -175,8 +175,8 @@ export async function listarVacantesCaptacionAction(id: string, filtros: Filtros
   return ejecutar("listarVacantesCaptacionAction", "No fue posible cargar los puestos vacantes.", () => captacionApi.vacantes(id, filtros));
 }
 
-export async function reservarPuestoCaptacionAction(id: string, puestoId: number): Promise<ResultadoAccion<DetalleExpediente>> {
-  return ejecutar("reservarPuestoCaptacionAction", "No fue posible reservar el puesto.", () => captacionApi.reservar(id, puestoId));
+export async function reservarPuestoCaptacionAction(id: string, puestoId: number, motivo?: string): Promise<ResultadoAccion<DetalleExpediente>> {
+  return ejecutar("reservarPuestoCaptacionAction", "No fue posible reservar el puesto.", () => captacionApi.reservar(id, puestoId, motivo));
 }
 
 export async function liberarReservaCaptacionAction(id: string): Promise<ResultadoAccion<DetalleExpediente>> {

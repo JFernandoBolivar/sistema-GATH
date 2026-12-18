@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Briefcase, Building2, Info, Loader2, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,23 +11,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Combobox } from "@/shared/ui/components/combobox";
-import {
-  getCoordinacionesAction,
-  getDenominacionesAction,
-  getDenominacionesEspecificasAction,
-  getDependenciasAction,
-  getDireccionesGeneralesAction,
-  getDireccionesLineaAction,
-  getTiposNominaAction,
-} from "@/modules/cargos/infrastructure/actions/cargos-actions";
 import { LIMITES_TEXTO } from "@/shared/domain/validation/limites-texto";
-import type { DatosPropuesta, PropuestaCargo } from "../../domain/expediente";
-
-import { aOpciones, useHijos, type Item } from "./catalogos-cargo";
+import {
+  nombreCargoPropuesta,
+  nombreOficinaPropuesta,
+  type DatosPropuesta,
+  type PropuestaCargo,
+} from "../../domain/expediente";
+import {
+  esCargoOficinaCompleto,
+  SelectorCargoOficina,
+  type EstadoCatalogosCargo,
+  type ValorCargoOficina,
+} from "./selector-cargo-oficina";
 
 interface Props {
   inicial: PropuestaCargo;
@@ -39,80 +37,106 @@ interface Props {
   onCancelar: () => void;
 }
 
-interface Catalogos {
-  cargos: Item[];
-  especificos: Item[];
-  nominas: Item[];
-  dependencias: Item[];
+function propuestaCompleta(p: PropuestaCargo): boolean {
+  const cargo = p.cargoId !== null || Boolean(nombreCargoPropuesta(p).trim());
+  const oficina =
+    p.dependenciaId !== null ||
+    p.direccionGeneralId !== null ||
+    p.direccionLineaId !== null ||
+    p.coordinacionId !== null ||
+    Boolean(nombreOficinaPropuesta(p).trim());
+  return cargo && oficina;
 }
 
-const num = (v: string): number | null => (v ? Number(v) : null);
+function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
+  if (!valor) return null;
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{etiqueta}</dt>
+      <dd className="break-words text-sm font-semibold">{valor}</dd>
+    </div>
+  );
+}
 
 /**
- * Propuesta de cargo y oficina al abrir hacia Presupuesto. Reutiliza los catálogos de cargos y de
- * organización; si no se pueden cargar (permiso o red) ofrece texto libre para no bloquear al analista.
+ * Propuesta de cargo y oficina al abrir hacia Presupuesto.
+ *
+ * Regla de oro: los datos del cargo principal ya se capturaron una vez. Si la propuesta está completa se muestra
+ * un resumen de solo lectura y se envía sin volver a pedir los selectores; solo si la persona pulsa «Cambiar cargo
+ * u oficina» se abre el formulario precargado.
  */
-export function DialogoPropuesta({ inicial, titulo, etiquetaConfirmar, pendiente = false, error, onConfirmar, onCancelar }: Props) {
-  const [cat, setCat] = useState<Catalogos | null>(null);
-  const [falloCatalogos, setFalloCatalogos] = useState(false);
-
-  const [cargoId, setCargoId] = useState<number | null>(inicial.cargoId);
-  const [especificoId, setEspecificoId] = useState<number | null>(inicial.cargoEspecificoId);
-  const [nominaId, setNominaId] = useState<number | null>(inicial.tipoNominaId);
-  const [dependenciaId, setDependenciaId] = useState<number | null>(inicial.dependenciaId);
-  const [generalId, setGeneralId] = useState<number | null>(inicial.direccionGeneralId);
-  const [lineaId, setLineaId] = useState<number | null>(inicial.direccionLineaId);
-  const [coordinacionId, setCoordinacionId] = useState<number | null>(inicial.coordinacionId);
-  const [cargoTexto, setCargoTexto] = useState(inicial.cargoTexto);
-  const [oficinaTexto, setOficinaTexto] = useState(inicial.oficinaTexto);
-  const [observaciones, setObservaciones] = useState("");
+export function DialogoPropuesta({
+  inicial,
+  titulo,
+  etiquetaConfirmar,
+  pendiente = false,
+  error,
+  onConfirmar,
+  onCancelar,
+}: Props) {
+  const completa = useMemo(() => propuestaCompleta(inicial), [inicial]);
+  const [editando, setEditando] = useState(!completa);
+  const [estadoCat, setEstadoCat] = useState<EstadoCatalogosCargo>("cargando");
   const [intentado, setIntentado] = useState(false);
+  const [errorLocal, setErrorLocal] = useState<string | null>(null);
+  const [observaciones, setObservaciones] = useState("");
+  const [valor, setValor] = useState<ValorCargoOficina>({
+    cargoId: inicial.cargoId,
+    cargoEspecificoId: inicial.cargoEspecificoId,
+    tipoNominaId: inicial.tipoNominaId,
+    dependenciaId: inicial.dependenciaId,
+    direccionGeneralId: inicial.direccionGeneralId,
+    direccionLineaId: inicial.direccionLineaId,
+    coordinacionId: inicial.coordinacionId,
+    cargoTexto: inicial.cargoTexto,
+    oficinaTexto: inicial.oficinaTexto,
+  });
 
-  useEffect(() => {
-    let activo = true;
-    Promise.all([
-      getDenominacionesAction(),
-      getDenominacionesEspecificasAction(),
-      getTiposNominaAction(),
-      getDependenciasAction(),
-    ])
-      .then(([cargos, especificos, nominas, dependencias]) => {
-        if (activo) setCat({ cargos, especificos, nominas, dependencias });
-      })
-      .catch(() => activo && setFalloCatalogos(true));
-    return () => {
-      activo = false;
-    };
-  }, []);
+  const cargoNombre = nombreCargoPropuesta(inicial) || (inicial.cargoId ? "Cargo registrado en el catálogo" : "");
+  const oficinaNombre = nombreOficinaPropuesta(inicial) || (inicial.dependenciaId ? "Oficina registrada en la estructura" : "");
+  const nombres = inicial.nombres ?? {};
+  const oficinaDetalle = [
+    nombres.direccion_general,
+    nombres.direccion_linea,
+    nombres.coordinacion,
+    nombres.dependencia,
+  ]
+    .filter(Boolean)
+    .join(" › ");
 
-  const generales = useHijos(dependenciaId, getDireccionesGeneralesAction);
-  const lineas = useHijos(generalId, getDireccionesLineaAction);
-  const coordinaciones = useHijos(lineaId, getCoordinacionesAction);
+  function confirmarResumen() {
+    // Sin datos: el backend conserva la propuesta actual, que ya está completa y validada.
+    onConfirmar({});
+  }
 
-  const conCatalogos = cat !== null;
-  const cargoOk = conCatalogos ? cargoId !== null : cargoTexto.trim() !== "";
-  const oficinaOk = conCatalogos ? dependenciaId !== null : oficinaTexto.trim() !== "";
-
-  function confirmar() {
+  function confirmarEdicion() {
     setIntentado(true);
+    setErrorLocal(null);
+    const { cargoOk, oficinaOk } = esCargoOficinaCompleto(valor, estadoCat);
     if (!cargoOk || !oficinaOk) return;
-    const datos: DatosPropuesta = {};
-    if (cargoId !== null) datos.cargo_id = cargoId;
-    if (especificoId !== null) datos.cargo_especifico_id = especificoId;
-    if (nominaId !== null) datos.tipo_nomina_id = nominaId;
-    if (dependenciaId !== null) datos.dependencia_id = dependenciaId;
-    if (generalId !== null) datos.direccion_general_id = generalId;
-    if (lineaId !== null) datos.direccion_linea_id = lineaId;
-    if (coordinacionId !== null) datos.coordinacion_id = coordinacionId;
-    if (!conCatalogos) {
-      if (cargoTexto.trim()) datos.cargo_texto = cargoTexto.trim();
-      if (oficinaTexto.trim()) datos.oficina_texto = oficinaTexto.trim();
+    if (estadoCat === "error") {
+      const datos: DatosPropuesta = {};
+      if (valor.cargoTexto.trim()) datos.cargo_texto = valor.cargoTexto.trim();
+      if (valor.oficinaTexto.trim()) datos.oficina_texto = valor.oficinaTexto.trim();
+      if (observaciones.trim()) datos.observaciones = observaciones.trim();
+      onConfirmar(datos);
+      return;
     }
+    const datos: DatosPropuesta = {
+      cargo_id: valor.cargoId,
+      cargo_especifico_id: valor.cargoEspecificoId,
+      tipo_nomina_id: valor.tipoNominaId,
+      dependencia_id: valor.dependenciaId,
+      direccion_general_id: valor.direccionGeneralId,
+      direccion_linea_id: valor.direccionLineaId,
+      coordinacion_id: valor.coordinacionId,
+    };
     if (observaciones.trim()) datos.observaciones = observaciones.trim();
     onConfirmar(datos);
   }
 
-  const cargandoInicial = !conCatalogos && !falloCatalogos;
+  const errorVisible = error ?? errorLocal;
+  const { cargoOk, oficinaOk } = esCargoOficinaCompleto(valor, estadoCat);
 
   return (
     <Dialog open onOpenChange={(a) => (!a && !pendiente ? onCancelar() : undefined)}>
@@ -120,133 +144,128 @@ export function DialogoPropuesta({ inicial, titulo, etiquetaConfirmar, pendiente
         <DialogHeader>
           <DialogTitle>{titulo}</DialogTitle>
           <DialogDescription>
-            Indique el cargo y la oficina que Captación propone para este postulante. Presupuesto los revisará.
+            {editando
+              ? "Ajuste el cargo o la oficina propuestos. Presupuesto usará estos datos para buscar la plaza."
+              : "Revise la propuesta de Captación. Si es correcta, confirme para continuar; solo cámbiela si necesita otro cargo u oficina."}
           </DialogDescription>
         </DialogHeader>
 
-        {cargandoInicial ? (
-          <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" aria-hidden /> Cargando catálogos…
-          </p>
+        {!editando ? (
+          <div className="flex flex-col gap-4">
+            <section
+              className="flex flex-col gap-4 rounded-xl border border-primary/25 bg-primary/5 p-4"
+              aria-label="Propuesta de Captación"
+            >
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="flex min-w-0 items-start gap-2">
+                  <Briefcase className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Cargo</p>
+                    <p className="break-words text-base font-semibold" data-testid="propuesta-cargo">
+                      {cargoNombre || "Sin cargo propuesto"}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex min-w-0 items-start gap-2">
+                  <Building2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Oficina</p>
+                    <p className="break-words text-base font-semibold" data-testid="propuesta-oficina">
+                      {oficinaNombre || "Sin oficina propuesta"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+              {(nombres.cargo_especifico || nombres.tipo_nomina || oficinaDetalle) && (
+                <dl className="grid gap-3 border-t border-primary/15 pt-3 sm:grid-cols-2">
+                  <Dato etiqueta="Cargo específico" valor={nombres.cargo_especifico ?? ""} />
+                  <Dato etiqueta="Tipo de nómina" valor={nombres.tipo_nomina ?? ""} />
+                  {oficinaDetalle ? (
+                    <div className="sm:col-span-2">
+                      <Dato etiqueta="Ubicación organizativa" valor={oficinaDetalle} />
+                    </div>
+                  ) : null}
+                </dl>
+              )}
+            </section>
+            <p className="flex items-start gap-2 rounded-lg border border-border/70 bg-muted/20 p-3 text-sm text-muted-foreground">
+              <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+              La propuesta se toma del cargo principal del expediente. No necesita volver a escribirla salvo que
+              desee cambiarla.
+            </p>
+          </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {falloCatalogos ? (
-              <p className="sm:col-span-2 rounded-lg border border-warning/30 bg-card p-3 text-sm">
-                No se pudieron cargar los catálogos de cargos y oficinas. Describa la propuesta con texto libre.
-              </p>
-            ) : null}
-
-            {conCatalogos ? (
-              <>
-                <Campo etiqueta="Cargo *" id="prop-cargo" error={intentado && !cargoOk ? "Seleccione el cargo." : undefined}>
-                  <Combobox id="prop-cargo" options={aOpciones(cat.cargos)} value={cargoId ? String(cargoId) : ""} onChange={(v) => setCargoId(num(v))} placeholder="Seleccione el cargo" searchPlaceholder="Buscar cargo…" invalido={intentado && !cargoOk} />
-                </Campo>
-                <Campo etiqueta="Cargo específico" id="prop-especifico">
-                  <Combobox id="prop-especifico" options={aOpciones(cat.especificos)} value={especificoId ? String(especificoId) : ""} onChange={(v) => setEspecificoId(num(v))} placeholder="Opcional" searchPlaceholder="Buscar cargo específico…" />
-                </Campo>
-                <Campo etiqueta="Tipo de nómina" id="prop-nomina">
-                  <Combobox id="prop-nomina" options={aOpciones(cat.nominas)} value={nominaId ? String(nominaId) : ""} onChange={(v) => setNominaId(num(v))} placeholder="Opcional" searchPlaceholder="Buscar nómina…" />
-                </Campo>
-                <Campo etiqueta="Dependencia *" id="prop-dependencia" error={intentado && !oficinaOk ? "Seleccione la dependencia." : undefined}>
-                  <Combobox
-                    id="prop-dependencia"
-                    options={aOpciones(cat.dependencias)}
-                    value={dependenciaId ? String(dependenciaId) : ""}
-                    onChange={(v) => {
-                      setDependenciaId(num(v));
-                      setGeneralId(null);
-                      setLineaId(null);
-                      setCoordinacionId(null);
-                    }}
-                    placeholder="Seleccione la dependencia"
-                    searchPlaceholder="Buscar dependencia…"
-                    invalido={intentado && !oficinaOk}
-                  />
-                </Campo>
-                <Campo etiqueta="Dirección general / Oficina" id="prop-general">
-                  <Combobox
-                    id="prop-general"
-                    options={aOpciones(generales.items)}
-                    value={generalId ? String(generalId) : ""}
-                    onChange={(v) => {
-                      setGeneralId(num(v));
-                      setLineaId(null);
-                      setCoordinacionId(null);
-                    }}
-                    placeholder={dependenciaId ? (generales.cargando ? "Cargando…" : "Opcional") : "Elija primero la dependencia"}
-                    searchPlaceholder="Buscar…"
-                    disabled={!dependenciaId || generales.cargando}
-                  />
-                </Campo>
-                <Campo etiqueta="Dirección de línea" id="prop-linea">
-                  <Combobox
-                    id="prop-linea"
-                    options={aOpciones(lineas.items)}
-                    value={lineaId ? String(lineaId) : ""}
-                    onChange={(v) => {
-                      setLineaId(num(v));
-                      setCoordinacionId(null);
-                    }}
-                    placeholder={generalId ? (lineas.cargando ? "Cargando…" : "Opcional") : "Elija primero la dirección general"}
-                    searchPlaceholder="Buscar…"
-                    disabled={!generalId || lineas.cargando}
-                  />
-                </Campo>
-                <Campo etiqueta="Coordinación" id="prop-coordinacion">
-                  <Combobox
-                    id="prop-coordinacion"
-                    options={aOpciones(coordinaciones.items)}
-                    value={coordinacionId ? String(coordinacionId) : ""}
-                    onChange={(v) => setCoordinacionId(num(v))}
-                    placeholder={lineaId ? (coordinaciones.cargando ? "Cargando…" : "Opcional") : "Elija primero la dirección de línea"}
-                    searchPlaceholder="Buscar…"
-                    disabled={!lineaId || coordinaciones.cargando}
-                  />
-                </Campo>
-              </>
-            ) : (
-              <>
-                <Campo etiqueta="Cargo propuesto *" id="prop-cargo-texto" error={intentado && !cargoOk ? "Indique el cargo." : undefined}>
-                  <Input id="prop-cargo-texto" value={cargoTexto} onChange={(e) => setCargoTexto(e.target.value)} maxLength={150} aria-invalid={intentado && !cargoOk} />
-                </Campo>
-                <Campo etiqueta="Oficina propuesta *" id="prop-oficina-texto" error={intentado && !oficinaOk ? "Indique la oficina." : undefined}>
-                  <Input id="prop-oficina-texto" value={oficinaTexto} onChange={(e) => setOficinaTexto(e.target.value)} maxLength={150} aria-invalid={intentado && !oficinaOk} />
-                </Campo>
-              </>
-            )}
-
-            <div className="flex flex-col gap-1.5 sm:col-span-2">
+          <div className="flex flex-col gap-4">
+            <SelectorCargoOficina
+              valor={valor}
+              onChange={setValor}
+              idPrefijo="prop"
+              onEstadoCatalogos={setEstadoCat}
+              permitirTextoLibreSiFalla
+              disabled={pendiente}
+              errorCargo={intentado && !cargoOk ? "Seleccione el cargo." : undefined}
+              errorOficina={intentado && !oficinaOk ? "Seleccione la dependencia." : undefined}
+            />
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="prop-observaciones">Observaciones (opcional)</Label>
-              <Textarea id="prop-observaciones" value={observaciones} onChange={(e) => setObservaciones(e.target.value)} maxLength={LIMITES_TEXTO.observacion.max} className="h-24" />
+              <Textarea
+                id="prop-observaciones"
+                value={observaciones}
+                onChange={(e) => setObservaciones(e.target.value)}
+                maxLength={LIMITES_TEXTO.observacion.max}
+                className="h-24"
+                disabled={pendiente}
+              />
             </div>
           </div>
         )}
 
-        {error ? (
+        {errorVisible ? (
           <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">
-            {error}
+            {errorVisible}
           </p>
         ) : null}
-        <DialogFooter className="gap-2 sm:gap-2">
-          <Button type="button" variant="outline" onClick={onCancelar} disabled={pendiente}>
-            Cancelar
-          </Button>
-          <Button type="button" onClick={confirmar} disabled={pendiente || cargandoInicial}>
-            {pendiente ? <Loader2 className="animate-spin" aria-hidden /> : null}
-            {etiquetaConfirmar}
-          </Button>
+
+        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          {editando ? (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  if (completa) {
+                    setEditando(false);
+                    setIntentado(false);
+                    setErrorLocal(null);
+                  } else {
+                    onCancelar();
+                  }
+                }}
+                disabled={pendiente}
+              >
+                {completa ? "Volver al resumen" : "Cancelar"}
+              </Button>
+              <Button type="button" onClick={confirmarEdicion} disabled={pendiente || estadoCat === "cargando"}>
+                {pendiente ? <Loader2 className="animate-spin" aria-hidden /> : null}
+                {etiquetaConfirmar}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button type="button" variant="outline" onClick={onCancelar} disabled={pendiente}>
+                Cancelar
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setEditando(true)} disabled={pendiente}>
+                <Pencil aria-hidden /> Cambiar cargo u oficina
+              </Button>
+              <Button type="button" onClick={confirmarResumen} disabled={pendiente}>
+                {pendiente ? <Loader2 className="animate-spin" aria-hidden /> : null}
+                {etiquetaConfirmar}
+              </Button>
+            </>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function Campo({ etiqueta, id, error, children }: { etiqueta: string; id: string; error?: string; children: React.ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <Label htmlFor={id}>{etiqueta}</Label>
-      {children}
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
-    </div>
   );
 }

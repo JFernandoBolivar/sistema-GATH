@@ -194,6 +194,19 @@ export const REGLAS_RUTA: ReglaRuta[] = [
   { prefijo: 'usuarios/registrar', permisos: ['identidad.crear_usuarios'] },
   { prefijo: 'usuarios/modificar', permisos: ['identidad.editar_usuarios'] },
   { prefijo: 'usuarios/matriz', permisos: ['identidad.ver_roles'] },
+  // Resumen de ingreso: lo abre cualquier perfil con acceso a una etapa del flujo.
+  {
+    prefijo: 'ingreso',
+    permisos: [
+      'postulacion.ver_bandeja',
+      'postulacion.ver_periodos',
+      'postulacion.gestionar_periodos',
+      'postulacion.ver_solicitudes',
+      'postulacion.ver_ingresos',
+    ],
+  },
+  // Períodos tiene permiso propio (no el de la bandeja de expedientes).
+  { prefijo: 'captacion/periodos', permisos: ['postulacion.ver_periodos', 'postulacion.gestionar_periodos'] },
   { prefijo: 'captacion', permisos: ['postulacion.ver_bandeja'] },
   { prefijo: 'presupuesto', permisos: ['postulacion.ver_solicitudes'] },
   { prefijo: 'direccion', permisos: ['postulacion.ver_ingresos'] },

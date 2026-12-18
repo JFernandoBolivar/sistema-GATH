@@ -4,15 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
-import { ChevronRight } from "lucide-react";
+import { CalendarClock, ChevronRight, FileCheck2, Loader2, Wallet } from "lucide-react";
 import PageLayout from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
-import { AccionesListadoMenu } from "@/shared/ui/components/acciones-listado-menu";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { formatearFechaHora, nombreCompleto } from "@/modules/captacion/domain/formato";
+import { formatearFecha, formatearFechaHora, nombreCompleto } from "@/modules/captacion/domain/formato";
 import { InsigniaEstado } from "@/modules/captacion/ui/components/insignia-estado";
 import { Paginador } from "@/modules/captacion/ui/components/paginador";
 import { BarraFiltros, type FiltroActivoChip } from "@/shared/ui/components/barra-filtros";
@@ -46,7 +45,50 @@ function useRetraso<T>(valor: T, ms: number): T {
 }
 
 function textoCargo(f: FilaArea): string {
-  return f.cargoTexto || "Cargo sin texto (ver detalle)";
+  return f.cargoTexto || "Cargo por revisar";
+}
+
+/** Indicadores compactos de avance de cada solicitud (reserva, constancia y Punto de Cuenta). */
+function ProgresoSolicitud({ fila }: { fila: FilaArea }) {
+  const vencida = fila.reservaVenceEl ? new Date(fila.reservaVenceEl).getTime() < Date.now() : false;
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {fila.reservaVenceEl ? (
+        <span
+          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${
+            vencida
+              ? "border-danger/40 bg-danger-soft text-danger"
+              : "border-info/40 bg-info-soft text-info"
+          }`}
+          title={`Reserva vence el ${formatearFechaHora(fila.reservaVenceEl)}`}
+        >
+          <CalendarClock className="size-3" aria-hidden />
+          {vencida ? "Reserva vencida" : `Reserva vence ${formatearFecha(fila.reservaVenceEl)}`}
+        </span>
+      ) : null}
+      {fila.tieneConstancia ? (
+        <span className="inline-flex items-center gap-1 rounded-full border border-success/40 bg-success-soft px-2 py-0.5 text-xs font-semibold text-success">
+          <Wallet className="size-3" aria-hidden /> Constancia
+        </span>
+      ) : null}
+      {fila.puntoCuentaNumero ? (
+        <span className="inline-flex items-center gap-1 rounded-full border border-info/40 bg-info-soft px-2 py-0.5 text-xs font-semibold text-info">
+          <FileCheck2 className="size-3" aria-hidden /> PC {fila.puntoCuentaNumero}
+        </span>
+      ) : null}
+      {!fila.reservaVenceEl && !fila.tieneConstancia && !fila.puntoCuentaNumero ? (
+        <span className="text-xs text-muted-foreground">Sin avances</span>
+      ) : null}
+    </div>
+  );
+}
+
+function EtiquetaReingreso() {
+  return (
+    <span className="rounded-full border border-info/40 bg-info-soft px-2 py-0.5 text-xs font-semibold text-info">
+      Reingreso
+    </span>
+  );
 }
 
 function FilaTabla({ fila }: { fila: FilaArea }) {
@@ -61,18 +103,19 @@ function FilaTabla({ fila }: { fila: FilaArea }) {
       className="cursor-pointer border-b transition-colors hover:bg-muted/40">
       <td className="whitespace-nowrap p-3 font-mono text-sm">{fila.numero}</td>
       <td className="p-3">
-        <Link href={`/presupuesto/solicitudes/${fila.id}`} className="font-semibold hover:underline" aria-label={`Abrir solicitud ${fila.numero} de ${nombreCompleto(fila.postulante)}`}>{nombreCompleto(fila.postulante)}</Link>
+        <Link href={`/presupuesto/solicitudes/${fila.id}`} className="font-semibold hover:underline" aria-label={`Abrir solicitud ${fila.numero} de ${nombreCompleto(fila.postulante)}`}>
+          {nombreCompleto(fila.postulante)}
+        </Link>
         <p className="font-mono text-xs text-muted-foreground">C.I. {fila.postulante.cedula}</p>
+        {fila.esReingreso ? <div className="mt-1"><EtiquetaReingreso /></div> : null}
       </td>
       <td className="p-3 text-sm">
         <p className="break-words">{textoCargo(fila)}</p>
         <p className="break-words text-xs text-muted-foreground">{fila.oficinaTexto}</p>
       </td>
+      <td className="p-3"><ProgresoSolicitud fila={fila} /></td>
       <td className="p-3"><InsigniaEstado estado={fila.estado} /></td>
       <td className="whitespace-nowrap p-3 text-sm text-muted-foreground">{formatearFechaHora(fila.ultimoCambio)}</td>
-      <td className="p-3 text-right">
-        <AccionesListadoMenu etiquetaMenu={`Acciones del solicitud ${fila.numero}`} acciones={[]} accionPrincipal={{ etiqueta: "Abrir solicitud", onSelect: abrir }} />
-      </td>
     </tr>
   );
 }
@@ -93,9 +136,12 @@ function TarjetaFila({ fila }: { fila: FilaArea }) {
           <ChevronRight className="mt-1 size-5 shrink-0 text-muted-foreground" aria-hidden />
         </div>
         <p className="break-words text-sm">{textoCargo(fila)}</p>
+        {fila.oficinaTexto ? <p className="break-words text-xs text-muted-foreground">{fila.oficinaTexto}</p> : null}
         <div className="flex flex-wrap items-center gap-2">
           <InsigniaEstado estado={fila.estado} />
+          {fila.esReingreso ? <EtiquetaReingreso /> : null}
         </div>
+        <ProgresoSolicitud fila={fila} />
         <p className="text-xs text-muted-foreground">
           {fila.numero} · Último cambio: {formatearFechaHora(fila.ultimoCambio)}
         </p>
@@ -103,6 +149,13 @@ function TarjetaFila({ fila }: { fila: FilaArea }) {
     </li>
   );
 }
+
+const DESCRIPCION_VACIA: Record<PestanaPresupuesto, string> = {
+  por_atender: "Cuando Captación abra un expediente hacia Presupuesto aparecerá aquí.",
+  diferidos: "No hay solicitudes diferidas por falta de disponibilidad presupuestaria.",
+  en_correccion: "No hay solicitudes devueltas a Captación para corregir el cargo o la oficina.",
+  todos: "Aún no hay solicitudes que hayan llegado a Presupuesto.",
+};
 
 export function BandejaSolicitudesView() {
   const [pestana, setPestana] = useState<PestanaPresupuesto>("por_atender");
@@ -127,8 +180,8 @@ export function BandejaSolicitudesView() {
   const chips = useMemo<FiltroActivoChip[]>(() => {
     const c: FiltroActivoChip[] = [];
     if (busqueda.trim()) c.push({ id: "q", label: "Búsqueda", valorLegible: busqueda.trim(), onRemover: () => { setBusqueda(""); setPagina(1); } });
-    if (desde) c.push({ id: "desde", label: "Desde", valorLegible: desde, onRemover: () => { setDesde(""); setPagina(1); } });
-    if (hasta) c.push({ id: "hasta", label: "Hasta", valorLegible: hasta, onRemover: () => { setHasta(""); setPagina(1); } });
+    if (desde) c.push({ id: "desde", label: "Desde", valorLegible: formatearFecha(desde), onRemover: () => { setDesde(""); setPagina(1); } });
+    if (hasta) c.push({ id: "hasta", label: "Hasta", valorLegible: formatearFecha(hasta), onRemover: () => { setHasta(""); setPagina(1); } });
     return c;
   }, [busqueda, desde, hasta]);
 
@@ -144,7 +197,7 @@ export function BandejaSolicitudesView() {
 
   return (
     <PageLayout title="Solicitudes de Presupuesto" description="Reserve el puesto, declare la disponibilidad presupuestaria y emita el Punto de Cuenta de cada postulante.">
-      <div className="mt-4 flex flex-col gap-5">
+      <div className="flex flex-col gap-5">
         <Tabs
           value={pestana}
           onValueChange={(v) => {
@@ -160,12 +213,17 @@ export function BandejaSolicitudesView() {
                   {p.etiqueta}
                   <span
                     aria-label={conteos?.[p.id] != null ? `${conteos[p.id]} solicitudes` : undefined}
-                    className={`min-w-6 rounded-full px-1.5 text-xs font-semibold ${p.id === "por_atender" && (conteos?.[p.id] ?? 0) > 0 ? "bg-warning text-white" : "bg-muted text-muted-foreground"}`}
+                    className={`min-w-6 rounded-full px-1.5 text-xs font-semibold ${p.id === "por_atender" && (conteos?.[p.id] ?? 0) > 0 ? "border border-warning/30 bg-warning-soft text-warning" : "bg-muted text-muted-foreground"}`}
                   >
                     {conteos?.[p.id] ?? "–"}
                   </span>
                 </TabsTrigger>
               ))}
+              {isValidating && !isLoading ? (
+                <span role="status" className="ml-2 inline-flex items-center gap-1 self-center text-xs text-muted-foreground">
+                  <Loader2 className="size-3 animate-spin" aria-hidden /> Actualizando…
+                </span>
+              ) : null}
             </TabsList>
           </div>
         </Tabs>
@@ -181,6 +239,7 @@ export function BandejaSolicitudesView() {
           chipsActivos={chips}
           conteoFiltrosActivos={(desde ? 1 : 0) + (hasta ? 1 : 0)}
           tituloFiltrosMovil="Filtrar por fecha"
+          columnasEscritorio={2}
         >
           <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor="filtro-desde">Último cambio desde</Label>
@@ -199,21 +258,21 @@ export function BandejaSolicitudesView() {
         ) : filas.length === 0 ? (
           <VistaVacia
             titulo={hayFiltros ? "Ninguna solicitud coincide" : pestana === "por_atender" ? "No hay solicitudes por atender" : "No hay solicitudes en esta vista"}
-            descripcion={hayFiltros ? "Pruebe con otra búsqueda o limpie los filtros." : "Cuando Captación abra un expediente hacia Presupuesto aparecerá aquí."}
+            descripcion={hayFiltros ? "Pruebe con otra búsqueda o limpie los filtros." : DESCRIPCION_VACIA[pestana]}
             accion={hayFiltros ? <Button type="button" variant="outline" onClick={limpiar}>Limpiar filtros</Button> : undefined}
           />
         ) : (
-          <Card className="gap-0 overflow-hidden p-0">
+          <Card className="gap-0 overflow-hidden p-0" aria-busy={isValidating}>
             <div className="hidden md:block">
               <table className="w-full text-left" aria-label="Solicitudes de Presupuesto">
                 <thead className="border-b bg-muted/50 text-sm text-muted-foreground">
                   <tr>
                     <th scope="col" className="p-3 font-semibold">Expediente</th>
                     <th scope="col" className="p-3 font-semibold">Postulante</th>
-                    <th scope="col" className="p-3 font-semibold">Cargo y oficina propuestos</th>
+                    <th scope="col" className="p-3 font-semibold">Cargo y oficina</th>
+                    <th scope="col" className="p-3 font-semibold">Progreso</th>
                     <th scope="col" className="p-3 font-semibold">Estado</th>
                     <th scope="col" className="p-3 font-semibold">Último cambio</th>
-                    <th scope="col" className="p-3"><span className="sr-only">Acción</span></th>
                   </tr>
                 </thead>
                 <tbody>{filas.map((f) => <FilaTabla key={f.id} fila={f} />)}</tbody>

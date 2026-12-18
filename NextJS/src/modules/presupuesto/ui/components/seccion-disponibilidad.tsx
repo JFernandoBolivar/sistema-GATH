@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { Loader2, Wallet } from "lucide-react";
+import { useEffect, useState, useTransition } from "react";
+import { Loader2, Pencil, Wallet } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,13 +27,37 @@ interface Props {
 
 const VACIO: DatosConstancia = { referencia: "", observaciones: "", adjunto: null };
 
-/** Sección «Disponibilidad presupuestaria»: la constancia declarada y el formulario para declararla o corregirla. */
+/** Paso 2 de Presupuesto: declarar la disponibilidad; si ya existe, se muestra el resumen y se corrige bajo demanda. */
 export function SeccionDisponibilidad({ constancia, puedeDeclarar, onDeclarar, onDescargar, onAviso }: Props) {
+  const [editando, setEditando] = useState(constancia === null);
   const [v, setV] = useState<DatosConstancia>(VACIO);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [clave, setClave] = useState(0);
   const [pendiente, iniciar] = useTransition();
+
+  useEffect(() => {
+    if (constancia === null) setEditando(true);
+  }, [constancia]);
+
+  function abrirCorreccion() {
+    setV({
+      referencia: constancia?.referencia ?? "",
+      observaciones: constancia?.observaciones ?? "",
+      adjunto: null,
+    });
+    setErrores({});
+    setErrorServidor(null);
+    setClave((k) => k + 1);
+    setEditando(true);
+  }
+
+  function cancelar() {
+    setV(VACIO);
+    setErrores({});
+    setErrorServidor(null);
+    setEditando(constancia === null);
+  }
 
   function guardar() {
     const e = validarConstancia(v);
@@ -51,15 +76,26 @@ export function SeccionDisponibilidad({ constancia, puedeDeclarar, onDeclarar, o
       }
       setV(VACIO);
       setClave((k) => k + 1);
-      onAviso("exito", "Disponibilidad presupuestaria declarada.");
+      setEditando(false);
+      onAviso("exito", constancia ? "Disponibilidad presupuestaria corregida." : "Disponibilidad presupuestaria declarada.");
     });
   }
 
   return (
     <section className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-5" aria-labelledby="titulo-disponibilidad">
-      <h3 id="titulo-disponibilidad" className="flex items-center gap-2 text-lg font-semibold">
-        <Wallet className="size-5 text-primary" aria-hidden /> Disponibilidad presupuestaria
-      </h3>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-primary">Paso 2</p>
+          <h3 id="titulo-disponibilidad" className="flex items-center gap-2 text-lg font-semibold">
+            <Wallet className="size-5 text-primary" aria-hidden /> Declarar disponibilidad presupuestaria
+          </h3>
+        </div>
+        {puedeDeclarar && constancia && !editando ? (
+          <Button type="button" variant="outline" size="sm" onClick={abrirCorreccion}>
+            <Pencil aria-hidden /> Corregir
+          </Button>
+        ) : null}
+      </div>
 
       {constancia ? (
         <ConstanciaDeclarada constancia={constancia} onDescargar={onDescargar} onAviso={onAviso} />
@@ -69,7 +105,7 @@ export function SeccionDisponibilidad({ constancia, puedeDeclarar, onDeclarar, o
         </p>
       )}
 
-      {puedeDeclarar ? (
+      {puedeDeclarar && editando ? (
         <form
           className="flex flex-col gap-4 border-t pt-4"
           noValidate
@@ -121,11 +157,24 @@ export function SeccionDisponibilidad({ constancia, puedeDeclarar, onDeclarar, o
           {errorServidor ? (
             <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{errorServidor}</p>
           ) : null}
-          <Button type="submit" disabled={pendiente} className="w-full sm:w-fit">
-            {pendiente ? <Loader2 className="animate-spin" aria-hidden /> : null}
-            {constancia ? "Guardar corrección" : "Declarar disponibilidad"}
-          </Button>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+            {constancia ? (
+              <Button type="button" variant="outline" onClick={cancelar} disabled={pendiente}>
+                Cancelar
+              </Button>
+            ) : null}
+            <Button type="submit" disabled={pendiente} className="w-full sm:w-fit">
+              {pendiente ? <Loader2 className="animate-spin" aria-hidden /> : null}
+              {constancia ? "Guardar corrección" : "Declarar disponibilidad"}
+            </Button>
+          </div>
         </form>
+      ) : null}
+
+      {!puedeDeclarar && !constancia ? (
+        <p className="text-sm text-muted-foreground">
+          Su perfil consulta esta solicitud; la disponibilidad presupuestaria la declara Presupuesto.
+        </p>
       ) : null}
     </section>
   );

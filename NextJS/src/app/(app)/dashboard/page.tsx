@@ -45,6 +45,7 @@ type Modulo = {
 /** Permisos del flujo de ingreso: también abren «Gestión de Trabajadores» (grupo «Ingreso de personal»). */
 const PERMISOS_INGRESO = [
   "postulacion.ver_bandeja",
+  "postulacion.ver_periodos",
   "postulacion.ver_solicitudes",
   "postulacion.ver_ingresos",
   "documentos.ver_plantillas",
@@ -52,9 +53,10 @@ const PERMISOS_INGRESO = [
 
 /** Primera pantalla de ingreso que la sesión puede abrir (para quien no tiene `personal.ver`). */
 const RUTAS_INGRESO: [string, string][] = [
-  ["postulacion.ver_bandeja", "/captacion/expedientes"],
-  ["postulacion.ver_solicitudes", "/presupuesto/solicitudes"],
-  ["postulacion.ver_ingresos", "/direccion/ingresos"],
+  ["postulacion.ver_bandeja", "/ingreso"],
+  ["postulacion.ver_periodos", "/ingreso"],
+  ["postulacion.ver_solicitudes", "/ingreso"],
+  ["postulacion.ver_ingresos", "/ingreso"],
   ["documentos.ver_plantillas", "/documentos/plantillas"],
 ];
 

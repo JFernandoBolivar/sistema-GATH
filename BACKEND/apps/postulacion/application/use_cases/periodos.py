@@ -206,6 +206,7 @@ def copiar_periodo(
                 id='', periodo_id=nuevo.id, tipo=d.tipo, nombre=d.nombre,
                 puesto_id=mapa.get(d.puesto_id) if d.puesto_id else None, obligatorio=d.obligatorio,
                 etapa=d.etapa, formatos=d.formatos, tamano_max=d.tamano_max, activo=d.activo,
+                requiere_juridica=d.requiere_juridica,
             ))
         return repo.obtener_periodo(nuevo.id)
 

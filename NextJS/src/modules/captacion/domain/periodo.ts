@@ -62,6 +62,8 @@ export interface Puesto {
   activo: boolean;
   requisitos: number;
   requisitosDetalle?: Requisito[];
+  /** Nombres resueltos del catálogo para mostrar el cargo y la oficina sin abrir el formulario. */
+  nombres?: Record<string, string>;
 }
 
 export interface Requisito {

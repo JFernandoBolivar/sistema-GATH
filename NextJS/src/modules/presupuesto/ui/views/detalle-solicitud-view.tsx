@@ -4,24 +4,15 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import useSWR from "swr";
 import { toast } from "sonner";
-import { ArrowLeft, FileCheck2, History, Info, ListChecks, Loader2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, FileCheck2, History, Info, ListChecks, Loader2 } from "lucide-react";
 import PageLayout from "@/components/layout/page-layout";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ItemBarraAcciones } from "@/modules/captacion/domain/barra-acciones";
 import { bloqueosVisibles } from "@/modules/captacion/domain/bloqueos";
 import { AvisoBloqueos } from "@/modules/captacion/ui/components/aviso-bloqueos";
 import { BarraAcciones } from "@/modules/captacion/ui/components/barra-acciones";
 import { DialogoMotivo } from "@/modules/captacion/ui/components/dialogo-motivo";
+import { DialogoConfirmacion } from "@/shared/ui/components/dialogo-confirmacion";
 import { VistaCargando, VistaError } from "@/shared/ui/components/vista-estados";
 import {
   ESTADO_EDITABLE_PRESUPUESTO,
@@ -43,6 +34,7 @@ import {
 import { EncabezadoSolicitud } from "../components/encabezado-solicitud";
 import { GuiaPasos } from "../components/guia-pasos";
 import { HistorialSolicitud } from "../components/historial-solicitud";
+import { ResumenPropuesta } from "../components/resumen-propuesta";
 import { SeccionDisponibilidad } from "../components/seccion-disponibilidad";
 import { SeccionPuesto } from "../components/seccion-puesto";
 import { PuntoCuentaEmitido } from "../components/seccion-punto-cuenta";
@@ -80,7 +72,7 @@ export function DetalleSolicitudView({ expedienteId }: { expedienteId: string })
         return;
       }
       await mutate(r.data, { revalidate: false });
-      toast.success(`Listo: «${item.etiqueta}» aplicada.`);
+      toast.success(`Solicitud actualizada: «${item.etiqueta}».`);
       cerrarAccion();
     });
   }
@@ -93,47 +85,93 @@ export function DetalleSolicitudView({ expedienteId }: { expedienteId: string })
   }
 
   const editable = detalle?.expediente.estado === ESTADO_EDITABLE_PRESUPUESTO;
+  const pasos = detalle ? pasosGuia(detalle) : [];
+  const siguiente = pasos.find((p) => p.estado !== "hecho");
 
   return (
-    <PageLayout title={detalle ? `Solicitud ${detalle.expediente.numero}` : "Solicitud"} description="Siga los tres pasos: reserve el puesto, declare la disponibilidad y emita el Punto de Cuenta.">
-      <div className="mt-4 flex flex-col gap-5 pb-32 sm:pb-0">
+    <PageLayout
+      title={detalle ? `Solicitud ${detalle.expediente.numero}` : "Solicitud"}
+      description="Reserve el puesto, declare la disponibilidad y emita el Punto de Cuenta."
+      migas={
         <Link href="/presupuesto/solicitudes" className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-primary hover:underline">
-          <ArrowLeft className="size-4" aria-hidden /> Volver a la bandeja
+          <ArrowLeft className="size-4" aria-hidden /> Volver a Solicitudes de Presupuesto
         </Link>
-
+      }
+    >
+      <div className="flex flex-col gap-5 pb-32 sm:pb-0">
         {isLoading ? (
           <VistaCargando mensaje="Cargando la solicitud…" />
         ) : error || !detalle ? (
           <VistaError mensaje={error instanceof Error ? error.message : "No fue posible cargar la solicitud."} onReintentar={() => void mutate()} />
         ) : (
           <>
-            <EncabezadoSolicitud detalle={detalle}>
-              <div className="flex flex-col gap-3 border-t pt-4">
-                <h3 className="text-sm font-semibold text-muted-foreground">¿Qué desea hacer?</h3>
-                <BarraAcciones acciones={detalle.acciones} ocupado={pendiente} causaEnAviso onElegir={(item) => { setErrorAccion(null); setActiva(item); }} />
-                {errorAccion && activa?.modo === "directa" ? (
-                  <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{errorAccion}</p>
-                ) : null}
-              </div>
-            </EncabezadoSolicitud>
+            <EncabezadoSolicitud detalle={detalle} />
 
-            <AvisoBloqueos bloqueos={bloqueosVisibles(detalle.acciones)} />
             <AvisoDeEstado detalle={detalle} />
+            <AvisoBloqueos bloqueos={bloqueosVisibles(detalle.acciones)} />
 
             <Tabs defaultValue="tramite" className="gap-4">
               <TabsList className="w-full justify-start group-data-[orientation=horizontal]/tabs:h-auto sm:w-fit">
-                <TabsTrigger value="tramite" className="min-h-10 flex-1 whitespace-nowrap px-2 sm:flex-none sm:px-3"><ListChecks aria-hidden /> Trámite</TabsTrigger>
-                <TabsTrigger value="historial" className="min-h-10 flex-1 whitespace-nowrap px-2 sm:flex-none sm:px-3"><History aria-hidden /> Historial</TabsTrigger>
+                <TabsTrigger value="tramite" className="min-h-10 flex-1 whitespace-nowrap px-3 sm:flex-none"><ListChecks aria-hidden /> Trámite</TabsTrigger>
+                <TabsTrigger value="historial" className="min-h-10 flex-1 whitespace-nowrap px-3 sm:flex-none"><History aria-hidden /> Historial</TabsTrigger>
               </TabsList>
               <TabsContent value="tramite" className="flex flex-col gap-5">
-                <GuiaPasos pasos={pasosGuia(detalle)} />
+                <ResumenPropuesta detalle={detalle} />
+
+                <section
+                  aria-label="Siguiente paso"
+                  className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 shadow-sm sm:p-5"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-primary">Siguiente paso</p>
+                      {siguiente ? (
+                        <>
+                          <h3 className="text-base font-semibold">
+                            Paso {siguiente.numero}: {siguiente.titulo}
+                          </h3>
+                          <p className="text-sm text-muted-foreground">{siguiente.descripcion}</p>
+                        </>
+                      ) : (
+                        <>
+                          <h3 className="flex items-center gap-2 text-base font-semibold">
+                            <CheckCircle2 className="size-4 text-success" aria-hidden /> Trámite completo
+                          </h3>
+                          <p className="text-sm text-muted-foreground">
+                            Los tres pasos de Presupuesto están hechos. Revise el Punto de Cuenta o el historial.
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <BarraAcciones
+                    acciones={detalle.acciones}
+                    ocupado={pendiente}
+                    causaEnAviso
+                    onElegir={(item) => {
+                      setErrorAccion(null);
+                      setActiva(item);
+                    }}
+                  />
+                </section>
+
+                <GuiaPasos pasos={pasos} />
+
                 <SeccionPuesto
                   claveCache={`presupuesto-${expedienteId}`}
                   reserva={detalle.reserva}
+                  propuesta={{
+                    cargoId: detalle.expediente.propuesta.cargoId,
+                    dependenciaId: detalle.expediente.propuesta.dependenciaId,
+                    direccionGeneralId: detalle.expediente.propuesta.direccionGeneralId,
+                    direccionLineaId: detalle.expediente.propuesta.direccionLineaId,
+                    coordinacionId: detalle.expediente.propuesta.coordinacionId,
+                  }}
+                  coincidePropuesta={detalle.coincidePropuesta}
                   puedeEditar={editable && detalle.capacidades.puedeReservar}
                   cargarVacantes={(f: FiltrosVacantes) => listarVacantesAction(expedienteId, f)}
-                  onReservar={async (puestoId) => {
-                    const e = await aplicar(await reservarPuestoAction(expedienteId, puestoId));
+                  onReservar={async (puestoId, motivo) => {
+                    const e = await aplicar(await reservarPuestoAction(expedienteId, puestoId, motivo));
                     if (!e) toast.success("Puesto reservado.");
                     return e;
                   }}
@@ -155,9 +193,12 @@ export function DetalleSolicitudView({ expedienteId }: { expedienteId: string })
                   onAviso={aviso}
                 />
                 <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:p-5" aria-labelledby="titulo-punto-cuenta">
-                  <h3 id="titulo-punto-cuenta" className="flex items-center gap-2 text-lg font-semibold">
-                    <FileCheck2 className="size-5 text-primary" aria-hidden /> Punto de Cuenta
-                  </h3>
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-primary">Paso 3</p>
+                    <h3 id="titulo-punto-cuenta" className="flex items-center gap-2 text-lg font-semibold">
+                      <FileCheck2 className="size-5 text-primary" aria-hidden /> Emitir Punto de Cuenta
+                    </h3>
+                  </div>
                   {detalle.puntoCuenta ? (
                     <PuntoCuentaEmitido
                       puntoCuenta={detalle.puntoCuenta}
@@ -166,7 +207,8 @@ export function DetalleSolicitudView({ expedienteId }: { expedienteId: string })
                     />
                   ) : (
                     <p className="text-sm text-muted-foreground" data-testid="sin-punto-cuenta">
-                      Aún no se ha emitido. Cuando el puesto esté reservado y la disponibilidad declarada, use «Emitir Punto de Cuenta» para enviarlo a la Dirección General.
+                      Aún no se ha emitido. Cuando el puesto esté reservado y la disponibilidad declarada, use «Emitir
+                      Punto de Cuenta» para enviarlo a la Dirección General.
                     </p>
                   )}
                 </section>
@@ -186,31 +228,28 @@ export function DetalleSolicitudView({ expedienteId }: { expedienteId: string })
                 onCancelar={cerrarAccion}
               />
             ) : null}
-            <AlertDialog open={activa?.modo === "directa"} onOpenChange={(a) => (!a && !pendiente ? cerrarAccion() : undefined)}>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>{activa?.etiqueta}</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    {activa?.destino === "EN_DIRECCION_GENERAL"
-                      ? `Se generará el Punto de Cuenta y el expediente ${detalle.expediente.numero} pasará a la Dirección General para su decisión.`
-                      : `¿Confirma que desea aplicar esta acción al expediente ${detalle.expediente.numero}?`}
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel disabled={pendiente}>Cancelar</AlertDialogCancel>
-                  <AlertDialogAction
-                    disabled={pendiente}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      if (activa) ejecutar(activa);
-                    }}
-                  >
-                    {pendiente ? <Loader2 className="animate-spin" aria-hidden /> : null}
-                    Confirmar
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+            <DialogoConfirmacion
+              abierto={activa?.modo === "directa"}
+              titulo={activa?.etiqueta ?? ""}
+              descripcion={
+                activa?.destino === "EN_DIRECCION_GENERAL"
+                  ? `Se generará el Punto de Cuenta y el expediente ${detalle?.expediente.numero ?? ""} pasará a la Dirección General para su decisión.`
+                  : `¿Confirma que desea aplicar esta acción al expediente ${detalle?.expediente.numero ?? ""}?`
+              }
+              etiquetaConfirmar={activa?.etiqueta ?? "Confirmar"}
+              pendiente={pendiente}
+              error={errorAccion}
+              onConfirmar={() => {
+                if (activa) ejecutar(activa);
+              }}
+              onCancelar={cerrarAccion}
+            >
+              {activa?.destino === "EN_DIRECCION_GENERAL" ? (
+                <p className="rounded-md border bg-muted/30 p-3 text-sm text-muted-foreground">
+                  Verifique que el puesto reservado y la constancia estén correctos antes de continuar.
+                </p>
+              ) : null}
+            </DialogoConfirmacion>
           </>
         )}
       </div>

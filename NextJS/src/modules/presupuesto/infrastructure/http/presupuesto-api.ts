@@ -40,11 +40,14 @@ export const presupuestoApi = {
     const sobre = await apiClient.get<ApiResponse<Crudo>>(`${BASE}/${id}/vacantes/`, {
       params: {
         cargo: f.cargo,
+        cargo_especifico: f.cargoEspecifico,
+        tipo_nomina: f.tipoNomina,
         oficina: f.oficina,
         dependencia: f.dependencia,
         direccion_linea: f.direccionLinea,
         coordinacion: f.coordinacion,
         q: f.q?.trim(),
+        todas: f.todas ? true : undefined,
         pagina: f.pagina,
         page_size: f.tamano,
       },
@@ -52,8 +55,11 @@ export const presupuestoApi = {
     return paginaVacantesDesdeApi(sobre.data);
   },
 
-  reservar: async (id: string, puestoId: number): Promise<DetalleArea> => {
-    const sobre = await apiClient.post<ApiResponse<Crudo>>(`${BASE}/${id}/reserva/`, { puesto_id: puestoId });
+  reservar: async (id: string, puestoId: number, motivo?: string): Promise<DetalleArea> => {
+    const sobre = await apiClient.post<ApiResponse<Crudo>>(`${BASE}/${id}/reserva/`, {
+      puesto_id: puestoId,
+      ...(motivo?.trim() ? { motivo: motivo.trim() } : {}),
+    });
     return detalleAreaDesdeApi(sobre.data);
   },
 

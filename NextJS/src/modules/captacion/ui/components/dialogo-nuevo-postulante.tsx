@@ -283,7 +283,7 @@ export function DialogoNuevoPostulante({ abierto, onCerrar, onCreado, crear }: P
                     </SelectContent>
                   </Select>
                   <p className="text-xs text-muted-foreground">
-                    Si el período permite que el postulante elija, podrá seleccionar su cargo en la Ventana 1.
+                    Si el período permite que el postulante elija, podrá seleccionar su cargo en la etapa de datos iniciales.
                   </p>
                 </div>
                 <SelectorEntrega

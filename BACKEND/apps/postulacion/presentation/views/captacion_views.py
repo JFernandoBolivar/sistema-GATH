@@ -588,9 +588,11 @@ class VacantesCaptacionView(ErroresConCodigoMixin, APIView):
         r = vacantes_del_expediente(
             RepoPostulacionORM(), PuestosVacantesORM(), expediente_id=str(expediente_id),
             entrada=FiltrosVacantesEntrada(
-                cargo_id=entrada.get('cargo'), dependencia_id=entrada.get('dependencia'),
+                cargo_id=entrada.get('cargo'), cargo_especifico_id=entrada.get('cargo_especifico'),
+                tipo_nomina_id=entrada.get('tipo_nomina'), dependencia_id=entrada.get('dependencia'),
                 direccion_general_id=entrada.get('oficina'), direccion_linea_id=entrada.get('direccion_linea'),
-                coordinacion_id=entrada.get('coordinacion'), texto=entrada.get('q', ''),
+                coordinacion_id=entrada.get('coordinacion'), texto=(entrada.get('q') or '').strip(),
+                todas=bool(entrada.get('todas')),
             ),
             paginacion=paginacion, desde_captacion=True,
         )
@@ -626,6 +628,7 @@ class ReservaCaptacionView(ErroresConCodigoMixin, APIView):
         auditar_captacion(request, 'RESERVA_PUESTO_CAPTACION', str(expediente_id), {
             'puesto_id': nueva.puesto_id, 'vence_el': nueva.vence_el.isoformat(),
             'libera_puesto_id': liberada.puesto_id if liberada else None,
+            'motivo': datos.get('motivo', ''),
         })
         return sin_cache(ok(_detalle(request, str(expediente_id)), 'Puesto reservado.'))
 

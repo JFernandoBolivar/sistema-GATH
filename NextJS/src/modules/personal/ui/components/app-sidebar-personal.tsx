@@ -35,6 +35,7 @@ export function AppSidebarPersonal() {
       pathname?.startsWith("/captacion") ||
       pathname?.startsWith("/presupuesto") ||
       pathname?.startsWith("/direccion") ||
+      pathname?.startsWith("/ingreso") ||
       pathname?.startsWith("/personal/ingreso")
     )
       return "Ingreso de personal";
@@ -172,15 +173,11 @@ export function AppSidebarPersonal() {
           ) : (
             <div className="p-2 border-b-3 rounded-2xl">
               <div className="flex flex-col">
-                <h1 className="font-semibold">{session.user.name}</h1>
-                <h2 className="text-sm text-muted-foreground font-bold">
-                  C.I: {session.user.cedula}
-                </h2>
+                <p className="font-semibold">{session.user.name}</p>
+                <p className="text-sm text-muted-foreground font-bold">C.I: {session.user.cedula}</p>
               </div>
               <div className="flex flex-col">
-                <h2 className="font-semibold">
-                  Rol: {session.user.role.nombre_visible || session.user.role.nombre_rol}
-                </h2>
+                <p className="font-semibold">Rol: {session.user.role.nombre_visible || session.user.role.nombre_rol}</p>
 
               </div>
             </div>

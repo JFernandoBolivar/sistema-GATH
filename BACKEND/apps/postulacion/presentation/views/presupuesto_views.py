@@ -179,9 +179,11 @@ class VacantesView(VistaConPermiso):
         r = vacantes_del_expediente(
             RepoPostulacionORM(), PuestosVacantesORM(), expediente_id=str(expediente_id),
             entrada=FiltrosVacantesEntrada(
-                cargo_id=entrada.get('cargo'), dependencia_id=entrada.get('dependencia'),
+                cargo_id=entrada.get('cargo'), cargo_especifico_id=entrada.get('cargo_especifico'),
+                tipo_nomina_id=entrada.get('tipo_nomina'), dependencia_id=entrada.get('dependencia'),
                 direccion_general_id=entrada.get('oficina'), direccion_linea_id=entrada.get('direccion_linea'),
                 coordinacion_id=entrada.get('coordinacion'), texto=(entrada.get('q') or '').strip(),
+                todas=bool(entrada.get('todas')),
             ),
             paginacion=paginacion,
         )
@@ -190,7 +192,9 @@ class VacantesView(VistaConPermiso):
             for p in r.puestos
         ], r.total)
         cuerpo['filtros'] = {
-            'cargo': r.filtro.cargo_id, 'dependencia': r.filtro.dependencia_id, 'oficina': r.filtro.direccion_general_id,
+            'cargo': r.filtro.cargo_id, 'cargo_especifico': r.filtro.cargo_especifico_id,
+            'tipo_nomina': r.filtro.tipo_nomina_id, 'dependencia': r.filtro.dependencia_id,
+            'oficina': r.filtro.direccion_general_id,
             'direccion_linea': r.filtro.direccion_linea_id, 'coordinacion': r.filtro.coordinacion_id,
             'q': r.filtro.texto, 'de_propuesta': r.de_propuesta,
         }
@@ -220,6 +224,7 @@ class ReservaView(VistaConPermiso):
         auditar_captacion(request, 'RESERVA_PUESTO', str(expediente_id), {
             'puesto_id': nueva.puesto_id, 'vence_el': nueva.vence_el.isoformat(),
             'libera_puesto_id': liberada.puesto_id if liberada else None,
+            'motivo': datos.get('motivo', ''),
         })
         return sin_cache(ok(_detalle(request, str(expediente_id)), 'Puesto reservado.'))
 

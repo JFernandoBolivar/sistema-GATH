@@ -34,11 +34,15 @@ class FiltrosVacantesEntrada:
     """Lo que llega en la query. Si no llega ningún criterio de un grupo, rige la propuesta del expediente."""
 
     cargo_id: int | None = None
+    cargo_especifico_id: int | None = None
+    tipo_nomina_id: int | None = None
     dependencia_id: int | None = None
     direccion_general_id: int | None = None      # «oficina»
     direccion_linea_id: int | None = None
     coordinacion_id: int | None = None
     texto: str = ''
+    # Buscar entre todas las vacantes: ignora la propuesta del expediente si no hay más criterios.
+    todas: bool = False
 
     @property
     def hay_oficina(self) -> bool:
@@ -57,9 +61,31 @@ class ResultadoVacantes:
 
 
 def filtro_de_vacantes(exp: ExpedientePostulacion, entrada: FiltrosVacantesEntrada) -> tuple[FiltroVacantes, bool]:
-    """Cargo y oficina de la propuesta del expediente; los criterios explícitos reemplazan al grupo correspondiente."""
-    de_propuesta = entrada.cargo_id is None and not entrada.hay_oficina
+    """Cargo y oficina de la propuesta del expediente; los criterios explícitos reemplazan al grupo correspondiente.
+    Con `todas=True` y sin criterios no se filtra por la propuesta: se muestran todas las vacantes libres."""
+    # El cargo específico y el tipo de nómina son parte de la clasificación de la propuesta y también filtran.
+    sin_criterios = (
+        entrada.cargo_id is None and not entrada.hay_oficina
+        and entrada.cargo_especifico_id is None and entrada.tipo_nomina_id is None
+    )
+    de_propuesta = sin_criterios and not entrada.todas
+    if sin_criterios and entrada.todas:
+        return FiltroVacantes(
+            cargo_id=None, cargo_especifico_id=None, tipo_nomina_id=None, dependencia_id=None,
+            direccion_general_id=None, direccion_linea_id=None, coordinacion_id=None, texto=entrada.texto,
+            expediente_propio_id=exp.id,
+        ), False
     cargo = entrada.cargo_id if entrada.cargo_id is not None else exp.cargo_propuesto_id
+    especifico = (
+        entrada.cargo_especifico_id
+        if entrada.cargo_especifico_id is not None
+        else (exp.cargo_especifico_propuesto_id if de_propuesta else None)
+    )
+    nomina = (
+        entrada.tipo_nomina_id
+        if entrada.tipo_nomina_id is not None
+        else (exp.tipo_nomina_propuesto_id if de_propuesta else None)
+    )
     if entrada.hay_oficina:
         oficina = (
             entrada.dependencia_id, entrada.direccion_general_id, entrada.direccion_linea_id, entrada.coordinacion_id,
@@ -67,7 +93,8 @@ def filtro_de_vacantes(exp: ExpedientePostulacion, entrada: FiltrosVacantesEntra
     else:
         oficina = (exp.dependencia_id, exp.direccion_general_id, exp.direccion_linea_id, exp.coordinacion_id)
     return FiltroVacantes(
-        cargo_id=cargo, dependencia_id=oficina[0], direccion_general_id=oficina[1], direccion_linea_id=oficina[2],
+        cargo_id=cargo, cargo_especifico_id=especifico, tipo_nomina_id=nomina,
+        dependencia_id=oficina[0], direccion_general_id=oficina[1], direccion_linea_id=oficina[2],
         coordinacion_id=oficina[3], texto=entrada.texto, expediente_propio_id=exp.id,
     ), de_propuesta
 
