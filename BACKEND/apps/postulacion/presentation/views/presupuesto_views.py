@@ -19,6 +19,10 @@ from apps.postulacion.application.use_cases.presupuesto import (
     transicionar_presupuesto,
 )
 from apps.postulacion.application.use_cases.psicofisico import InformeSubido
+from apps.postulacion.application.use_cases.lecturas_presentacion import (
+    resolver_etiquetas_cargo_oficina,
+    resolver_nombres_historial,
+)
 from apps.postulacion.application.use_cases.reservas import (
     FiltrosVacantesEntrada,
     liberar_reserva,
@@ -37,7 +41,11 @@ from apps.postulacion.domain.services.maquina_estados import (
 from apps.postulacion.domain.value_objects.estados import EstadoExpediente
 from apps.postulacion.infrastructure.emisor_punto_cuenta import EmisorPuntoCuentaORM
 from apps.postulacion.infrastructure.repositories.puestos_vacantes_orm import PuestosVacantesORM
-from apps.postulacion.infrastructure.repositories.repo_postulacion_orm import CatalogoPropuestaORM, RepoPostulacionORM
+from apps.postulacion.infrastructure.repositories.repo_postulacion_orm import (
+    BuscadorEmpleadosORM,
+    CatalogoPropuestaORM,
+    RepoPostulacionORM,
+)
 from apps.postulacion.presentation.serializers.postulacion_serializers import (
     BandejaRespuestaSerializer,
     ConstanciaSerializer,
@@ -49,6 +57,7 @@ from apps.postulacion.presentation.serializers.postulacion_serializers import (
     TransicionAreaSerializer,
     VacantesRespuestaSerializer,
 )
+from apps.postulacion.presentation.views._configuracion import configuracion
 from apps.postulacion.presentation.views._comun import (
     PERMISOS_DE_PRESUPUESTO,
     ErroresConCodigoMixin,
@@ -59,7 +68,6 @@ from apps.postulacion.presentation.views._comun import (
     actor_con_permisos,
     ahora,
     auditar_captacion,
-    configuracion,
     quien_actua,
     sin_cache,
     validar_entrada,
@@ -93,10 +101,14 @@ class VistaConPermiso(ErroresConCodigoMixin, APIView):
 
 def _detalle(request, expediente_id: str, area: str = 'presupuesto', permisos=PERMISOS_DE_PRESUPUESTO) -> dict:
     actor = actor_con_permisos(request, permisos)
-    return a_dict_detalle_area(detalle_area(
+    detalle = detalle_area(
         RepoPostulacionORM(), PuestosVacantesORM(), CatalogoPropuestaORM(), expediente_id=expediente_id,
         permisos=actor.permisos, area=area,
-    ), area)
+    )
+    nombres_actores = resolver_nombres_historial(
+        detalle.base.transiciones, detalle.base.postulante, BuscadorEmpleadosORM(),
+    )
+    return a_dict_detalle_area(detalle, area, nombres_actores=nombres_actores)
 
 
 def _descargar_pdf(request, clave: str, nombre: str, recurso: str, expediente_id):
@@ -134,7 +146,20 @@ class SolicitudesView(VistaConPermiso):
         )
         paginacion = Paginacion.desde_parametros(params)
         filas, total = listar_bandeja_enriquecida(RepoPostulacionORM(), filtros, paginacion)
-        return sin_cache(ok(paginacion.envolver([a_dict_fila_area(f, PRIORITARIOS) for f in filas], total)))
+        etiquetas = resolver_etiquetas_cargo_oficina(
+            [
+                (
+                    f.fila.expediente,
+                    f.reserva.puesto_id if f.reserva
+                    else (f.punto_cuenta.puesto_id if f.punto_cuenta else None),
+                )
+                for f in filas
+            ],
+            CatalogoPropuestaORM(), PuestosVacantesORM(),
+        )
+        return sin_cache(ok(paginacion.envolver(
+            [a_dict_fila_area(f, PRIORITARIOS, etiqueta=e) for f, e in zip(filas, etiquetas)], total,
+        )))
 
 
 class SolicitudDetalleView(VistaConPermiso):
@@ -222,7 +247,7 @@ class ReservaView(VistaConPermiso):
         datos = validar_entrada(ReservaSerializer, request.data)
         nueva, liberada = reservar_puesto(
             RepoPostulacionORM(), PuestosVacantesORM(), configuracion(), expediente_id=str(expediente_id),
-            puesto_id=datos['puesto_id'], reservado_por=quien_actua(request).cedula,
+            puesto_id=datos['puesto_id'], reservado_por=quien_actua(request, BuscadorEmpleadosORM()).cedula,
             motivo=datos.get('motivo', ''), ahora=ahora(),
         )
         auditar_captacion(request, 'RESERVA_PUESTO', str(expediente_id), {
@@ -267,7 +292,7 @@ class ConstanciaView(VistaConPermiso):
         if archivo is not None:
             contenido, tipo, extension = validar_archivo(archivo, (PDF,), MAX_BYTES_DOCUMENTO)
             adjunto = InformeSubido(contenido, tipo.mime, clave_segura(PREFIJO_CLAVE_CONSTANCIA, extension))
-        quien = quien_actua(request)
+        quien = quien_actua(request, BuscadorEmpleadosORM())
         exp, c, correccion = declarar_disponibilidad(
             RepoPostulacionORM(), SeaweedFSStorage(), expediente_id=str(expediente_id), referencia=datos['referencia'],
             observaciones=datos.get('observaciones', ''), adjunto=adjunto,
@@ -303,7 +328,7 @@ class SolicitudTransicionView(ErroresConCodigoMixin, APIView):
         r = transicionar_presupuesto(
             RepoPostulacionORM(), configuracion(), PuestosVacantesORM(), EmisorPuntoCuentaORM(), obtener_notificador(),
             expediente_id=str(expediente_id), destino=datos['destino'],
-            actor=actor_con_permisos(request, PERMISOS_DE_PRESUPUESTO), quien=quien_actua(request),
+            actor=actor_con_permisos(request, PERMISOS_DE_PRESUPUESTO), quien=quien_actua(request, BuscadorEmpleadosORM()),
             motivo=datos.get('motivo', ''), ahora=ahora(),
         )
         exp: ExpedientePostulacion = r.expediente

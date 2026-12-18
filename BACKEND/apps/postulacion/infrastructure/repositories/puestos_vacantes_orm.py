@@ -49,6 +49,13 @@ class PuestosVacantesORM:
         pagina = qs[paginacion.offset:paginacion.offset + paginacion.tamano]
         return [_a_puesto(f) for f in pagina], total
 
+    def obtener_puestos(self, puesto_ids: list[int]) -> dict[int, PuestoVacante]:
+        ids = {int(pid) for pid in puesto_ids if pid is not None}
+        if not ids:
+            return {}
+        filas = AsigTrabajoModel.objects.select_related(*_RELACIONES).filter(pk__in=ids)
+        return {fila.pk: _a_puesto(fila) for fila in filas}
+
     def obtener_puesto(self, puesto_id: int, bloquear: bool = False) -> PuestoVacante | None:
         if bloquear:
             # Bloquea SOLO la fila del puesto (sin joins): dos reservas del mismo puesto se serializan aquí.

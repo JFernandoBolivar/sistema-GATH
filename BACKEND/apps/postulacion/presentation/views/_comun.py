@@ -9,13 +9,17 @@ from apps.postulacion.application.use_cases.credenciales import EmisionCredencia
 from apps.postulacion.application.use_cases.mi_expediente import VistaMiExpediente
 from apps.postulacion.domain.entities.expediente import ExpedientePostulacion
 from apps.postulacion.domain.errores import CredencialBloqueada, ErrorAccesoPostulante
-from apps.postulacion.infrastructure.repositories.repo_postulacion_orm import BuscadorEmpleadosORM
 from apps.postulacion.presentation.authentication import PostulanteJWTAuthentication
 from apps.postulacion.presentation.permissions.postulante_permissions import ClaveAlDia, EsPostulante
 from apps.postulacion.application.use_cases.bandeja import DetalleCaptacion
 from apps.postulacion.domain.entities.bandeja import FilaBandeja
 from apps.postulacion.domain.entities.psicofisico import ResultadoPsicofisico
 from apps.postulacion.application.use_cases.presupuesto import DetalleArea, FilaEnriquecida, QuienActua
+from apps.postulacion.application.use_cases.lecturas_presentacion import (
+    resolver_nombre_usuario,
+    resolver_nombres_historial,
+)
+from apps.postulacion.domain.ports.repos import BuscadorEmpleados
 from apps.postulacion.domain.entities.constancia import ConstanciaPresupuestaria
 from apps.postulacion.domain.entities.punto_cuenta_ingreso import PuntoCuentaIngreso
 from apps.postulacion.domain.entities.reserva import ReservaPuesto
@@ -36,9 +40,7 @@ from apps.postulacion.domain.services.maquina_estados import (
     P_VERIFICAR,
     Actor,
 )
-from core.domain.exceptions import ConflictError, DomainError
-from core.infrastructure.models.auditoria import AuditoriaLog
-from core.infrastructure.providers import obtener_lector_configuracion
+from core.domain.exceptions import DomainError
 from core.presentation.permissions import usuario_tiene_permiso
 from core.presentation.audit import origen_de_peticion, registrar_auditoria
 from core.presentation.envelope import fail
@@ -67,13 +69,6 @@ ESTADO_HTTP_POR_CODIGO = {
 
 def ahora() -> datetime:
     return datetime.now(timezone.utc)
-
-
-def configuracion():
-    lector = obtener_lector_configuracion()
-    if lector is None:
-        raise ConflictError("Los parámetros del sistema no están disponibles; intente de nuevo en unos minutos.")
-    return lector
 
 
 def validar_entrada(serializer_cls, data):
@@ -129,7 +124,7 @@ def sin_cache(respuesta):
 
 
 def auditar_postulante(request, accion: str, cedula: str, recurso_id: str, nuevo: dict | None = None,
-                       resultado: str = AuditoriaLog.Resultado.SUCCESS) -> None:
+                       resultado: str = 'SUCCESS') -> None:
     registrar_auditoria(
         trace_id=getattr(request, 'trace_id', None) or uuid.uuid4().hex, actor_id=None, actor_cedula=cedula,
         actor_rol=ROL_POSTULANTE, accion=accion, modulo=MODULO_AUDITORIA, recurso_tipo=RECURSO_EXPEDIENTE,
@@ -275,70 +270,17 @@ def a_dict_psicofisico(r: ResultadoPsicofisico | None) -> dict | None:
     }
 
 
-def resolver_nombres_historial(transiciones, postulante=None) -> dict[str, str]:
-    """Resuelve el nombre del actor para cada transición del historial (B-b): registrado_por, postulante o empleado."""
-    nombres: dict[str, str] = {}
-    cedulas_pendientes: set[str] = set()
-    for t in transiciones:
-        cedula = (t.actor_cedula or '').strip()
-        if not cedula:
-            continue
-        extra = t.datos_extra or {}
-        if extra.get('registrado_por'):
-            nombres[cedula] = str(extra['registrado_por'])
-        elif postulante and cedula == postulante.cedula:
-            nombres[cedula] = f'{postulante.nombres} {postulante.apellidos}'.strip()
-        else:
-            cedulas_pendientes.add(cedula)
-    if cedulas_pendientes:
-        from apps.postulacion.infrastructure.repositories.repo_postulacion_orm import BuscadorEmpleadosORM
-        buscador = BuscadorEmpleadosORM()
-        for c in cedulas_pendientes:
-            emp = buscador.por_cedula(c)
-            if emp is not None:
-                nombres[c] = f'{emp.nombres} {emp.apellidos}'.strip()
-    return nombres
-
-
-def nombres_de_propuesta_expediente(exp: ExpedientePostulacion) -> dict[str, str]:
-    """Nombres de catálogo de la propuesta del expediente (cargo, oficina, específico, nómina)."""
-    from apps.postulacion.domain.entities.bandeja import PropuestaCatalogo
-    from apps.postulacion.infrastructure.repositories.repo_postulacion_orm import CatalogoPropuestaORM
-    return CatalogoPropuestaORM().nombres_de_propuesta(PropuestaCatalogo(
-        cargo_propuesto_id=exp.cargo_propuesto_id,
-        cargo_especifico_propuesto_id=exp.cargo_especifico_propuesto_id,
-        tipo_nomina_propuesto_id=exp.tipo_nomina_propuesto_id,
-        dependencia_id=exp.dependencia_id,
-        direccion_general_id=exp.direccion_general_id,
-        direccion_linea_id=exp.direccion_linea_id,
-        coordinacion_id=exp.coordinacion_id,
-    ))
-
-
-def nombres_de_puestos_convocados(puestos) -> dict[str, dict[str, str]]:
-    """Nombres de catálogo de todos los puestos de un período en lote (una consulta por catálogo)."""
-    from apps.postulacion.domain.entities.bandeja import PropuestaCatalogo
-    from apps.postulacion.infrastructure.repositories.repo_postulacion_orm import CatalogoPropuestaORM
-    if not puestos:
-        return {}
-    propuestas = [
-        PropuestaCatalogo(
-            cargo_propuesto_id=p.cargo_id, cargo_especifico_propuesto_id=p.cargo_especifico_id,
-            tipo_nomina_propuesto_id=p.tipo_nomina_id, dependencia_id=p.dependencia_id,
-            direccion_general_id=p.direccion_general_id, direccion_linea_id=p.direccion_linea_id,
-            coordinacion_id=p.coordinacion_id,
-        )
-        for p in puestos
-    ]
-    resultados = CatalogoPropuestaORM().nombres_de_propuestas(propuestas)
-    return {p.id: resultado for p, resultado in zip(puestos, resultados)}
-
-
-def a_dict_detalle_captacion(d: DetalleCaptacion) -> dict:
+def a_dict_detalle_captacion(
+    d: DetalleCaptacion,
+    *,
+    nombres_actores: dict[str, str] | None = None,
+    propuesta_nombres: dict[str, str] | None = None,
+) -> dict:
     exp, p = d.base.expediente, d.base.postulante
-    nombres_actores = resolver_nombres_historial(d.base.transiciones, p)
+    if nombres_actores is None:
+        nombres_actores = resolver_nombres_historial(d.base.transiciones, p)
     ruta = f'{RUTA_BASE}/expedientes/{exp.id}'
-    propuesta_nombres = nombres_de_propuesta_expediente(exp)
+    propuesta_nombres = propuesta_nombres or {}
     return {
         'expediente': {
             **a_dict_expediente_resumen(exp), 'fecha_apertura': exp.fecha_apertura, 'fecha_cierre': exp.fecha_cierre,
@@ -415,27 +357,13 @@ def actor_con_permisos(request, permisos: tuple[str, ...]) -> Actor:
     )
 
 
-def nombre_del_usuario(user) -> str:
-    """Nombre de quien actúa (queda en la constancia y el Punto de Cuenta): el del trabajador asociado a su cuenta."""
-    empleado = getattr(user, 'cedula', None)
-    nombre = ' '.join(
-        str(getattr(empleado, campo, '') or '').strip() for campo in ('nombres', 'apellidos')
-    ).strip() if empleado is not None and not isinstance(empleado, (str, int)) else ''
-    nombre = nombre or str(getattr(user, 'nombre_completo', '') or '').strip()
-    if not nombre:
-        # Respaldo: el trabajador con la cédula de la cuenta. Sin esto el Punto de Cuenta decía «emitido por N/A».
-        cedula = str(getattr(user, 'cedula_id', '') or '').strip()
-        previo = BuscadorEmpleadosORM().por_cedula(cedula) if cedula else None
-        if previo is not None:
-            nombre = f'{previo.nombres} {previo.apellidos}'.strip()
-    return nombre
-
-
-def quien_actua(request) -> QuienActua:
+def quien_actua(request, buscador: BuscadorEmpleados) -> QuienActua:
+    """Identidad de quien actúa, con el nombre resuelto por el puerto de empleados (sin ORM en presentación)."""
     user = request.user
     pk = getattr(user, 'pk', None)
     return QuienActua(
-        cedula=str(getattr(user, 'cedula_id', '') or ''), nombre=nombre_del_usuario(user),
+        cedula=str(getattr(user, 'cedula_id', '') or ''),
+        nombre=resolver_nombre_usuario(user, buscador),
         usuario_id=pk if isinstance(pk, int) else None,
     )
 
@@ -490,54 +418,17 @@ def a_dict_punto_cuenta(pc: PuntoCuentaIngreso | None) -> dict | None:
     }
 
 
-def resolver_cargo_oficina_fila(exp: ExpedientePostulacion, puesto_id: int | None = None) -> tuple[str, str]:
-    """Resuelve cargo y oficina si no están en texto (M-4 / B-a, B-c): del catálogo de propuesta o del puesto reservado."""
-    cargo = (exp.cargo_propuesto_texto or '').strip()
-    oficina = (exp.oficina_propuesta_texto or '').strip()
-    if cargo == 'Cargo sin texto':
-        cargo = ''
-    if cargo and oficina:
-        return cargo, oficina
-
-    tiene_ids = any((
-        exp.cargo_propuesto_id, exp.cargo_especifico_propuesto_id, exp.tipo_nomina_propuesto_id,
-        exp.dependencia_id, exp.direccion_general_id, exp.direccion_linea_id, exp.coordinacion_id,
-    ))
-    if tiene_ids:
-        from apps.postulacion.domain.entities.bandeja import PropuestaCatalogo
-        from apps.postulacion.infrastructure.repositories.repo_postulacion_orm import CatalogoPropuestaORM
-        nombres = CatalogoPropuestaORM().nombres_de_propuesta(PropuestaCatalogo(
-            cargo_propuesto_id=exp.cargo_propuesto_id,
-            cargo_especifico_propuesto_id=exp.cargo_especifico_propuesto_id,
-            tipo_nomina_propuesto_id=exp.tipo_nomina_propuesto_id,
-            dependencia_id=exp.dependencia_id,
-            direccion_general_id=exp.direccion_general_id,
-            direccion_linea_id=exp.direccion_linea_id,
-            coordinacion_id=exp.coordinacion_id,
-        ))
-        if not cargo:
-            cargo = nombres.get('cargo_especifico') or nombres.get('cargo') or ''
-        if not oficina:
-            partes = [nombres.get(k, '') for k in ('direccion_general', 'direccion_linea', 'coordinacion')]
-            oficina = ' › '.join(p for p in partes if p) or nombres.get('dependencia', '')
-
-    if (not cargo or not oficina) and puesto_id:
-        from apps.postulacion.infrastructure.repositories.puestos_vacantes_orm import PuestosVacantesORM
-        puesto = PuestosVacantesORM().obtener_puesto(puesto_id)
-        if puesto:
-            if not cargo:
-                cargo = puesto.cargo_especifico_nombre or puesto.cargo_nombre or ''
-            if not oficina:
-                partes = [puesto.direccion_general_nombre, puesto.direccion_linea_nombre, puesto.coordinacion_nombre]
-                oficina = ' › '.join(p for p in partes if p) or puesto.dependencia_nombre or ''
-
-    return cargo, oficina
-
-
-def a_dict_fila_area(f: FilaEnriquecida, prioritarios: tuple) -> dict:
+def a_dict_fila_area(
+    f: FilaEnriquecida, prioritarios: tuple, *, etiqueta: tuple[str, str] | None = None,
+) -> dict:
     exp, p = f.fila.expediente, f.fila.postulante
-    puesto_id = f.reserva.puesto_id if f.reserva else (f.punto_cuenta.puesto_id if f.punto_cuenta else None)
-    cargo_texto, oficina_texto = resolver_cargo_oficina_fila(exp, puesto_id)
+    if etiqueta is None:
+        cargo_texto = (exp.cargo_propuesto_texto or '').strip()
+        if cargo_texto == 'Cargo sin texto':
+            cargo_texto = ''
+        oficina_texto = (exp.oficina_propuesta_texto or '').strip()
+    else:
+        cargo_texto, oficina_texto = etiqueta
     return {
         'id': exp.id, 'numero': exp.numero, 'estado': exp.estado.value, 'ultimo_cambio': f.fila.ultimo_cambio,
         'es_reingreso': p.es_reingreso, 'pendiente': exp.estado in prioritarios,
@@ -553,9 +444,12 @@ def a_dict_fila_area(f: FilaEnriquecida, prioritarios: tuple) -> dict:
     }
 
 
-def a_dict_detalle_area(d: DetalleArea, area: str) -> dict:
+def a_dict_detalle_area(
+    d: DetalleArea, area: str, *, nombres_actores: dict[str, str] | None = None,
+) -> dict:
     exp, p = d.base.expediente, d.base.postulante
-    nombres_actores = resolver_nombres_historial(d.base.transiciones, p)
+    if nombres_actores is None:
+        nombres_actores = resolver_nombres_historial(d.base.transiciones, p)
     ruta = f'{RUTA_BASE}/{"solicitudes" if area == "presupuesto" else "ingresos"}/{exp.id}'
     return {
         'expediente': {

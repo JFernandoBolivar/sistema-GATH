@@ -57,8 +57,10 @@ from apps.postulacion.infrastructure.repositories.repo_periodos_orm import (
     RepoPeriodosCaptacionORM,
 )
 from apps.postulacion.infrastructure.repositories.repo_postulacion_orm import (
+    CatalogoPropuestaORM,
     RepoPostulacionORM,
 )
+from apps.postulacion.application.use_cases.lecturas_presentacion import nombres_de_puestos_convocados
 from apps.postulacion.presentation.serializers.periodo_serializers import (
     ActualizarTareaSerializer,
     AsignarPeriodoSerializer,
@@ -87,11 +89,7 @@ from apps.postulacion.presentation.serializers.periodo_serializers import (
     a_dict_tarea,
     a_dict_verificacion,
 )
-from apps.postulacion.presentation.views._comun import (
-    ahora,
-    nombres_de_puestos_convocados,
-    validar_entrada,
-)
+from apps.postulacion.presentation.views._comun import ahora, validar_entrada
 from core.infrastructure.models.auditoria import AuditoriaLog
 from core.presentation.audit import origen_de_peticion, registrar_auditoria
 from core.presentation.envelope import ok
@@ -101,10 +99,12 @@ VER = 'postulacion.ver_periodos'
 GESTIONAR = 'postulacion.gestionar_periodos'
 
 
-def _puesto_con_nombres(p, nombres: dict[str, dict[str, str]] | None = None) -> dict:
+def _puesto_con_nombres(
+    p, catalogo: CatalogoPropuestaORM, nombres: dict[str, dict[str, str]] | None = None,
+) -> dict:
     """Datos del puesto convocado más los nombres de catálogo del cargo y la oficina."""
     if nombres is None:
-        nombres = nombres_de_puestos_convocados([p])
+        nombres = nombres_de_puestos_convocados([p], catalogo)
     return {**a_dict_puesto(p), 'nombres': nombres.get(p.id, {})}
 
 def _actor(request) -> str:
@@ -170,10 +170,11 @@ class PeriodoDetalleView(APIView):
             from core.domain.exceptions import NotFoundError
             raise NotFoundError("El período de captación no existe.")
         lista_puestos = repo.listar_puestos(periodo.id)
-        nombres_por_puesto = nombres_de_puestos_convocados(lista_puestos)
+        catalogo = CatalogoPropuestaORM()
+        nombres_por_puesto = nombres_de_puestos_convocados(lista_puestos, catalogo)
         puestos = []
         for p in lista_puestos:
-            item = _puesto_con_nombres(p, nombres_por_puesto)
+            item = _puesto_con_nombres(p, catalogo, nombres_por_puesto)
             item['requisitos'] = [a_dict_requisito(r) for r in repo.listar_requisitos(p.id)]
             puestos.append(item)
         return ok({
@@ -268,16 +269,20 @@ class PuestosView(APIView):
     def get(self, request, periodo_id):
         repo = RepoPeriodosCaptacionORM()
         lista_puestos = repo.listar_puestos(str(periodo_id))
-        nombres_por_puesto = nombres_de_puestos_convocados(lista_puestos)
+        catalogo = CatalogoPropuestaORM()
+        nombres_por_puesto = nombres_de_puestos_convocados(lista_puestos, catalogo)
         return ok([
-            {**_puesto_con_nombres(p, nombres_por_puesto), 'requisitos': [a_dict_requisito(r) for r in repo.listar_requisitos(p.id)]}
+            {
+                **_puesto_con_nombres(p, catalogo, nombres_por_puesto),
+                'requisitos': [a_dict_requisito(r) for r in repo.listar_requisitos(p.id)],
+            }
             for p in lista_puestos
         ])
 
     def post(self, request, periodo_id):
         datos = validar_entrada(PuestoSerializer, request.data)
         puesto = crear_puesto(RepoPeriodosCaptacionORM(), periodo_id=str(periodo_id), **datos)
-        return ok(_puesto_con_nombres(puesto), 'Cargo agregado.', status=201)
+        return ok(_puesto_con_nombres(puesto, CatalogoPropuestaORM()), 'Cargo agregado.', status=201)
 
 
 class PuestoDetalleView(APIView):
@@ -287,7 +292,7 @@ class PuestoDetalleView(APIView):
         datos = PuestoSerializer(data=request.data, partial=True)
         datos.is_valid(raise_exception=True)
         puesto = editar_puesto(RepoPeriodosCaptacionORM(), puesto_id=str(puesto_id), cambios=dict(datos.validated_data))
-        return ok(_puesto_con_nombres(puesto), 'Cargo actualizado.')
+        return ok(_puesto_con_nombres(puesto, CatalogoPropuestaORM()), 'Cargo actualizado.')
 
     def delete(self, request, puesto_id):
         eliminar_puesto(RepoPeriodosCaptacionORM(), puesto_id=str(puesto_id))

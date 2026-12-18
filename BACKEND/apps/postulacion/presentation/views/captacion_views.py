@@ -35,6 +35,10 @@ from apps.postulacion.application.use_cases.reservas import (
     vacantes_del_expediente,
 )
 from apps.postulacion.application.use_cases.ventana2 import foto_de_expediente
+from apps.postulacion.application.use_cases.lecturas_presentacion import (
+    nombres_de_propuesta_expediente,
+    resolver_nombres_historial,
+)
 from apps.postulacion.application.use_cases.credenciales import alta_postulante_con_credencial, emitir_credencial
 from apps.postulacion.application.use_cases.psicofisico import (
     PREFIJO_CLAVE_INFORME,
@@ -81,6 +85,7 @@ from apps.postulacion.presentation.serializers.postulacion_serializers import (
     TransicionSerializer,
     VacantesRespuestaSerializer,
 )
+from apps.postulacion.presentation.views._configuracion import configuracion
 from apps.postulacion.presentation.views._comun import (
     PERMISOS_DE_CAPTACION,
     RUTA_BASE,
@@ -97,7 +102,6 @@ from apps.postulacion.presentation.views._comun import (
     actor_de_captacion,
     ahora,
     auditar_captacion,
-    configuracion,
     quien_actua,
     sin_cache,
     validar_entrada,
@@ -297,10 +301,17 @@ class BandejaView(_VistaBandeja):
 
 def _detalle(request, expediente_id: str) -> dict:
     actor = actor_de_captacion(request)
-    return a_dict_detalle_captacion(detalle_para_captacion(
+    detalle = detalle_para_captacion(
         RepoPostulacionORM(), configuracion(), expediente_id=expediente_id, permisos=actor.permisos,
         catalogos=CatalogosVentana2ORM(), puestos=PuestosVacantesORM(),
-    ))
+    )
+    nombres_actores = resolver_nombres_historial(
+        detalle.base.transiciones, detalle.base.postulante, BuscadorEmpleadosORM(),
+    )
+    propuesta_nombres = nombres_de_propuesta_expediente(detalle.base.expediente, CatalogoPropuestaORM())
+    return a_dict_detalle_captacion(
+        detalle, nombres_actores=nombres_actores, propuesta_nombres=propuesta_nombres,
+    )
 
 
 class ExpedienteDetalleView(_VistaBandeja):
@@ -478,7 +489,7 @@ class AsignarView(ErroresConCodigoMixin, APIView):
         resultado = promover_postulante(
             RepoPostulacionORM(), configuracion(), PuestosVacantesORM(), PromotorEmpleadoORM(), obtener_notificador(),
             expediente_id=str(expediente_id), actor=actor_de_captacion(request),
-            usuario_id=quien_actua(request).usuario_id, ahora=ahora(), documentos=DocumentosExpedienteORM(),
+            usuario_id=quien_actua(request, BuscadorEmpleadosORM()).usuario_id, ahora=ahora(), documentos=DocumentosExpedienteORM(),
             tareas=RepoPeriodosCaptacionORM(), documentacion=RepoPeriodosCaptacionORM(),
         )
         p = resultado.promocion
@@ -624,7 +635,7 @@ class ReservaCaptacionView(ErroresConCodigoMixin, APIView):
         datos = validar_entrada(ReservaSerializer, request.data)
         nueva, liberada = reservar_puesto(
             RepoPostulacionORM(), PuestosVacantesORM(), configuracion(), expediente_id=str(expediente_id),
-            puesto_id=datos['puesto_id'], reservado_por=quien_actua(request).cedula,
+            puesto_id=datos['puesto_id'], reservado_por=quien_actua(request, BuscadorEmpleadosORM()).cedula,
             motivo=datos.get('motivo', ''), ahora=ahora(),
             desde_captacion=True,
         )
@@ -669,7 +680,7 @@ class PuntoCuentaCaptacionView(ErroresConCodigoMixin, APIView):
     def post(self, request, expediente_id):
         r = generar_punto_cuenta_captacion(
             RepoPostulacionORM(), PuestosVacantesORM(), EmisorPuntoCuentaORM(), configuracion(),
-            expediente_id=str(expediente_id), quien=quien_actua(request), ahora=ahora(),
+            expediente_id=str(expediente_id), quien=quien_actua(request, BuscadorEmpleadosORM()), ahora=ahora(),
             notificador=obtener_notificador(),
         )
         auditar_captacion(request, 'PUNTO_CUENTA_INGRESO_EMITIDO', str(expediente_id), {
@@ -717,7 +728,7 @@ class AprobacionCaptacionView(ErroresConCodigoMixin, APIView):
             pdf = PdfSubido(contenido, tipo.mime, clave_segura(PREFIJO_CLAVE_PDF_FIRMADO, extension), sha)
         exp, punto = registrar_aprobacion_captacion(
             RepoPostulacionORM(), configuracion(), SeaweedFSStorage(), expediente_id=str(expediente_id),
-            fecha_firma=datos['fecha_firma'], quien=quien_actua(request), pdf=pdf, ahora=ahora(),
+            fecha_firma=datos['fecha_firma'], quien=quien_actua(request, BuscadorEmpleadosORM()), pdf=pdf, ahora=ahora(),
             notificador=obtener_notificador(),
         )
         auditar_captacion(request, 'APROBACION_CAPTACION_REGISTRADA', exp.id, {

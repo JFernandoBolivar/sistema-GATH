@@ -63,6 +63,7 @@ from apps.postulacion.presentation.serializers.periodo_serializers import (
     a_dict_cargos_postulante,
     a_dict_postulacion,
 )
+from apps.postulacion.presentation.views._configuracion import configuracion
 from apps.postulacion.presentation.views._comun import (
     ErroresAccesoMixin,
     VistaPostulante,
@@ -70,7 +71,6 @@ from apps.postulacion.presentation.views._comun import (
     a_dict_mi_expediente,
     ahora,
     auditar_postulante,
-    configuracion,
     registrar_rechazo,
     sin_cache,
     validar_entrada,

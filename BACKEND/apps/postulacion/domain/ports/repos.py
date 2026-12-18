@@ -177,6 +177,10 @@ class CatalogoPropuesta(Protocol):
         el nombre de cada id presente (para mostrar la propuesta en Presupuesto)."""
         ...
 
+    def nombres_de_propuestas(self, propuestas: list[PropuestaCatalogo]) -> list[dict[str, str]]:
+        """Resuelve los nombres de varias propuestas en lote (una consulta por catálogo, sin N+1)."""
+        ...
+
 
 class PuestosVacantes(Protocol):
     """Lectura de los puestos de trabajo (módulo cargos, tabla heredada): la misma noción de «vacante» de Cargos."""
@@ -187,6 +191,10 @@ class PuestosVacantes(Protocol):
 
     def obtener_puesto(self, puesto_id: int, bloquear: bool = False) -> PuestoVacante | None:
         """Un puesto por id (con `select_for_update` si `bloquear`), vacante o no; None si no existe."""
+        ...
+
+    def obtener_puestos(self, puesto_ids: list[int]) -> dict[int, PuestoVacante]:
+        """Varios puestos por id en una sola consulta (mapa id -> puesto; omite los inexistentes)."""
         ...
 
 

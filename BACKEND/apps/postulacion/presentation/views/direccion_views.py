@@ -6,15 +6,18 @@ from rest_framework.views import APIView
 
 from apps.postulacion.application.use_cases.direccion import filtros_direccion, transicionar_direccion
 from apps.postulacion.application.use_cases.presupuesto import listar_bandeja_enriquecida
+from apps.postulacion.application.use_cases.lecturas_presentacion import resolver_etiquetas_cargo_oficina
 from apps.postulacion.domain.services.maquina_estados import P_APROBAR_INGRESO, P_VER_INGRESOS
 from apps.postulacion.domain.value_objects.estados import EstadoExpediente
-from apps.postulacion.infrastructure.repositories.repo_postulacion_orm import RepoPostulacionORM
+from apps.postulacion.infrastructure.repositories.puestos_vacantes_orm import PuestosVacantesORM
+from apps.postulacion.infrastructure.repositories.repo_postulacion_orm import CatalogoPropuestaORM, RepoPostulacionORM
 from apps.postulacion.presentation.serializers.postulacion_serializers import (
     BandejaRespuestaSerializer,
     DetalleAreaSerializer,
     FiltrosSolicitudesSerializer,
     TransicionAreaSerializer,
 )
+from apps.postulacion.presentation.views._configuracion import configuracion
 from apps.postulacion.presentation.views._comun import (
     PERMISOS_DE_DIRECCION,
     ErroresConCodigoMixin,
@@ -22,7 +25,6 @@ from apps.postulacion.presentation.views._comun import (
     actor_con_permisos,
     ahora,
     auditar_captacion,
-    configuracion,
     sin_cache,
     validar_entrada,
 )
@@ -72,7 +74,20 @@ class IngresosView(VistaConPermiso):
         )
         paginacion = Paginacion.desde_parametros(params)
         filas, total = listar_bandeja_enriquecida(RepoPostulacionORM(), filtros, paginacion)
-        return sin_cache(ok(paginacion.envolver([a_dict_fila_area(f, PRIORITARIOS) for f in filas], total)))
+        etiquetas = resolver_etiquetas_cargo_oficina(
+            [
+                (
+                    f.fila.expediente,
+                    f.reserva.puesto_id if f.reserva
+                    else (f.punto_cuenta.puesto_id if f.punto_cuenta else None),
+                )
+                for f in filas
+            ],
+            CatalogoPropuestaORM(), PuestosVacantesORM(),
+        )
+        return sin_cache(ok(paginacion.envolver(
+            [a_dict_fila_area(f, PRIORITARIOS, etiqueta=e) for f, e in zip(filas, etiquetas)], total,
+        )))
 
 
 class IngresoDetalleView(VistaConPermiso):
