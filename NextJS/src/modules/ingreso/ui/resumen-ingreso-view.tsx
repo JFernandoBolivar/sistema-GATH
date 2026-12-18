@@ -18,6 +18,7 @@ import PageLayout from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
 import { tienePermiso } from "@/shared/lib/evaluador-iam";
 import { RUTA_PROCESO_INGRESO } from "@/shared/lib/administracion-sistema";
+import { PERMISOS_POSTULACION, PERMISOS_VER_PERIODOS } from "@/shared/lib/permisos-postulacion";
 import { VistaCargando } from "@/shared/ui/components/vista-estados";
 import { listarPeriodosAction } from "@/modules/captacion/infrastructure/actions/periodos-actions";
 import { contarExpedientesAction } from "@/modules/captacion/infrastructure/actions/captacion-actions";
@@ -31,7 +32,7 @@ interface Etapa {
   href: string;
   cta: string;
   icono: LucideIcon;
-  permiso: string;
+  permisos: readonly string[];
   /** Texto cuando el conteo no está disponible. */
   sinConteo: string;
 }
@@ -44,7 +45,7 @@ const ETAPAS: Etapa[] = [
     href: "/captacion/periodos",
     cta: "Ir a períodos",
     icono: CalendarRange,
-    permiso: "postulacion.ver_periodos",
+    permisos: PERMISOS_VER_PERIODOS,
     sinConteo: "Abra los períodos",
   },
   {
@@ -54,7 +55,7 @@ const ETAPAS: Etapa[] = [
     href: "/captacion/expedientes",
     cta: "Ir a postulantes",
     icono: UserRoundSearch,
-    permiso: "postulacion.ver_bandeja",
+    permisos: [PERMISOS_POSTULACION.verBandeja],
     sinConteo: "Abra la bandeja",
   },
   {
@@ -64,7 +65,7 @@ const ETAPAS: Etapa[] = [
     href: "/presupuesto/solicitudes",
     cta: "Ir a Presupuesto",
     icono: Wallet,
-    permiso: "postulacion.ver_solicitudes",
+    permisos: [PERMISOS_POSTULACION.verSolicitudes],
     sinConteo: "Abra las solicitudes",
   },
   {
@@ -74,23 +75,31 @@ const ETAPAS: Etapa[] = [
     href: "/direccion/ingresos",
     cta: "Ir a Dirección",
     icono: FileCheck2,
-    permiso: "postulacion.ver_ingresos",
+    permisos: [PERMISOS_POSTULACION.verIngresos],
     sinConteo: "Abra los ingresos",
   },
 ];
 
+function puedeEtapa(permisos: string[] | undefined, etapa: Etapa): boolean {
+  return etapa.permisos.some((codigo) => tienePermiso(permisos, codigo));
+}
+
 function useConteos(permisos: string[] | undefined) {
-  const puedePeriodos = tienePermiso(permisos, "postulacion.ver_periodos");
-  const puedePostulantes = tienePermiso(permisos, "postulacion.ver_bandeja");
-  const puedePresupuesto = tienePermiso(permisos, "postulacion.ver_solicitudes");
-  const puedeDireccion = tienePermiso(permisos, "postulacion.ver_ingresos");
+  const puedePeriodos = PERMISOS_VER_PERIODOS.some((codigo) => tienePermiso(permisos, codigo));
+  const puedePostulantes = tienePermiso(permisos, PERMISOS_POSTULACION.verBandeja);
+  const puedePresupuesto = tienePermiso(permisos, PERMISOS_POSTULACION.verSolicitudes);
+  const puedeDireccion = tienePermiso(permisos, PERMISOS_POSTULACION.verIngresos);
 
   const { data, isLoading } = useSWR(
     ["resumen-ingreso-conteos", puedePeriodos, puedePostulantes, puedePresupuesto, puedeDireccion],
     async () => {
       const [periodos, postulantes, presupuesto, direccion] = await Promise.all([
-        puedePeriodos ? listarPeriodosAction({ estado: "ABIERTO", limit: 1 }) : Promise.resolve(null),
-        puedePostulantes ? contarExpedientesAction(["ENVIADO_CAPTACION", "EN_REVISION_FINAL"]) : Promise.resolve(null),
+        puedePeriodos
+          ? listarPeriodosAction({ estado: "ABIERTO", limit: 1 })
+          : Promise.resolve(null),
+        puedePostulantes
+          ? contarExpedientesAction(["ENVIADO_CAPTACION", "EN_REVISION_FINAL"])
+          : Promise.resolve(null),
         puedePresupuesto ? contarSolicitudesAction(["EN_PRESUPUESTO"]) : Promise.resolve(null),
         puedeDireccion ? contarIngresosAction([], "pendientes") : Promise.resolve(null),
       ]);
@@ -108,9 +117,12 @@ function useConteos(permisos: string[] | undefined) {
 
 function textoConteo(etapa: Etapa, valor: number | null | undefined): string {
   if (valor === null || valor === undefined) return etapa.sinConteo;
-  if (etapa.id === "periodos") return `${valor} ${valor === 1 ? "período abierto" : "períodos abiertos"}`;
-  if (etapa.id === "postulantes") return `${valor} ${valor === 1 ? "postulante por revisar" : "postulantes por revisar"}`;
-  if (etapa.id === "presupuesto") return `${valor} ${valor === 1 ? "solicitud por atender" : "solicitudes por atender"}`;
+  if (etapa.id === "periodos")
+    return `${valor} ${valor === 1 ? "período abierto" : "períodos abiertos"}`;
+  if (etapa.id === "postulantes")
+    return `${valor} ${valor === 1 ? "postulante por revisar" : "postulantes por revisar"}`;
+  if (etapa.id === "presupuesto")
+    return `${valor} ${valor === 1 ? "solicitud por atender" : "solicitudes por atender"}`;
   return `${valor} ${valor === 1 ? "ingreso por decidir" : "ingresos por decidir"}`;
 }
 
@@ -119,12 +131,15 @@ export function ResumenIngresoView() {
   const { data: session, status } = useSession();
   const permisos = session?.user?.permisos;
   const { data: conteos, isLoading } = useConteos(permisos);
-  const etapasVisibles = ETAPAS.filter((e) => tienePermiso(permisos, e.permiso));
+  const etapasVisibles = ETAPAS.filter((e) => puedeEtapa(permisos, e));
   const puedeConfigurar = tienePermiso(permisos, "configuracion.editar");
 
   if (status === "loading") {
     return (
-      <PageLayout title="Ingreso de personal" description="Cargando el estado del ingreso de personal…">
+      <PageLayout
+        title="Ingreso de personal"
+        description="Cargando el estado del ingreso de personal…"
+      >
         <VistaCargando mensaje="Cargando el resumen de ingreso…" />
       </PageLayout>
     );
@@ -141,7 +156,10 @@ export function ResumenIngresoView() {
         </p>
       ) : (
         <div className="flex flex-col gap-6">
-          <section aria-label="Etapas del ingreso" className="rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-5">
+          <section
+            aria-label="Etapas del ingreso"
+            className="rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-5"
+          >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold">Recorrido del ingreso</h2>
@@ -159,7 +177,7 @@ export function ResumenIngresoView() {
             </div>
             <ol className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-stretch">
               {ETAPAS.map((etapa, i) => {
-                const visible = tienePermiso(permisos, etapa.permiso);
+                const visible = puedeEtapa(permisos, etapa);
                 const Icono = etapa.icono;
                 const valor = contenidoDe(etapa.id, conteos);
                 return (
@@ -178,15 +196,18 @@ export function ResumenIngresoView() {
                         {etapa.titulo}
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        {visible ? (
-                          isLoading ? "Cargando…" : textoConteo(etapa, valor)
-                        ) : (
-                          "Sin acceso para este perfil"
-                        )}
+                        {visible
+                          ? isLoading
+                            ? "Cargando…"
+                            : textoConteo(etapa, valor)
+                          : "Sin acceso para este perfil"}
                       </span>
                     </div>
                     {i < ETAPAS.length - 1 ? (
-                      <ArrowRight className="hidden size-4 shrink-0 text-muted-foreground lg:block" aria-hidden />
+                      <ArrowRight
+                        className="hidden size-4 shrink-0 text-muted-foreground lg:block"
+                        aria-hidden
+                      />
                     ) : null}
                   </li>
                 );
@@ -220,7 +241,9 @@ export function ResumenIngresoView() {
                         </span>
                         <div className="min-w-0">
                           <h3 className="text-base font-semibold">{etapa.titulo}</h3>
-                          <p className="mt-0.5 text-sm text-pretty text-muted-foreground">{etapa.descripcion}</p>
+                          <p className="mt-0.5 text-sm text-pretty text-muted-foreground">
+                            {etapa.descripcion}
+                          </p>
                         </div>
                       </div>
                       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -248,7 +271,8 @@ export function ResumenIngresoView() {
 
           <p className="flex items-start gap-2 text-xs text-muted-foreground">
             <ClipboardCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
-            Las acciones disponibles de cada expediente dependen del estado y de los permisos de su perfil.
+            Las acciones disponibles de cada expediente dependen del estado y de los permisos de su
+            perfil.
           </p>
         </div>
       )}
@@ -259,7 +283,12 @@ export function ResumenIngresoView() {
 function contenidoDe(
   id: string,
   conteos:
-    | { periodos: number | null; postulantes: number | null; presupuesto: number | null; direccion: number | null }
+    | {
+        periodos: number | null;
+        postulantes: number | null;
+        presupuesto: number | null;
+        direccion: number | null;
+      }
     | undefined,
 ): number | null {
   if (!conteos) return null;

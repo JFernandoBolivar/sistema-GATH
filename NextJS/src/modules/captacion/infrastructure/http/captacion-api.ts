@@ -54,22 +54,31 @@ export const captacionApi = {
   },
 
   transicion: async (id: string, t: DatosTransicion): Promise<ResultadoTransicion> => {
-    const sobre = await apiClient.post<ApiResponse<Crudo>>(`${BASE}/expedientes/${id}/transicion/`, {
-      destino: t.destino,
-      ...(t.motivo ? { motivo: t.motivo } : {}),
-      ...(t.datos ? { datos: t.datos } : {}),
-      ...(t.entrega ? { entrega: t.entrega } : {}),
-    });
+    const sobre = await apiClient.post<ApiResponse<Crudo>>(
+      `${BASE}/expedientes/${id}/transicion/`,
+      {
+        destino: t.destino,
+        ...(t.motivo ? { motivo: t.motivo } : {}),
+        ...(t.datos ? { datos: t.datos } : {}),
+        ...(t.entrega ? { entrega: t.entrega } : {}),
+      },
+    );
     return transicionDesdeApi(sobre.data);
   },
 
   contactado: async (id: string, nota?: string): Promise<DetalleExpediente> => {
-    const sobre = await apiClient.post<ApiResponse<Crudo>>(`${BASE}/expedientes/${id}/contactado/`, nota?.trim() ? { nota: nota.trim() } : {});
+    const sobre = await apiClient.post<ApiResponse<Crudo>>(
+      `${BASE}/expedientes/${id}/contactado/`,
+      nota?.trim() ? { nota: nota.trim() } : {},
+    );
     return detalleDesdeApi(sobre.data);
   },
 
   asignar: async (id: string): Promise<ResultadoContratacion> => {
-    const sobre = await apiClient.post<ApiResponse<Crudo>>(`${BASE}/expedientes/${id}/asignar/`, {});
+    const sobre = await apiClient.post<ApiResponse<Crudo>>(
+      `${BASE}/expedientes/${id}/asignar/`,
+      {},
+    );
     return contratacionDesdeApi(sobre.data);
   },
 
@@ -88,23 +97,34 @@ export const captacionApi = {
   },
 
   reponerCredencial: async (id: string): Promise<CredencialEmitida> => {
-    const sobre = await apiClient.post<ApiResponse<Crudo>>(`${BASE}/expedientes/${id}/reponer-credencial/`);
+    const sobre = await apiClient.post<ApiResponse<Crudo>>(
+      `${BASE}/expedientes/${id}/reponer-credencial/`,
+    );
     return credencialDesdeApi(sobre.data);
   },
 
   /** D-10: envía (o reenvía) el enlace de activación al correo del postulante; el correo no lleva contraseña. */
   enviarEnlace: async (id: string): Promise<CredencialEmitida> => {
-    const sobre = await apiClient.post<ApiResponse<Crudo>>(`${BASE}/expedientes/${id}/enviar-enlace/`);
+    const sobre = await apiClient.post<ApiResponse<Crudo>>(
+      `${BASE}/expedientes/${id}/enviar-enlace/`,
+    );
     return envioEnlaceDesdeApi(sobre.data);
   },
 
-  registrarPsicofisico: async (id: string, d: DatosPsicofisico, informe: File | null): Promise<ResultadoPsicofisico> => {
+  registrarPsicofisico: async (
+    id: string,
+    d: DatosPsicofisico,
+    informe: File | null,
+  ): Promise<ResultadoPsicofisico> => {
     const form = new FormData();
     form.set("resultado", d.resultado);
     form.set("fecha_aplicacion", d.fechaAplicacion);
     if (d.observaciones?.trim()) form.set("observaciones", d.observaciones.trim());
     if (informe) form.set("informe", informe);
-    const sobre = await apiClient.postForm<ApiResponse<Crudo>>(`${BASE}/expedientes/${id}/psicofisico/`, form);
+    const sobre = await apiClient.postForm<ApiResponse<Crudo>>(
+      `${BASE}/expedientes/${id}/psicofisico/`,
+      form,
+    );
     return psicofisicoDesdeApi(sobre.data);
   },
 
@@ -142,37 +162,55 @@ export const captacionApi = {
   },
 
   generarPuntoCuenta: async (id: string): Promise<DetalleExpediente> => {
-    const sobre = await apiClient.post<ApiResponse<Crudo>>(`${BASE}/expedientes/${id}/punto-cuenta/`, {});
+    const sobre = await apiClient.post<ApiResponse<Crudo>>(
+      `${BASE}/expedientes/${id}/punto-cuenta/`,
+      {},
+    );
     return detalleDesdeApi(sobre.data);
   },
 
-  registrarAprobacion: async (id: string, fechaFirma: string, pdf: File | null): Promise<DetalleExpediente> => {
+  registrarAprobacion: async (
+    id: string,
+    fechaFirma: string,
+    pdf: File | null,
+  ): Promise<DetalleExpediente> => {
     const form = new FormData();
     form.set("fecha_firma", fechaFirma);
     if (pdf) form.set("pdf_firmado", pdf);
-    const sobre = await apiClient.postForm<ApiResponse<Crudo>>(`${BASE}/expedientes/${id}/aprobacion/`, form);
+    const sobre = await apiClient.postForm<ApiResponse<Crudo>>(
+      `${BASE}/expedientes/${id}/aprobacion/`,
+      form,
+    );
     return detalleDesdeApi(sobre.data);
   },
 
   adjuntarPdfFirmado: async (id: string, pdf: File): Promise<DetalleExpediente> => {
     const form = new FormData();
     form.set("pdf_firmado", pdf);
-    const sobre = await apiClient.postForm<ApiResponse<Crudo>>(`${BASE}/expedientes/${id}/punto-cuenta-firmado/`, form);
+    const sobre = await apiClient.postForm<ApiResponse<Crudo>>(
+      `${BASE}/expedientes/${id}/punto-cuenta-firmado/`,
+      form,
+    );
     return detalleDesdeApi(sobre.data);
   },
 
   puntoCuentaPdf: (id: string) => apiClient.getBlob(`${BASE}/expedientes/${id}/punto-cuenta/`),
-  puntoCuentaFirmadoPdf: (id: string) => apiClient.getBlob(`${BASE}/expedientes/${id}/punto-cuenta-firmado/`),
+  puntoCuentaFirmadoPdf: (id: string) =>
+    apiClient.getBlob(`${BASE}/expedientes/${id}/punto-cuenta-firmado/`),
 
   informe: (id: string) => apiClient.getBlob(`${BASE}/expedientes/${id}/psicofisico/informe/`),
 
   /** Documentos del expediente (Ventana 2 y, ya contratado, los de contratación) con estado y evidencia de firma. */
   documentos: async (id: string): Promise<DocumentoExpedienteDTO[]> => {
-    const sobre = await apiClient.get<ApiResponse<unknown>>(`${BASE}/expedientes/${id}/documentos/`);
+    const sobre = await apiClient.get<ApiResponse<unknown>>(
+      `${BASE}/expedientes/${id}/documentos/`,
+    );
     return mapearDocumentosExpediente(sobre.data);
   },
 
   /** PDF firmado vigente (o la vista actual sin firmar); el servidor deja la descarga en la bitácora. */
   documentoPdf: (id: string, codigo: string) =>
-    apiClient.getBlob(`${BASE}/expedientes/${id}/documentos/${encodeURIComponent(codigo)}/archivo/`),
+    apiClient.getBlob(
+      `${BASE}/expedientes/${id}/documentos/${encodeURIComponent(codigo)}/archivo/`,
+    ),
 };

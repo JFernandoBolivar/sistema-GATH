@@ -36,7 +36,11 @@ export function IndicadorEtapasExpediente({ detalle }: { detalle: DetalleExpedie
   const actual = etapas.find((e) => e.estado === "actual");
 
   return (
-    <section aria-label="Etapas del expediente" data-testid="etapas-expediente" className="flex flex-col gap-3">
+    <section
+      aria-label="Etapas del expediente"
+      data-testid="etapas-expediente"
+      className="flex flex-col gap-3"
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h3 className="text-base font-semibold">Etapas del expediente</h3>
@@ -82,7 +86,9 @@ export function IndicadorEtapasExpediente({ detalle }: { detalle: DetalleExpedie
                   <Circle className="size-3.5" />
                 )}
               </span>
-              <span className="text-sm font-semibold leading-tight">{i + 1}. {etapa.titulo}</span>
+              <span className="text-sm font-semibold leading-tight">
+                {i + 1}. {etapa.titulo}
+              </span>
             </span>
             <span
               className={cn(

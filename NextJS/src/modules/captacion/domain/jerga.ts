@@ -19,5 +19,7 @@ export function sinJerga(texto: string): string {
     .replace(/\bbit[aá]cora\b/gi, "registro de auditoría")
     .replace(/\belegibilidad manual\b/gi, "evaluación manual");
   if (!r) return r;
-  return texto.charAt(0) === texto.charAt(0).toUpperCase() ? r.charAt(0).toUpperCase() + r.slice(1) : r;
+  return texto.charAt(0) === texto.charAt(0).toUpperCase()
+    ? r.charAt(0).toUpperCase() + r.slice(1)
+    : r;
 }

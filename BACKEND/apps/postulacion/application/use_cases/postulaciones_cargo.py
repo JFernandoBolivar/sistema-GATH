@@ -36,15 +36,26 @@ def _snapshot(puesto, periodo) -> dict:
     }
 
 
+def _exigir_puesto_activo(puesto) -> None:
+    activo = getattr(puesto, 'activo', True)
+    if activo is not None and not activo:
+        raise ConflictError("El cargo convocado no está activo en este período.")
+
+
 def _sincronizar_principal(repo_exp: RepoPostulacion, exp, puesto) -> None:
+    tiene_oficina_estructurada = any(
+        valor is not None for valor in (
+            puesto.dependencia_id, puesto.direccion_general_id, puesto.direccion_linea_id, puesto.coordinacion_id,
+        )
+    )
     repo_exp.guardar_expediente(replace(
         exp, cargo_propuesto_id=puesto.cargo_id, cargo_especifico_propuesto_id=puesto.cargo_especifico_id,
         tipo_nomina_propuesto_id=puesto.tipo_nomina_id, direccion_general_id=puesto.direccion_general_id,
         direccion_linea_id=puesto.direccion_linea_id, coordinacion_id=puesto.coordinacion_id,
         dependencia_id=puesto.dependencia_id, cargo_propuesto_texto=puesto.titulo,
-        # La oficina de la propuesta son los ids de la estructura organizativa; `ubicacion` es un texto libre del
-        # puesto convocado y no debe contaminar la oficina propuesta.
-        oficina_propuesta_texto='',
+        # `ubicacion` es texto libre del puesto convocado, no la oficina: sólo se usa como respaldo legado cuando el
+        # puesto no tiene ninguna referencia de la estructura organizativa.
+        oficina_propuesta_texto='' if tiene_oficina_estructurada else (puesto.ubicacion or ''),
     ))
 
 
@@ -86,8 +97,7 @@ def agregar_postulacion(
         puesto = repo.obtener_puesto(puesto_id, bloquear=True)
         if puesto is None:
             raise NotFoundError("El cargo convocado no existe.")
-        if not getattr(puesto, 'activo', True):
-            raise ConflictError("El cargo convocado no está activo en este período.")
+        _exigir_puesto_activo(puesto)
         periodo = repo.obtener_periodo(puesto.periodo_id)
         if periodo is None or not periodo.abierto:
             raise ConflictError("El período de ese cargo no está abierto para recibir postulaciones.")
@@ -163,6 +173,7 @@ def reasignar_postulacion(
         nuevo = repo.obtener_puesto(puesto_id, bloquear=True)
         if nuevo is None:
             raise NotFoundError("El cargo de destino no existe.")
+        _exigir_puesto_activo(nuevo)
         if nuevo.periodo_id != anterior.periodo_id:
             raise ValidationError("La reasignación debe ser a un cargo del mismo período.", campo='puesto_id')
         activas = [p for p in repo.listar_postulaciones(anterior.expediente_id) if p.estado is EstadoPostulacionCargo.ACTIVA]

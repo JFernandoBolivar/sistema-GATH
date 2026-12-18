@@ -15,14 +15,19 @@ import type {
 import type { ResultadoContratacion } from "../../domain/contratacion";
 import type { PuntoCuentaCaptacion } from "../../domain/ingreso-corto";
 import type { FilaVacante, PaginaVacantes, Puesto } from "@/modules/presupuesto/domain/solicitud";
-import { puestoDesdeApi, puntoCuentaDesdeApi, reservaDesdeApi } from "@/modules/presupuesto/infrastructure/mappers/mapper-presupuesto";
+import {
+  puestoDesdeApi,
+  puntoCuentaDesdeApi,
+  reservaDesdeApi,
+} from "@/modules/presupuesto/infrastructure/mappers/mapper-presupuesto";
 
 type Crudo = Record<string, unknown>;
 
 const texto = (v: unknown): string => (typeof v === "string" ? v : "");
 const textoONulo = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 const numeroONulo = (v: unknown): number | null => (typeof v === "number" ? v : null);
-const objeto = (v: unknown): Crudo => (v && typeof v === "object" && !Array.isArray(v) ? (v as Crudo) : {});
+const objeto = (v: unknown): Crudo =>
+  v && typeof v === "object" && !Array.isArray(v) ? (v as Crudo) : {};
 const lista = (v: unknown): Crudo[] => (Array.isArray(v) ? v.map(objeto) : []);
 
 export function filaDesdeApi(f: Crudo): FilaBandeja {
@@ -39,7 +44,11 @@ export function filaDesdeApi(f: Crudo): FilaBandeja {
     contactoPendiente: f.contacto_pendiente === true,
     contactoPendienteDesde: textoONulo(f.contacto_pendiente_desde),
     contactoAtrasado: f.contacto_atrasado === true,
-    postulante: { cedula: texto(p.cedula), nombres: texto(p.nombres), apellidos: texto(p.apellidos) },
+    postulante: {
+      cedula: texto(p.cedula),
+      nombres: texto(p.nombres),
+      apellidos: texto(p.apellidos),
+    },
   };
 }
 
@@ -138,7 +147,12 @@ export function paginaVacantesDeCaptacionDesdeApi(d: Crudo): PaginaVacantes {
   return {
     resultados: lista(d.resultados).map((f): FilaVacante => {
       const puesto = puestoDesdeApi(f) as Puesto;
-      return { ...puesto, reservaPropia: f.reserva_propia === true || (reserva?.vigente === true && reserva.puestoId === puesto.id) };
+      return {
+        ...puesto,
+        reservaPropia:
+          f.reserva_propia === true ||
+          (reserva?.vigente === true && reserva.puestoId === puesto.id),
+      };
     }),
     total: numeroONulo(d.total) ?? 0,
     pagina: numeroONulo(d.pagina) ?? 1,
@@ -190,7 +204,10 @@ export function detalleDesdeApi(d: Crudo): DetalleExpediente {
     puntoCuenta: puntoCuentaCaptacionDesdeApi(d.punto_cuenta),
     datosVentana1: objeto(d.datos_ventana1),
     datosVentana2: objeto(d.datos_ventana2),
-    datosVentana2Legible: d.datos_ventana2_legible && typeof d.datos_ventana2_legible === "object" ? objeto(d.datos_ventana2_legible) : null,
+    datosVentana2Legible:
+      d.datos_ventana2_legible && typeof d.datos_ventana2_legible === "object"
+        ? objeto(d.datos_ventana2_legible)
+        : null,
     ventana2Faltantes: Array.isArray(d.ventana2_faltantes)
       ? d.ventana2_faltantes.map((x): FaltanteVentana2 => {
           const o = objeto(x);
@@ -218,9 +235,13 @@ export function credencialDesdeApi(raw: unknown): CredencialEmitida {
     ventana: numeroONulo(c.ventana),
     venceEl: textoONulo(c.vence_el),
     debeCambiarClave: c.debe_cambiar_clave !== false,
-    enlace: c.enlace && typeof c.enlace === "object"
-      ? { enviadoA: texto(objeto(c.enlace).enviado_a), venceEl: textoONulo(objeto(c.enlace).vence_el) }
-      : null,
+    enlace:
+      c.enlace && typeof c.enlace === "object"
+        ? {
+            enviadoA: texto(objeto(c.enlace).enviado_a),
+            venceEl: textoONulo(objeto(c.enlace).vence_el),
+          }
+        : null,
   };
 }
 
@@ -266,7 +287,10 @@ export function altaDesdeApi(d: Crudo, mensaje: string): AltaPostulanteResultado
 
 /** Respuesta de `transicion/`: el detalle y, al reabrir la Ventana 2 u observar faltantes, la credencial nueva. */
 export function transicionDesdeApi(d: Crudo): ResultadoTransicion {
-  return { detalle: detalleDesdeApi(d), credencial: d.credencial ? credencialDesdeApi(d.credencial) : null };
+  return {
+    detalle: detalleDesdeApi(d),
+    credencial: d.credencial ? credencialDesdeApi(d.credencial) : null,
+  };
 }
 
 export function contratacionDesdeApi(d: Crudo): ResultadoContratacion {

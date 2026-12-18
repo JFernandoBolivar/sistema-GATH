@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import useSWR from "swr";
 import {
   ArrowLeft,
@@ -20,7 +20,6 @@ import {
   Landmark,
   Languages,
   ListChecks,
-  Loader2,
   Pencil,
   Plus,
   Scale,
@@ -35,18 +34,31 @@ import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { Combobox } from "@/shared/ui/components/combobox";
 import { StatusBadge } from "@/shared/ui/components/status-badge";
 import { VistaCargando, VistaError, VistaVacia } from "@/shared/ui/components/vista-estados";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/components/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/components/select";
 import { tienePermiso } from "@/shared/lib/evaluador-iam";
 import PageLayout from "@/components/layout/page-layout";
 import { DialogoConfirmacion } from "@/shared/ui/components/dialogo-confirmacion";
+import { formatearFechaHora, oficinaDesdeNombres } from "../../domain/formato";
 import { SeccionMetricasPeriodo } from "../components/seccion-metricas-periodo";
 import { DialogoCopiarPeriodo } from "../components/dialogo-copiar-periodo";
 import { FormularioPeriodo } from "../components/formulario-periodo";
@@ -67,7 +79,6 @@ import {
   type DatosDocumento,
   type DatosPuesto,
   type DatosRequisito,
-  type DetallePeriodo,
   type DocumentoRequerido,
   type EtapaDocumento,
   type Puesto,
@@ -89,16 +100,14 @@ import {
   exportarPeriodoAction,
 } from "../../infrastructure/actions/periodos-actions";
 
-function fecha(iso: string): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : new Intl.DateTimeFormat("es-VE", { dateStyle: "medium", timeStyle: "short" }).format(d);
-}
-
 /** Entrega un XLSX recibido como base64 (las Server Actions no devuelven binarios). */
 function guardarXlsx(base64: string, nombre: string): void {
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-  const url = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  const url = URL.createObjectURL(
+    new Blob([bytes], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    }),
+  );
   const enlace = document.createElement("a");
   enlace.href = url;
   enlace.download = nombre;
@@ -183,13 +192,16 @@ export function FormularioPuesto({
         <DialogHeader>
           <DialogTitle>{puesto ? "Editar cargo" : "Agregar cargo al período"}</DialogTitle>
           <DialogDescription>
-            Elija el cargo del catálogo y su ubicación organizativa. El título del puesto se toma del cargo
-            seleccionado; el cargo específico y el tipo de nómina son opcionales.
+            Elija el cargo del catálogo y su ubicación organizativa. El título del puesto se toma
+            del cargo seleccionado; el cargo específico y el tipo de nómina son opcionales.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4">
           {puesto && puesto.cargoId === null ? (
-            <p role="note" className="rounded-md border border-warning/40 bg-warning-soft p-3 text-sm text-warning">
+            <p
+              role="note"
+              className="rounded-md border border-warning/40 bg-warning-soft p-3 text-sm text-warning"
+            >
               Este cargo se creó con texto libre. Seleccione el cargo del catálogo para guardarlo.
             </p>
           ) : null}
@@ -201,8 +213,12 @@ export function FormularioPuesto({
             onEstadoCatalogos={setEstadoCat}
             conSecciones
             disabled={pendiente}
-            errorCargo={intentado && valor.cargoId === null ? "Seleccione el cargo del catálogo." : undefined}
-            errorOficina={intentado && valor.dependenciaId === null ? "Seleccione la dependencia." : undefined}
+            errorCargo={
+              intentado && valor.cargoId === null ? "Seleccione el cargo del catálogo." : undefined
+            }
+            errorOficina={
+              intentado && valor.dependenciaId === null ? "Seleccione la dependencia." : undefined
+            }
           />
 
           <section className="rounded-xl border border-border/70 bg-muted/15 p-4">
@@ -240,11 +256,18 @@ export function FormularioPuesto({
           </section>
 
           {error ? (
-            <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{error}</p>
+            <p
+              role="alert"
+              className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger"
+            >
+              {error}
+            </p>
           ) : null}
         </div>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onCerrar} disabled={pendiente}>Cancelar</Button>
+          <Button type="button" variant="outline" onClick={onCerrar} disabled={pendiente}>
+            Cancelar
+          </Button>
           <Button type="button" onClick={guardar} disabled={pendiente || estadoCat === "cargando"}>
             {pendiente ? "Guardando…" : "Guardar"}
           </Button>
@@ -255,10 +278,22 @@ export function FormularioPuesto({
 }
 
 const REQUISITO_VACIO: DatosRequisito = {
-  categoria: "DESEABLE", campo: "", operador: "TIENE", valor: "", descripcion: "", justificacion: "", orden: 0, activo: true,
+  categoria: "DESEABLE",
+  campo: "",
+  operador: "TIENE",
+  valor: "",
+  descripcion: "",
+  justificacion: "",
+  orden: 0,
+  activo: true,
 };
 
-const ORDEN_CATEGORIAS: CategoriaRequisito[] = ["DESEABLE", "INFORMATIVO", "LEGAL", "INSTITUCIONAL"];
+const ORDEN_CATEGORIAS: CategoriaRequisito[] = [
+  "DESEABLE",
+  "INFORMATIVO",
+  "LEGAL",
+  "INSTITUCIONAL",
+];
 const DETALLE_CATEGORIA: Record<
   CategoriaRequisito,
   { descripcion: string; bloquea: boolean; icono: LucideIcon }
@@ -290,29 +325,45 @@ const OPERADORES_CON_VALOR = new Set(["MAYOR_IGUAL", "MENOR_IGUAL", "IGUAL", "CO
 const ICONO_POR_GRUPO: Record<string, LucideIcon> = {
   "Formación académica": GraduationCap,
   "Experiencia laboral": Briefcase,
-  "Currículum": FileText,
-  "Disponibilidad": CalendarClock,
+  Currículum: FileText,
+  Disponibilidad: CalendarClock,
   "Idiomas y certificaciones": Languages,
   "Datos personales": UserRound,
 };
 
-const GRUPOS_CAMPO_REQUISITO = Array.from(
-  new Set(CAMPOS_REQUISITO.map((c) => c.grupo)),
-).map((grupo) => ({
-  grupo,
-  icono: ICONO_POR_GRUPO[grupo] ?? FileText,
-  campos: CAMPOS_REQUISITO.filter((c) => c.grupo === grupo),
-}));
+const GRUPOS_CAMPO_REQUISITO = Array.from(new Set(CAMPOS_REQUISITO.map((c) => c.grupo))).map(
+  (grupo) => ({
+    grupo,
+    icono: ICONO_POR_GRUPO[grupo] ?? FileText,
+    campos: CAMPOS_REQUISITO.filter((c) => c.grupo === grupo),
+  }),
+);
 
 export function FormularioRequisito({
-  puestoId, requisito, onCerrar, onGuardado,
+  puestoId,
+  requisito,
+  onCerrar,
+  onGuardado,
 }: {
-  puestoId: string; requisito: Requisito | null; onCerrar: () => void; onGuardado: () => void;
+  puestoId: string;
+  requisito: Requisito | null;
+  onCerrar: () => void;
+  onGuardado: () => void;
 }) {
-  const [datos, setDatos] = useState<DatosRequisito>(() => requisito ? {
-    categoria: requisito.categoria, campo: requisito.campo, operador: requisito.operador, valor: requisito.valor,
-    descripcion: requisito.descripcion, justificacion: requisito.justificacion, orden: requisito.orden, activo: requisito.activo,
-  } : REQUISITO_VACIO);
+  const [datos, setDatos] = useState<DatosRequisito>(() =>
+    requisito
+      ? {
+          categoria: requisito.categoria,
+          campo: requisito.campo,
+          operador: requisito.operador,
+          valor: requisito.valor,
+          descripcion: requisito.descripcion,
+          justificacion: requisito.justificacion,
+          orden: requisito.orden,
+          activo: requisito.activo,
+        }
+      : REQUISITO_VACIO,
+  );
   const [error, setError] = useState<string | null>(null);
   const [pendiente, iniciar] = useTransition();
   const [grupoActivo, setGrupoActivo] = useState<string>(() => {
@@ -323,9 +374,10 @@ export function FormularioRequisito({
   const exigeJustificacion = datos.categoria === "LEGAL" || datos.categoria === "INSTITUCIONAL";
   const campoSeleccionado = CAMPOS_REQUISITO.find((c) => c.valor === datos.campo);
   const campoPersonalizado = datos.campo !== "" && !campoSeleccionado;
-  const camposDelGrupo = grupoActivo === "personalizado"
-    ? []
-    : GRUPOS_CAMPO_REQUISITO.find((g) => g.grupo === grupoActivo)?.campos ?? [];
+  const camposDelGrupo =
+    grupoActivo === "personalizado"
+      ? []
+      : (GRUPOS_CAMPO_REQUISITO.find((g) => g.grupo === grupoActivo)?.campos ?? []);
 
   function elegirGrupo(grupo: string) {
     setGrupoActivo(grupo);
@@ -424,7 +476,9 @@ export function FormularioRequisito({
                     </span>
                     <span className="text-xs text-muted-foreground">{detalle.descripcion}</span>
                     <span className="text-[11px] font-medium text-muted-foreground">
-                      {detalle.bloquea ? "Puede bloquear la postulación" : "No bloquea la postulación"}
+                      {detalle.bloquea
+                        ? "Puede bloquear la postulación"
+                        : "No bloquea la postulación"}
                     </span>
                   </button>
                 );
@@ -440,8 +494,9 @@ export function FormularioRequisito({
               <div>
                 <h3 className="text-sm font-semibold">Dato a evaluar</h3>
                 <p className="text-xs text-muted-foreground">
-                  Seleccione el dato del expediente y cómo se comparará con el valor esperado.
-                  Cada requisito evalúa un solo dato: para exigir varios, agregue un requisito por cada uno.
+                  Seleccione el dato del expediente y cómo se comparará con el valor esperado. Cada
+                  requisito evalúa un solo dato: para exigir varios, agregue un requisito por cada
+                  uno.
                 </p>
               </div>
             </div>
@@ -453,7 +508,11 @@ export function FormularioRequisito({
                     Elija primero el grupo al que pertenece el dato que desea evaluar.
                   </p>
                 </div>
-                <div role="radiogroup" aria-label="Grupo de datos" className="grid gap-2 sm:grid-cols-3">
+                <div
+                  role="radiogroup"
+                  aria-label="Grupo de datos"
+                  className="grid gap-2 sm:grid-cols-3"
+                >
                   {GRUPOS_CAMPO_REQUISITO.map(({ grupo, icono: Icono }) => {
                     const activo = grupoActivo === grupo;
                     return (
@@ -469,9 +528,14 @@ export function FormularioRequisito({
                             : "border-border/70 bg-background text-muted-foreground hover:border-primary/40 hover:bg-muted/30 hover:text-foreground"
                         }`}
                       >
-                        <Icono className={`size-4 shrink-0 ${activo ? "text-primary" : "text-muted-foreground"}`} aria-hidden />
+                        <Icono
+                          className={`size-4 shrink-0 ${activo ? "text-primary" : "text-muted-foreground"}`}
+                          aria-hidden
+                        />
                         <span className="min-w-0 flex-1">{grupo}</span>
-                        {activo ? <CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden /> : null}
+                        {activo ? (
+                          <CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden />
+                        ) : null}
                       </button>
                     );
                   })}
@@ -487,9 +551,14 @@ export function FormularioRequisito({
                           : "border-border/70 bg-background text-muted-foreground hover:border-primary/40 hover:bg-muted/30 hover:text-foreground"
                       }`}
                     >
-                      <Info className={`size-4 shrink-0 ${grupoActivo === "personalizado" ? "text-primary" : "text-muted-foreground"}`} aria-hidden />
+                      <Info
+                        className={`size-4 shrink-0 ${grupoActivo === "personalizado" ? "text-primary" : "text-muted-foreground"}`}
+                        aria-hidden
+                      />
                       <span className="min-w-0 flex-1">Personalizado</span>
-                      {grupoActivo === "personalizado" ? <CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden /> : null}
+                      {grupoActivo === "personalizado" ? (
+                        <CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden />
+                      ) : null}
                     </button>
                   ) : null}
                 </div>
@@ -503,13 +572,18 @@ export function FormularioRequisito({
                 <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
                   <p className="text-sm font-medium">Campo personalizado (actual)</p>
                   <p className="text-xs text-muted-foreground">
-                    Este requisito usa un campo no catalogado. Se conservará si guarda sin elegir otro.
+                    Este requisito usa un campo no catalogado. Se conservará si guarda sin elegir
+                    otro.
                   </p>
                 </div>
               ) : (
                 <div className="flex flex-col gap-2">
                   <Label>Campo a validar *</Label>
-                  <div role="radiogroup" aria-label="Campo a validar" className="grid gap-2 sm:grid-cols-2">
+                  <div
+                    role="radiogroup"
+                    aria-label="Campo a validar"
+                    className="grid gap-2 sm:grid-cols-2"
+                  >
                     {camposDelGrupo.map((c) => {
                       const seleccionado = datos.campo === c.valor;
                       return (
@@ -527,7 +601,9 @@ export function FormularioRequisito({
                         >
                           <span className="flex w-full items-center justify-between gap-2">
                             <span className="text-sm font-medium">{c.etiqueta}</span>
-                            {seleccionado ? <CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden /> : null}
+                            {seleccionado ? (
+                              <CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden />
+                            ) : null}
                           </span>
                           <span className="text-xs text-muted-foreground">Ej. {c.ejemplo}</span>
                         </button>
@@ -542,11 +618,18 @@ export function FormularioRequisito({
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                   <Label>Comparación *</Label>
-                  <Select value={datos.operador} onValueChange={(v) => setDatos((d) => ({ ...d, operador: v }))}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                  <Select
+                    value={datos.operador}
+                    onValueChange={(v) => setDatos((d) => ({ ...d, operador: v }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
                     <SelectContent>
                       {OPERADORES.map(([valor, texto]) => (
-                        <SelectItem key={valor} value={valor}>{texto}</SelectItem>
+                        <SelectItem key={valor} value={valor}>
+                          {texto}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -560,7 +643,11 @@ export function FormularioRequisito({
                     id="req-valor"
                     value={datos.valor}
                     maxLength={200}
-                    placeholder={campoSeleccionado?.ejemplo ? `Ej. ${campoSeleccionado.ejemplo}` : "Valor de referencia"}
+                    placeholder={
+                      campoSeleccionado?.ejemplo
+                        ? `Ej. ${campoSeleccionado.ejemplo}`
+                        : "Valor de referencia"
+                    }
                     onChange={(e) => setDatos((d) => ({ ...d, valor: e.target.value }))}
                   />
                   <p className="text-xs text-muted-foreground">
@@ -599,13 +686,19 @@ export function FormularioRequisito({
             </div>
             <div className="mt-4 grid gap-4">
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="req-just">Justificación {exigeJustificacion ? "*" : "(opcional)"}</Label>
+                <Label htmlFor="req-just">
+                  Justificación {exigeJustificacion ? "*" : "(opcional)"}
+                </Label>
                 <Textarea
                   id="req-just"
                   value={datos.justificacion}
                   maxLength={1000}
                   className={`min-h-24 ${exigeJustificacion ? "border-warning/50" : ""}`}
-                  placeholder={exigeJustificacion ? "Explique la norma o decisión institucional que lo respalda" : "Opcional"}
+                  placeholder={
+                    exigeJustificacion
+                      ? "Explique la norma o decisión institucional que lo respalda"
+                      : "Opcional"
+                  }
                   onChange={(e) => setDatos((d) => ({ ...d, justificacion: e.target.value }))}
                 />
                 <p className="text-xs text-muted-foreground">
@@ -624,16 +717,32 @@ export function FormularioRequisito({
             </div>
           </section>
 
-          {error ? <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{error}</p> : null}
+          {error ? (
+            <p
+              role="alert"
+              className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger"
+            >
+              {error}
+            </p>
+          ) : null}
         </div>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onCerrar} disabled={pendiente}>Cancelar</Button>
+          <Button type="button" variant="outline" onClick={onCerrar} disabled={pendiente}>
+            Cancelar
+          </Button>
           {!requisito ? (
-            <Button type="button" variant="outline" onClick={() => guardar(true)} disabled={pendiente}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => guardar(true)}
+              disabled={pendiente}
+            >
               Guardar y agregar otro
             </Button>
           ) : null}
-          <Button type="button" onClick={() => guardar()} disabled={pendiente}>{pendiente ? "Guardando…" : "Guardar"}</Button>
+          <Button type="button" onClick={() => guardar()} disabled={pendiente}>
+            {pendiente ? "Guardando…" : "Guardar"}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -641,7 +750,14 @@ export function FormularioRequisito({
 }
 
 const DOCUMENTO_VACIO: DatosDocumento = {
-  tipo: "", nombre: "", puestoId: null, obligatorio: false, etapa: "POSTULACION", formatos: "PDF", tamanoMax: 0, activo: true,
+  tipo: "",
+  nombre: "",
+  puestoId: null,
+  obligatorio: false,
+  etapa: "POSTULACION",
+  formatos: "PDF",
+  tamanoMax: 0,
+  activo: true,
   requiereJuridica: false,
 };
 
@@ -677,9 +793,10 @@ function FormularioDocumento({
   );
   const [error, setError] = useState<string | null>(null);
   const [pendiente, iniciar] = useTransition();
-  const formatos = FORMATOS_DOCUMENTO.includes(datos.formatos) || !datos.formatos
-    ? FORMATOS_DOCUMENTO
-    : [datos.formatos, ...FORMATOS_DOCUMENTO];
+  const formatos =
+    FORMATOS_DOCUMENTO.includes(datos.formatos) || !datos.formatos
+      ? FORMATOS_DOCUMENTO
+      : [datos.formatos, ...FORMATOS_DOCUMENTO];
   const tamanoMb = datos.tamanoMax > 0 ? Number((datos.tamanoMax / (1024 * 1024)).toFixed(2)) : 0;
 
   function guardar() {
@@ -701,9 +818,12 @@ function FormularioDocumento({
     <Dialog open onOpenChange={(v) => (!v && !pendiente ? onCerrar() : undefined)}>
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{documento ? "Editar documento" : "Agregar documento requerido"}</DialogTitle>
+          <DialogTitle>
+            {documento ? "Editar documento" : "Agregar documento requerido"}
+          </DialogTitle>
           <DialogDescription>
-            Indique en qué etapa se pide, a quién aplica y si es obligatorio. Puede asociarlo a todo el período o a un cargo.
+            Indique en qué etapa se pide, a quién aplica y si es obligatorio. Puede asociarlo a todo
+            el período o a un cargo.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4">
@@ -737,10 +857,14 @@ function FormularioDocumento({
                   value={datos.etapa}
                   onValueChange={(v) => setDatos((d) => ({ ...d, etapa: v as EtapaDocumento }))}
                 >
-                  <SelectTrigger id="doc-etapa"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="doc-etapa">
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     {(Object.keys(ETAPA_DOCUMENTO) as EtapaDocumento[]).map((e) => (
-                      <SelectItem key={e} value={e}>{ETAPA_DOCUMENTO[e]}</SelectItem>
+                      <SelectItem key={e} value={e}>
+                        {ETAPA_DOCUMENTO[e]}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -749,13 +873,19 @@ function FormularioDocumento({
                 <Label htmlFor="doc-puesto">Alcance (opcional)</Label>
                 <Select
                   value={datos.puestoId ?? "todos"}
-                  onValueChange={(v) => setDatos((d) => ({ ...d, puestoId: v === "todos" ? null : v }))}
+                  onValueChange={(v) =>
+                    setDatos((d) => ({ ...d, puestoId: v === "todos" ? null : v }))
+                  }
                 >
-                  <SelectTrigger id="doc-puesto"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="doc-puesto">
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="todos">Todo el período</SelectItem>
                     {puestos.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>{p.titulo}</SelectItem>
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.titulo}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -772,10 +902,14 @@ function FormularioDocumento({
                   value={datos.formatos || "PDF"}
                   onValueChange={(v) => setDatos((d) => ({ ...d, formatos: v }))}
                 >
-                  <SelectTrigger id="doc-formatos"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="doc-formatos">
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     {formatos.map((f) => (
-                      <SelectItem key={f} value={f}>{f}</SelectItem>
+                      <SelectItem key={f} value={f}>
+                        {f}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -791,7 +925,10 @@ function FormularioDocumento({
                   onChange={(e) =>
                     setDatos((d) => ({
                       ...d,
-                      tamanoMax: Math.max(0, Math.round((Number(e.target.value) || 0) * 1024 * 1024)),
+                      tamanoMax: Math.max(
+                        0,
+                        Math.round((Number(e.target.value) || 0) * 1024 * 1024),
+                      ),
                     }))
                   }
                 />
@@ -806,7 +943,9 @@ function FormularioDocumento({
                 />
                 <span>
                   <span className="font-medium">Documento obligatorio</span>
-                  <span className="block text-xs text-muted-foreground">Si falta, el expediente no puede completar la etapa.</span>
+                  <span className="block text-xs text-muted-foreground">
+                    Si falta, el expediente no puede completar la etapa.
+                  </span>
                 </span>
               </label>
               <label className="flex items-start gap-2 text-sm">
@@ -832,12 +971,21 @@ function FormularioDocumento({
           </section>
 
           {error ? (
-            <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{error}</p>
+            <p
+              role="alert"
+              className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger"
+            >
+              {error}
+            </p>
           ) : null}
         </div>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onCerrar} disabled={pendiente}>Cancelar</Button>
-          <Button type="button" onClick={guardar} disabled={pendiente}>{pendiente ? "Guardando…" : "Guardar"}</Button>
+          <Button type="button" variant="outline" onClick={onCerrar} disabled={pendiente}>
+            Cancelar
+          </Button>
+          <Button type="button" onClick={guardar} disabled={pendiente}>
+            {pendiente ? "Guardando…" : "Guardar"}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -849,12 +997,18 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
   const router = useRouter();
   const gestiona = tienePermiso(session?.user?.permisos, "postulacion.gestionar_periodos");
   const [puestoForm, setPuestoForm] = useState<{ puesto: Puesto | null } | null>(null);
-  const [requisitoForm, setRequisitoForm] = useState<{ puestoId: string; requisito: Requisito | null } | null>(null);
-  const [documentoForm, setDocumentoForm] = useState<{ documento: DocumentoRequerido | null } | null>(null);
+  const [requisitoForm, setRequisitoForm] = useState<{
+    puestoId: string;
+    requisito: Requisito | null;
+  } | null>(null);
+  const [documentoForm, setDocumentoForm] = useState<{
+    documento: DocumentoRequerido | null;
+  } | null>(null);
   const [editarPeriodo, setEditarPeriodo] = useState(false);
   const [copiar, setCopiar] = useState(false);
   const [exportando, setExportando] = useState(false);
   const [pendiente, iniciar] = useTransition();
+  const [errorConfirmacion, setErrorConfirmacion] = useState<string | null>(null);
   const [confirmacion, setConfirmacion] = useState<{
     titulo: string;
     descripcion: string;
@@ -870,10 +1024,11 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
   });
 
   function ejecutar(fn: () => Promise<{ ok: boolean; error?: string }>, exito: string) {
+    setErrorConfirmacion(null);
     iniciar(async () => {
       const r = await fn();
       if (!r.ok) {
-        toast.error(r.error ?? "No fue posible completar la acción.");
+        setErrorConfirmacion(r.error ?? "No fue posible completar la acción.");
         return;
       }
       toast.success(exito);
@@ -883,6 +1038,7 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
   }
 
   function pedirConfirmacion(c: NonNullable<typeof confirmacion>) {
+    setErrorConfirmacion(null);
     setConfirmacion(c);
   }
 
@@ -908,7 +1064,9 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
   const editable = gestiona && data.estado === "BORRADOR";
   const idPeriodo = data.id;
   const nombrePuesto = (id: string | null) =>
-    id ? data.puestosDetalle.find((p) => p.id === id)?.titulo ?? "Cargo del período" : "Todo el período";
+    id
+      ? (data.puestosDetalle.find((p) => p.id === id)?.titulo ?? "Cargo del período")
+      : "Todo el período";
 
   async function exportar() {
     setExportando(true);
@@ -922,9 +1080,14 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
   return (
     <PageLayout
       title={data.nombre}
-      description={data.descripcion || "Cargos convocados, requisitos y documentos de la convocatoria."}
+      description={
+        data.descripcion || "Cargos convocados, requisitos y documentos de la convocatoria."
+      }
       migas={
-        <Link href="/captacion/periodos" className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-primary hover:underline">
+        <Link
+          href="/captacion/periodos"
+          className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+        >
           <ArrowLeft className="size-4" aria-hidden /> Volver a Períodos de captación
         </Link>
       }
@@ -932,37 +1095,51 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
         <div className="flex flex-col items-start gap-2 sm:items-end">
           <StatusBadge texto={e.texto} tono={e.tono} />
           {editable ? (
-            <Button type="button" variant="outline" size="sm" onClick={() => setEditarPeriodo(true)}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setEditarPeriodo(true)}
+            >
               <Pencil aria-hidden /> Editar período
             </Button>
           ) : null}
         </div>
       }
     >
-      <section className="rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-5" aria-label="Resumen del período">
+      <section
+        className="rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-5"
+        aria-label="Resumen del período"
+      >
         <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <dt className="text-xs uppercase tracking-wide text-muted-foreground">Apertura</dt>
-            <dd className="font-medium">{fecha(data.fechaApertura)}</dd>
+            <dd className="font-medium">{formatearFechaHora(data.fechaApertura)}</dd>
           </div>
           <div>
             <dt className="text-xs uppercase tracking-wide text-muted-foreground">Cierre</dt>
-            <dd className="font-medium">{fecha(data.fechaCierre)}</dd>
+            <dd className="font-medium">{formatearFechaHora(data.fechaCierre)}</dd>
           </div>
           <div>
             <dt className="text-xs uppercase tracking-wide text-muted-foreground">Alternativas</dt>
-            <dd className="font-medium">{data.permiteAlternativas ? `Hasta ${data.maxAlternativas}` : "No"}</dd>
+            <dd className="font-medium">
+              {data.permiteAlternativas ? `Hasta ${data.maxAlternativas}` : "No"}
+            </dd>
           </div>
           <div>
-            <dt className="text-xs uppercase tracking-wide text-muted-foreground">El postulante elige cargo</dt>
-            <dd className="font-medium">{data.permitePostulanteElegir ? "Sí" : "No, lo asigna Captación"}</dd>
+            <dt className="text-xs uppercase tracking-wide text-muted-foreground">
+              El postulante elige cargo
+            </dt>
+            <dd className="font-medium">
+              {data.permitePostulanteElegir ? "Sí" : "No, lo asigna Captación"}
+            </dd>
           </div>
         </dl>
         {data.estado === "BORRADOR" ? (
           <p className="mt-4 flex items-start gap-2 border-t pt-3 text-sm text-muted-foreground">
             <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-            Este período está en borrador: puede ajustar fechas, cargos, requisitos y documentos. Al abrirlo, la
-            configuración quedará congelada.
+            Este período está en borrador: puede ajustar fechas, cargos, requisitos y documentos. Al
+            abrirlo, la configuración quedará congelada.
           </p>
         ) : (
           <p className="mt-4 flex items-start gap-2 border-t pt-3 text-sm text-muted-foreground">
@@ -1009,7 +1186,13 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
               <DoorClosed aria-hidden /> Cerrar período
             </Button>
           ) : null}
-          <Button type="button" variant="outline" size="sm" onClick={() => void exportar()} disabled={exportando}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void exportar()}
+            disabled={exportando}
+          >
             <Download aria-hidden /> {exportando ? "Generando…" : "Exportar reporte"}
           </Button>
           {gestiona ? (
@@ -1024,10 +1207,16 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
 
       <Tabs defaultValue="cargos" className="gap-4">
         <TabsList className="h-auto w-max min-w-full justify-start gap-1 rounded-xl border bg-muted/30 p-1 sm:min-w-0">
-          <TabsTrigger value="cargos" className="min-h-10 rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+          <TabsTrigger
+            value="cargos"
+            className="min-h-10 rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm"
+          >
             <Users aria-hidden /> Cargos ({data.puestosDetalle.length})
           </TabsTrigger>
-          <TabsTrigger value="documentos" className="min-h-10 rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+          <TabsTrigger
+            value="documentos"
+            className="min-h-10 rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm"
+          >
             <FileText aria-hidden /> Documentos ({data.documentos.length})
           </TabsTrigger>
         </TabsList>
@@ -1037,7 +1226,8 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
             <div>
               <h2 className="text-base font-semibold">Cargos convocados</h2>
               <p className="text-sm text-muted-foreground">
-                Cada cargo convocado define el cargo, la oficina, las plazas y los requisitos que se evaluarán.
+                Cada cargo convocado define el cargo, la oficina, las plazas y los requisitos que se
+                evaluarán.
               </p>
             </div>
             {editable ? (
@@ -1066,37 +1256,50 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
           <ul className="flex flex-col gap-4">
             {data.puestosDetalle.map((p) => {
               const nombres = p.nombres ?? {};
-              const oficina = [
-                nombres.direccion_general,
-                nombres.direccion_linea,
-                nombres.coordinacion,
-              ]
+              const oficina = oficinaDesdeNombres(nombres, p.ubicacion || "");
+              const clasificacion = [nombres.cargo_especifico, nombres.tipo_nomina]
                 .filter(Boolean)
-                .join(" › ") || nombres.dependencia || p.ubicacion || "";
-              const clasificacion = [nombres.cargo_especifico, nombres.tipo_nomina].filter(Boolean).join(" · ");
+                .join(" · ");
               return (
-                <li key={p.id} className="rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-5">
+                <li
+                  key={p.id}
+                  className="rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-5"
+                >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-lg font-semibold">{p.titulo}</h3>
-                        {p.cargoId === null ? <StatusBadge texto="Sin catalogar" tono="warning" /> : null}
+                        {p.cargoId === null ? (
+                          <StatusBadge texto="Sin catalogar" tono="warning" />
+                        ) : null}
                         {!p.activo ? <StatusBadge texto="Inactivo" tono="neutral" /> : null}
                       </div>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        {[p.codigo || "", `${p.plazas} ${p.plazas === 1 ? "plaza" : "plazas"}`].filter(Boolean).join(" · ")}
+                        {[p.codigo || "", `${p.plazas} ${p.plazas === 1 ? "plaza" : "plazas"}`]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </p>
                       {oficina ? (
                         <p className="mt-1 flex items-start gap-1.5 text-sm">
-                          <Building2 className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                          <Building2
+                            className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                            aria-hidden
+                          />
                           <span className="break-words">{oficina}</span>
                         </p>
                       ) : null}
-                      {clasificacion ? <p className="mt-1 text-sm text-muted-foreground">{clasificacion}</p> : null}
+                      {clasificacion ? (
+                        <p className="mt-1 text-sm text-muted-foreground">{clasificacion}</p>
+                      ) : null}
                     </div>
                     {editable ? (
                       <div className="flex flex-wrap gap-2">
-                        <Button type="button" variant="outline" size="sm" onClick={() => setPuestoForm({ puesto: p })}>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setPuestoForm({ puesto: p })}
+                        >
                           <Pencil aria-hidden /> Editar cargo
                         </Button>
                         <Button
@@ -1138,25 +1341,34 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
                     </div>
                     {(p.requisitosDetalle ?? []).length === 0 ? (
                       <p className="mt-2 text-sm italic text-muted-foreground">
-                        Sin requisitos configurados: todas las postulaciones quedarán como «No evaluable».
+                        Sin requisitos configurados: todas las postulaciones quedarán como «No
+                        evaluable».
                       </p>
                     ) : (
                       <ul className="mt-3 flex flex-col divide-y rounded-lg border border-border/60">
                         {(p.requisitosDetalle ?? []).map((r) => {
                           const cat = CATEGORIA_REQUISITO[r.categoria];
                           return (
-                            <li key={r.id} className="flex flex-wrap items-start justify-between gap-3 p-3">
+                            <li
+                              key={r.id}
+                              className="flex flex-wrap items-start justify-between gap-3 p-3"
+                            >
                               <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <StatusBadge texto={cat.texto} tono={cat.tono} />
                                   <span className="text-sm font-medium">
-                                    {etiquetaCampoRequisito(r.campo)} {textoOperadorRequisito(r.operador).toLowerCase()}
+                                    {etiquetaCampoRequisito(r.campo)}{" "}
+                                    {textoOperadorRequisito(r.operador).toLowerCase()}
                                     {r.valor ? ` ${r.valor}` : ""}
                                   </span>
                                 </div>
-                                <p className="mt-1 text-sm text-muted-foreground">{r.descripcion}</p>
+                                <p className="mt-1 text-sm text-muted-foreground">
+                                  {r.descripcion}
+                                </p>
                                 {r.justificacion ? (
-                                  <p className="mt-1 text-xs text-muted-foreground">Justificación: {r.justificacion}</p>
+                                  <p className="mt-1 text-xs text-muted-foreground">
+                                    Justificación: {r.justificacion}
+                                  </p>
                                 ) : null}
                               </div>
                               {editable ? (
@@ -1165,7 +1377,9 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
                                     type="button"
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => setRequisitoForm({ puestoId: p.id, requisito: r })}
+                                    onClick={() =>
+                                      setRequisitoForm({ puestoId: p.id, requisito: r })
+                                    }
                                   >
                                     <Pencil aria-hidden /> Editar
                                   </Button>
@@ -1206,11 +1420,16 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
             <div>
               <h2 className="text-base font-semibold">Documentos requeridos</h2>
               <p className="text-sm text-muted-foreground">
-                Indique qué documentos se solicitarán, en qué etapa y si aplican a todo el período o a un cargo.
+                Indique qué documentos se solicitarán, en qué etapa y si aplican a todo el período o
+                a un cargo.
               </p>
             </div>
             {editable ? (
-              <Button type="button" variant="outline" onClick={() => setDocumentoForm({ documento: null })}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDocumentoForm({ documento: null })}
+              >
                 <Plus aria-hidden /> Agregar documento
               </Button>
             ) : null}
@@ -1237,7 +1456,9 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
                       ) : (
                         <StatusBadge texto="Opcional" tono="neutral" />
                       )}
-                      {d.requiereJuridica ? <StatusBadge texto="Exigencia legal" tono="info" /> : null}
+                      {d.requiereJuridica ? (
+                        <StatusBadge texto="Exigencia legal" tono="info" />
+                      ) : null}
                       {!d.activo ? <StatusBadge texto="Inactivo" tono="neutral" /> : null}
                     </div>
                     <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm text-muted-foreground sm:grid-cols-2 lg:grid-cols-4">
@@ -1258,7 +1479,9 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
                         <dd className="font-medium text-foreground">
                           {[
                             d.formatos || "Sin formato",
-                            d.tamanoMax > 0 ? `${(d.tamanoMax / (1024 * 1024)).toFixed(1)} MB` : "sin límite",
+                            d.tamanoMax > 0
+                              ? `${(d.tamanoMax / (1024 * 1024)).toFixed(1)} MB`
+                              : "sin límite",
                           ].join(" · ")}
                         </dd>
                       </div>
@@ -1266,7 +1489,12 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
                   </div>
                   {editable ? (
                     <div className="flex flex-wrap gap-2">
-                      <Button type="button" variant="outline" size="sm" onClick={() => setDocumentoForm({ documento: d })}>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setDocumentoForm({ documento: d })}
+                      >
                         <Pencil aria-hidden /> Editar
                       </Button>
                       <Button
@@ -1346,10 +1574,14 @@ export function PeriodoDetalleView({ periodoId }: { periodoId: string }) {
         etiquetaConfirmar={confirmacion?.etiqueta}
         peligro={confirmacion?.peligro}
         pendiente={pendiente}
+        error={errorConfirmacion}
         onConfirmar={() => {
           if (confirmacion) ejecutar(confirmacion.accion, confirmacion.exito);
         }}
-        onCancelar={() => setConfirmacion(null)}
+        onCancelar={() => {
+          setConfirmacion(null);
+          setErrorConfirmacion(null);
+        }}
       />
     </PageLayout>
   );

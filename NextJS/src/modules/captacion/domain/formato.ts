@@ -48,3 +48,17 @@ export function describirActor(tipo: string, cedula: string, nombre?: string | n
   if (nombre) return cedula ? `${nombre} (C.I. ${cedula})` : nombre;
   return cedula ? `Personal (C.I. ${cedula})` : "Personal";
 }
+
+/** Oficina legible a partir de los nombres resueltos de la estructura organizativa. */
+export function oficinaDesdeNombres(
+  nombres: Record<string, string | undefined> | null | undefined,
+  respaldo = "",
+): string {
+  const partes = [
+    nombres?.direccion_general,
+    nombres?.direccion_linea,
+    nombres?.coordinacion,
+    nombres?.dependencia,
+  ].filter(Boolean);
+  return partes.length > 0 ? partes.join(" › ") : respaldo;
+}

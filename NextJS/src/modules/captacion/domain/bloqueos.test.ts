@@ -7,7 +7,17 @@ describe("bloqueos", () => {
     expect(pestanaDeBloqueo("Otra cosa")).toBeNull();
   });
   it("agrupa causas repetidas", () => {
-    const a = { destino: "X", etiqueta: "A", requiereMotivo: false, requierePropuesta: false, bloqueada: true, motivoBloqueo: "Falta la foto.", sugerida: false };
-    expect(bloqueosVisibles([a, { ...a, destino: "Y" }, { ...a, bloqueada: false }])).toHaveLength(1);
+    const a = {
+      destino: "X",
+      etiqueta: "A",
+      requiereMotivo: false,
+      requierePropuesta: false,
+      bloqueada: true,
+      motivoBloqueo: "Falta la foto.",
+      sugerida: false,
+    };
+    expect(bloqueosVisibles([a, { ...a, destino: "Y" }, { ...a, bloqueada: false }])).toHaveLength(
+      1,
+    );
   });
 });

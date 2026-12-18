@@ -11,15 +11,25 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { StatusBadge } from "@/shared/ui/components/status-badge";
 import { VistaCargando, VistaError, VistaVacia } from "@/shared/ui/components/vista-estados";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/components/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/components/select";
 import { tienePermiso } from "@/shared/lib/evaluador-iam";
+import { PERMISOS_POSTULACION } from "@/shared/lib/permisos-postulacion";
 import {
   ESTADO_VERIFICACION,
   ETAPA_DOCUMENTO,
   type EstadoVerificacion,
   type VerificacionDocumentoDTO,
 } from "../../domain/periodo";
-import { marcarVerificacionAction, verificacionDocumentalAction } from "../../infrastructure/actions/periodos-actions";
+import {
+  marcarVerificacionAction,
+  verificacionDocumentalAction,
+} from "../../infrastructure/actions/periodos-actions";
 import { PanelExcepcionesDocumentales } from "./panel-excepciones-documentales";
 
 function FilaVerificacion({
@@ -45,7 +55,12 @@ function FilaVerificacion({
   function guardar() {
     setError(null);
     iniciar(async () => {
-      const r = await marcarVerificacionAction(expedienteId, doc.documentoRequeridoId, estado, observaciones);
+      const r = await marcarVerificacionAction(
+        expedienteId,
+        doc.documentoRequeridoId,
+        estado,
+        observaciones,
+      );
       if (!r.ok) return setError(r.error);
       toast.success("Verificación guardada.");
       onGuardado();
@@ -83,7 +98,14 @@ function FilaVerificacion({
             icono={doc.estado === "VERIFICADO" ? CheckCircle2 : undefined}
           />
           {puede ? (
-            <Button type="button" variant="outline" size="sm" onClick={onToggle} aria-expanded={abierto} aria-controls={idForm}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onToggle}
+              aria-expanded={abierto}
+              aria-controls={abierto ? idForm : undefined}
+            >
               {abierto ? "Cerrar" : doc.estado === "PENDIENTE" ? "Verificar" : "Corregir"}
             </Button>
           ) : null}
@@ -92,14 +114,21 @@ function FilaVerificacion({
       {puede && abierto ? (
         <div id={idForm} className="mt-4 flex flex-col gap-3 border-t pt-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`ver-estado-${doc.documentoRequeridoId}`}>Estado de la verificación</Label>
+            <Label htmlFor={`ver-estado-${doc.documentoRequeridoId}`}>
+              Estado de la verificación
+            </Label>
             <Select value={estado} onValueChange={(v) => setEstado(v as EstadoVerificacion)}>
-              <SelectTrigger id={`ver-estado-${doc.documentoRequeridoId}`} className="w-full sm:w-64">
+              <SelectTrigger
+                id={`ver-estado-${doc.documentoRequeridoId}`}
+                className="w-full sm:w-64"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {(Object.keys(ESTADO_VERIFICACION) as EstadoVerificacion[]).map((e) => (
-                  <SelectItem key={e} value={e}>{ESTADO_VERIFICACION[e].texto}</SelectItem>
+                  <SelectItem key={e} value={e}>
+                    {ESTADO_VERIFICACION[e].texto}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -115,10 +144,19 @@ function FilaVerificacion({
             />
           </div>
           {error ? (
-            <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{error}</p>
+            <p
+              role="alert"
+              className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger"
+            >
+              {error}
+            </p>
           ) : null}
           <Button type="button" className="w-full sm:w-fit" onClick={guardar} disabled={pendiente}>
-            {pendiente ? <Loader2 className="animate-spin" aria-hidden /> : <CheckCircle2 aria-hidden />}
+            {pendiente ? (
+              <Loader2 className="animate-spin" aria-hidden />
+            ) : (
+              <CheckCircle2 aria-hidden />
+            )}
             Guardar verificación
           </Button>
         </div>
@@ -130,14 +168,25 @@ function FilaVerificacion({
 /** Verificación documental: pendientes primero y cada documento se verifica en su propia fila plegable. */
 export function SeccionVerificacionDocumental({ expedienteId }: { expedienteId: string }) {
   const { data: session } = useSession();
-  const puede = tienePermiso(session?.user?.permisos, "postulacion.verificar");
+  const puede = tienePermiso(session?.user?.permisos, PERMISOS_POSTULACION.verificar);
   const [abierto, setAbierto] = useState<string | null>(null);
-  const { data, error, isLoading, mutate } = useSWR(["verificacion-documental", expedienteId], async () => {
-    const r = await verificacionDocumentalAction(expedienteId);
-    if (!r.ok) throw new Error(r.error);
-    return r.data;
-  });
+  const { data, error, isLoading, mutate } = useSWR(
+    puede ? ["verificacion-documental", expedienteId] : null,
+    async () => {
+      const r = await verificacionDocumentalAction(expedienteId);
+      if (!r.ok) throw new Error(r.error);
+      return r.data;
+    },
+  );
 
+  if (!puede) {
+    return (
+      <p className="rounded-xl border border-border/70 bg-card p-4 text-sm text-muted-foreground">
+        Su perfil puede consultar los documentos del expediente; la verificación documental la
+        realiza Captación con permiso de verificación.
+      </p>
+    );
+  }
   if (isLoading) return <VistaCargando mensaje="Cargando la verificación documental…" />;
   if (error || !data) {
     return (
@@ -157,30 +206,41 @@ export function SeccionVerificacionDocumental({ expedienteId }: { expedienteId: 
   }
 
   const pendientes = data.filter((d) => d.estado === "PENDIENTE").length;
-  const ordenados = [...data].sort((a, b) => Number(a.estado !== "PENDIENTE") - Number(b.estado !== "PENDIENTE"));
+  const ordenados = [...data].sort(
+    (a, b) => Number(a.estado !== "PENDIENTE") - Number(b.estado !== "PENDIENTE"),
+  );
   return (
     <section className="flex flex-col gap-4" aria-label="Verificación documental">
       <div className="rounded-xl border border-border/70 bg-card p-4 shadow-sm">
         <h3 className="text-base font-semibold">Verificación documental</h3>
         <p className="mt-1 text-sm text-muted-foreground">
           {data.length} {data.length === 1 ? "documento" : "documentos"} · {pendientes} pendiente
-          {pendientes === 1 ? "" : "s"}. Abra cada documento para marcarlo como verificado, rechazado o no aplica.
+          {pendientes === 1 ? "" : "s"}. Abra cada documento para marcarlo como verificado,
+          rechazado o no aplica.
         </p>
       </div>
       <ul className="flex flex-col gap-3">
         {ordenados.map((d) => (
           <FilaVerificacion
-            key={d.documentoRequeridoId}
+            key={`${d.documentoRequeridoId}-${abierto === d.documentoRequeridoId ? "abierta" : "cerrada"}-${d.estado}`}
             expedienteId={expedienteId}
             doc={d}
             puede={puede}
             abierto={abierto === d.documentoRequeridoId}
-            onToggle={() => setAbierto((actual) => (actual === d.documentoRequeridoId ? null : d.documentoRequeridoId))}
+            onToggle={() =>
+              setAbierto((actual) =>
+                actual === d.documentoRequeridoId ? null : d.documentoRequeridoId,
+              )
+            }
             onGuardado={() => void mutate()}
           />
         ))}
       </ul>
-      <PanelExcepcionesDocumentales expedienteId={expedienteId} documentos={data} onCambio={() => void mutate()} />
+      <PanelExcepcionesDocumentales
+        expedienteId={expedienteId}
+        documentos={data}
+        onCambio={() => void mutate()}
+      />
     </section>
   );
 }

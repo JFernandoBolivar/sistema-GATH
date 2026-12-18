@@ -32,7 +32,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { filtrarMenuPorPermisos } from "@/shared/lib/permiso-menu";
-import { ContadorMenuNotificaciones, moduloDeRutaNotificaciones } from "@/modules/notificaciones/ui/contador-menu-notificaciones";
+import {
+  ContadorMenuNotificaciones,
+  moduloDeRutaNotificaciones,
+} from "@/modules/notificaciones/ui/contador-menu-notificaciones";
 import {
   RUTA_AUDITORIA,
   RUTA_AUTOGESTION_CONFIG,
@@ -217,19 +220,16 @@ export function AppSidebarSecurity() {
                       </>
                     ) : (
                       <>
-                      <SidebarMenuButton asChild>
-                        <Link
-                          href={item.url}
-                          className="flex items-center text-sm"
-                        >
-                          <item.icon className="h-[32px]" />
-                          <span>{item.title}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                      {(() => {
-                        const modulo = moduloDeRutaNotificaciones(item.url);
-                        return modulo ? <ContadorMenuNotificaciones modulo={modulo} /> : null;
-                      })()}
+                        <SidebarMenuButton asChild>
+                          <Link href={item.url} className="flex items-center text-sm">
+                            <item.icon className="h-[32px]" />
+                            <span>{item.title}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                        {(() => {
+                          const modulo = moduloDeRutaNotificaciones(item.url);
+                          return modulo ? <ContadorMenuNotificaciones modulo={modulo} /> : null;
+                        })()}
                       </>
                     )}
                   </SidebarMenuItem>
@@ -240,7 +240,7 @@ export function AppSidebarSecurity() {
         </SidebarGroup>
         <SidebarFooter>
           {!session ? (
-            <div className="p-2 border-b-3 rounded-2xl flex flex-col gap-2">
+            <div className="p-2 rounded-2xl border border-sidebar-border/60 flex flex-col gap-2">
               <div className="flex flex-col gap-2">
                 <Skeleton className="w-full p-2 bg-gray-200 animate-pulse" />
                 <Skeleton className="w-full p-2 bg-gray-200 animate-pulse" />
@@ -251,17 +251,18 @@ export function AppSidebarSecurity() {
               </div>
             </div>
           ) : (
-            <div className="p-2 border-b-3 rounded-2xl ">
+            <div className="p-2 rounded-2xl border border-sidebar-border/60 ">
               <div className="flex flex-col">
                 <p className="font-semibold">{session.user.name}</p>
-                <h2 className="text-sm text-muted-foreground font-bold">
+                <p className="text-sm text-muted-foreground font-bold">
                   C.I: {session.user.cedula}
-                </h2>
+                </p>
               </div>
               <div className="flex flex-col">
-                <h2 className="font-semibold">
-                  Rol: {session.user.role?.nombre_visible || session.user.role?.nombre_rol || "Sin Rol"}
-                </h2>
+                <p className="font-semibold">
+                  Rol:{" "}
+                  {session.user.role?.nombre_visible || session.user.role?.nombre_rol || "Sin Rol"}
+                </p>
               </div>
             </div>
           )}

@@ -20,6 +20,7 @@ from apps.postulacion.domain.entities.constancia import ConstanciaPresupuestaria
 from apps.postulacion.domain.entities.punto_cuenta_ingreso import PuntoCuentaIngreso
 from apps.postulacion.domain.entities.reserva import ReservaPuesto
 from apps.postulacion.domain.entities.vacantes import PuestoVacante
+from apps.postulacion.domain.services.coincidencia_propuesta import propuesta_coincide_con_puesto
 from apps.postulacion.domain.services.contacto import contacto_atrasado, contacto_pendiente
 from apps.postulacion.domain.services.maquina_estados import (
     P_ABRIR_EXPEDIENTE,
@@ -314,20 +315,23 @@ def nombres_de_propuesta_expediente(exp: ExpedientePostulacion) -> dict[str, str
     ))
 
 
-def propuesta_coincide_con_puesto(exp: ExpedientePostulacion, puesto: PuestoVacante | None) -> bool:
-    """False si la plaza reservada tiene un cargo u oficina distinto al de la propuesta de Captación."""
-    if puesto is None:
-        return True
-    comparaciones = (
-        (exp.cargo_propuesto_id, puesto.cargo_id),
-        (exp.cargo_especifico_propuesto_id, puesto.cargo_especifico_id),
-        (exp.tipo_nomina_propuesto_id, puesto.tipo_nomina_id),
-        (exp.dependencia_id, puesto.dependencia_id),
-        (exp.direccion_general_id, puesto.direccion_general_id),
-        (exp.direccion_linea_id, puesto.direccion_linea_id),
-        (exp.coordinacion_id, puesto.coordinacion_id),
-    )
-    return all(propuesta is None or propuesta == real for propuesta, real in comparaciones)
+def nombres_de_puestos_convocados(puestos) -> dict[str, dict[str, str]]:
+    """Nombres de catálogo de todos los puestos de un período en lote (una consulta por catálogo)."""
+    from apps.postulacion.domain.entities.bandeja import PropuestaCatalogo
+    from apps.postulacion.infrastructure.repositories.repo_postulacion_orm import CatalogoPropuestaORM
+    if not puestos:
+        return {}
+    propuestas = [
+        PropuestaCatalogo(
+            cargo_propuesto_id=p.cargo_id, cargo_especifico_propuesto_id=p.cargo_especifico_id,
+            tipo_nomina_propuesto_id=p.tipo_nomina_id, dependencia_id=p.dependencia_id,
+            direccion_general_id=p.direccion_general_id, direccion_linea_id=p.direccion_linea_id,
+            coordinacion_id=p.coordinacion_id,
+        )
+        for p in puestos
+    ]
+    resultados = CatalogoPropuestaORM().nombres_de_propuestas(propuestas)
+    return {p.id: resultado for p, resultado in zip(puestos, resultados)}
 
 
 def a_dict_detalle_captacion(d: DetalleCaptacion) -> dict:
@@ -440,14 +444,14 @@ def a_dict_puesto(p: PuestoVacante | None) -> dict | None:
     if p is None:
         return None
     return {
-        'id': p.id, 'codigo': p.codigo, 'vacante': p.vacante,
-        'cargo': {'id': p.cargo_id, 'nombre': p.cargo_nombre},
-        'cargo_especifico': {'id': p.cargo_especifico_id, 'nombre': p.cargo_especifico_nombre},
-        'tipo_nomina': {'id': p.tipo_nomina_id, 'nombre': p.tipo_nomina_nombre},
-        'dependencia': {'id': p.dependencia_id, 'nombre': p.dependencia_nombre},
-        'direccion_general': {'id': p.direccion_general_id, 'nombre': p.direccion_general_nombre},
-        'direccion_linea': {'id': p.direccion_linea_id, 'nombre': p.direccion_linea_nombre},
-        'coordinacion': {'id': p.coordinacion_id, 'nombre': p.coordinacion_nombre},
+        'id': p.id, 'codigo': p.codigo or '', 'vacante': bool(p.vacante),
+        'cargo': {'id': p.cargo_id, 'nombre': p.cargo_nombre or ''},
+        'cargo_especifico': {'id': p.cargo_especifico_id, 'nombre': p.cargo_especifico_nombre or ''},
+        'tipo_nomina': {'id': p.tipo_nomina_id, 'nombre': p.tipo_nomina_nombre or ''},
+        'dependencia': {'id': p.dependencia_id, 'nombre': p.dependencia_nombre or ''},
+        'direccion_general': {'id': p.direccion_general_id, 'nombre': p.direccion_general_nombre or ''},
+        'direccion_linea': {'id': p.direccion_linea_id, 'nombre': p.direccion_linea_nombre or ''},
+        'coordinacion': {'id': p.coordinacion_id, 'nombre': p.coordinacion_nombre or ''},
     }
 
 

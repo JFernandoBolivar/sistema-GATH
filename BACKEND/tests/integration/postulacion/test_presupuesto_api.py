@@ -97,6 +97,35 @@ def test_vacantes_sin_propuesta_en_ids_no_filtra_y_exige_permiso(mundo, presupue
     assert presupuesto.get(f'{BASE}/solicitudes/00000000-0000-4000-8000-000000000000/vacantes/').status_code == 404
 
 
+def test_vacantes_filtros_de_clasificacion_validacion_todas_y_coincide_propuesta(mundo, presupuesto):
+    exp = crear_expediente(mundo)
+    url = f'{BASE}/solicitudes/{exp}/vacantes/'
+    especifico = mundo['p1'].denominacioncargoespecificoid_id
+    nomina = mundo['p1'].tiponominaid_id
+    r = presupuesto.get(url, {'cargo_especifico': especifico, 'tipo_nomina': nomina})
+    assert r.status_code == 200 and datos(r)['filtros']['cargo_especifico'] == especifico
+    assert datos(r)['filtros']['tipo_nomina'] == nomina and datos(r)['filtros']['de_propuesta'] is False
+    assert presupuesto.get(url, {'cargo_especifico': 'abc'}).status_code == 400
+    assert presupuesto.get(url, {'tipo_nomina': 'abc'}).status_code == 400
+    # `todas` ignora la propuesta en los grupos sin filtro explícito.
+    todas = presupuesto.get(url, {'todas': 'true'})
+    assert todas.status_code == 200 and {'C-001', 'A-LEG'} <= set(codigos_de(todas))
+    assert datos(todas)['filtros']['de_propuesta'] is False
+
+    detalle = presupuesto.get(f'{BASE}/solicitudes/{exp}/')
+    assert detalle.status_code == 200 and datos(detalle)['coincide_propuesta'] is True
+    sin_motivo = presupuesto.post(f'{BASE}/solicitudes/{exp}/reserva/', {'puesto_id': mundo['de_chofer'].pk}, format='json')
+    assert sin_motivo.status_code == 400 and codigo(sin_motivo) == 'MOTIVO_RESERVA_REQUERIDO'
+    con_motivo = presupuesto.post(
+        f'{BASE}/solicitudes/{exp}/reserva/',
+        {'puesto_id': mundo['de_chofer'].pk, 'motivo': 'Cobertura temporal de conducción'},
+        format='json',
+    )
+    assert con_motivo.status_code == 200
+    detalle = presupuesto.get(f'{BASE}/solicitudes/{exp}/')
+    assert datos(detalle)['coincide_propuesta'] is False
+
+
 # ------------------------------------------------------------------------------------------------ E-2 reserva
 def test_reservar_crea_la_reserva_con_el_vencimiento_del_parametro_y_la_refleja_en_el_detalle(mundo, presupuesto):
     exp = crear_expediente(mundo)

@@ -52,7 +52,9 @@ function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   if (!valor) return null;
   return (
     <div className="min-w-0">
-      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{etiqueta}</dt>
+      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        {etiqueta}
+      </dt>
       <dd className="break-words text-sm font-semibold">{valor}</dd>
     </div>
   );
@@ -92,8 +94,11 @@ export function DialogoPropuesta({
     oficinaTexto: inicial.oficinaTexto,
   });
 
-  const cargoNombre = nombreCargoPropuesta(inicial) || (inicial.cargoId ? "Cargo registrado en el catálogo" : "");
-  const oficinaNombre = nombreOficinaPropuesta(inicial) || (inicial.dependenciaId ? "Oficina registrada en la estructura" : "");
+  const cargoNombre =
+    nombreCargoPropuesta(inicial) || (inicial.cargoId ? "Cargo registrado en el catálogo" : "");
+  const oficinaNombre =
+    nombreOficinaPropuesta(inicial) ||
+    (inicial.dependenciaId ? "Oficina registrada en la estructura" : "");
   const nombres = inicial.nombres ?? {};
   const oficinaDetalle = [
     nombres.direccion_general,
@@ -160,8 +165,13 @@ export function DialogoPropuesta({
                 <div className="flex min-w-0 items-start gap-2">
                   <Briefcase className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
                   <div className="min-w-0">
-                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Cargo</p>
-                    <p className="break-words text-base font-semibold" data-testid="propuesta-cargo">
+                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Cargo
+                    </p>
+                    <p
+                      className="break-words text-base font-semibold"
+                      data-testid="propuesta-cargo"
+                    >
                       {cargoNombre || "Sin cargo propuesto"}
                     </p>
                   </div>
@@ -169,8 +179,13 @@ export function DialogoPropuesta({
                 <div className="flex min-w-0 items-start gap-2">
                   <Building2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
                   <div className="min-w-0">
-                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Oficina</p>
-                    <p className="break-words text-base font-semibold" data-testid="propuesta-oficina">
+                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Oficina
+                    </p>
+                    <p
+                      className="break-words text-base font-semibold"
+                      data-testid="propuesta-oficina"
+                    >
                       {oficinaNombre || "Sin oficina propuesta"}
                     </p>
                   </div>
@@ -190,8 +205,8 @@ export function DialogoPropuesta({
             </section>
             <p className="flex items-start gap-2 rounded-lg border border-border/70 bg-muted/20 p-3 text-sm text-muted-foreground">
               <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-              La propuesta se toma del cargo principal del expediente. No necesita volver a escribirla salvo que
-              desee cambiarla.
+              La propuesta se toma del cargo principal del expediente. No necesita volver a
+              escribirla salvo que desee cambiarla.
             </p>
           </div>
         ) : (
@@ -221,7 +236,10 @@ export function DialogoPropuesta({
         )}
 
         {errorVisible ? (
-          <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">
+          <p
+            role="alert"
+            className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger"
+          >
             {errorVisible}
           </p>
         ) : null}
@@ -245,7 +263,11 @@ export function DialogoPropuesta({
               >
                 {completa ? "Volver al resumen" : "Cancelar"}
               </Button>
-              <Button type="button" onClick={confirmarEdicion} disabled={pendiente || estadoCat === "cargando"}>
+              <Button
+                type="button"
+                onClick={confirmarEdicion}
+                disabled={pendiente || estadoCat === "cargando"}
+              >
                 {pendiente ? <Loader2 className="animate-spin" aria-hidden /> : null}
                 {etiquetaConfirmar}
               </Button>
@@ -255,7 +277,12 @@ export function DialogoPropuesta({
               <Button type="button" variant="outline" onClick={onCancelar} disabled={pendiente}>
                 Cancelar
               </Button>
-              <Button type="button" variant="outline" onClick={() => setEditando(true)} disabled={pendiente}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditando(true)}
+                disabled={pendiente}
+              >
                 <Pencil aria-hidden /> Cambiar cargo u oficina
               </Button>
               <Button type="button" onClick={confirmarResumen} disabled={pendiente}>

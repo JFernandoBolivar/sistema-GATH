@@ -16,14 +16,14 @@ _RELACIONES = (
 def _a_puesto(fila: AsigTrabajoModel) -> PuestoVacante:
     c = cargo_asignacion_a_entidad(fila)
     return PuestoVacante(
-        id=c.id, codigo=c.codigo, cargo_id=c.denominacion_id, cargo_nombre=c.denominacion_nombre,
-        cargo_especifico_id=c.especifica_id, cargo_especifico_nombre=c.especifica_nombre,
-        tipo_nomina_id=c.tipo_nomina_id, tipo_nomina_nombre=c.tipo_nomina_nombre,
+        id=c.id, codigo=c.codigo or '', cargo_id=c.denominacion_id, cargo_nombre=c.denominacion_nombre or '',
+        cargo_especifico_id=c.especifica_id, cargo_especifico_nombre=c.especifica_nombre or '',
+        tipo_nomina_id=c.tipo_nomina_id, tipo_nomina_nombre=c.tipo_nomina_nombre or '',
         dependencia_id=c.dependencia_id, dependencia_nombre=c.dependencia_nombre or '',
         direccion_general_id=c.direccion_general_id, direccion_general_nombre=c.direccion_general_nombre or '',
         direccion_linea_id=c.direccion_linea_id, direccion_linea_nombre=c.direccion_linea_nombre or '',
         coordinacion_id=c.coordinacion_id, coordinacion_nombre=c.coordinacion_nombre or '',
-        vacante=c.esta_vacante,
+        vacante=bool(c.esta_vacante),
     )
 
 

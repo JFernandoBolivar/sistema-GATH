@@ -21,6 +21,7 @@ from apps.postulacion.domain.entities.reserva import (
 from apps.postulacion.domain.entities.vacantes import FiltroVacantes, PuestoVacante
 from apps.postulacion.domain.errores import ConflictoConCodigo, NoEncontradoConCodigo, ValidacionConCodigo
 from apps.postulacion.domain.ports.repos import PuestosVacantes, RepoPostulacion
+from apps.postulacion.domain.services.coincidencia_propuesta import propuesta_coincide_con_puesto
 from apps.postulacion.domain.value_objects.estados import EstadoExpediente
 from core.domain.paginacion import Paginacion
 from core.domain.ports import LectorConfiguracion
@@ -61,43 +62,43 @@ class ResultadoVacantes:
 
 
 def filtro_de_vacantes(exp: ExpedientePostulacion, entrada: FiltrosVacantesEntrada) -> tuple[FiltroVacantes, bool]:
-    """Cargo y oficina de la propuesta del expediente; los criterios explícitos reemplazan al grupo correspondiente.
-    Con `todas=True` y sin criterios no se filtra por la propuesta: se muestran todas las vacantes libres."""
-    # El cargo específico y el tipo de nómina son parte de la clasificación de la propuesta y también filtran.
-    sin_criterios = (
-        entrada.cargo_id is None and not entrada.hay_oficina
-        and entrada.cargo_especifico_id is None and entrada.tipo_nomina_id is None
+    """Cargo/oficina de la propuesta; cada grupo con criterios explícitos reemplaza el grupo completo de la propuesta.
+
+    `todas=True` ignora la propuesta en los grupos sin criterios explícitos (buscar en todas las vacantes).
+    """
+    cargo_explicito = any(
+        valor is not None for valor in (
+            entrada.cargo_id, entrada.cargo_especifico_id, entrada.tipo_nomina_id,
+        )
     )
-    de_propuesta = sin_criterios and not entrada.todas
-    if sin_criterios and entrada.todas:
-        return FiltroVacantes(
-            cargo_id=None, cargo_especifico_id=None, tipo_nomina_id=None, dependencia_id=None,
-            direccion_general_id=None, direccion_linea_id=None, coordinacion_id=None, texto=entrada.texto,
-            expediente_propio_id=exp.id,
-        ), False
-    cargo = entrada.cargo_id if entrada.cargo_id is not None else exp.cargo_propuesto_id
-    especifico = (
-        entrada.cargo_especifico_id
-        if entrada.cargo_especifico_id is not None
-        else (exp.cargo_especifico_propuesto_id if de_propuesta else None)
-    )
-    nomina = (
-        entrada.tipo_nomina_id
-        if entrada.tipo_nomina_id is not None
-        else (exp.tipo_nomina_propuesto_id if de_propuesta else None)
-    )
-    if entrada.hay_oficina:
+    oficina_explicita = entrada.hay_oficina
+    de_propuesta = not entrada.todas and not cargo_explicito and not oficina_explicita
+
+    if entrada.todas or cargo_explicito:
+        cargo_id = entrada.cargo_id
+        especifico_id = entrada.cargo_especifico_id
+        nomina_id = entrada.tipo_nomina_id
+    else:
+        cargo_id = exp.cargo_propuesto_id
+        especifico_id = exp.cargo_especifico_propuesto_id
+        nomina_id = exp.tipo_nomina_propuesto_id
+
+    if entrada.todas or oficina_explicita:
         oficina = (
-            entrada.dependencia_id, entrada.direccion_general_id, entrada.direccion_linea_id, entrada.coordinacion_id,
+            entrada.dependencia_id, entrada.direccion_general_id,
+            entrada.direccion_linea_id, entrada.coordinacion_id,
         )
     else:
-        oficina = (exp.dependencia_id, exp.direccion_general_id, exp.direccion_linea_id, exp.coordinacion_id)
+        oficina = (
+            exp.dependencia_id, exp.direccion_general_id,
+            exp.direccion_linea_id, exp.coordinacion_id,
+        )
+
     return FiltroVacantes(
-        cargo_id=cargo, cargo_especifico_id=especifico, tipo_nomina_id=nomina,
+        cargo_id=cargo_id, cargo_especifico_id=especifico_id, tipo_nomina_id=nomina_id,
         dependencia_id=oficina[0], direccion_general_id=oficina[1], direccion_linea_id=oficina[2],
         coordinacion_id=oficina[3], texto=entrada.texto, expediente_propio_id=exp.id,
     ), de_propuesta
-
 
 def vacantes_del_expediente(
     repo: RepoPostulacion, puestos: PuestosVacantes, *, expediente_id: str, entrada: FiltrosVacantesEntrada,
@@ -143,7 +144,8 @@ def _exigir_sin_punto_cuenta(repo: RepoPostulacion, exp: ExpedientePostulacion, 
 
 def reservar_puesto(
     repo: RepoPostulacion, puestos: PuestosVacantes, config: LectorConfiguracion, *, expediente_id: str,
-    puesto_id: int, reservado_por: str, ahora: datetime | None = None, desde_captacion: bool = False,
+    puesto_id: int, reservado_por: str, motivo: str = '', ahora: datetime | None = None,
+    desde_captacion: bool = False,
 ) -> tuple[ReservaPuesto, ReservaPuesto | None]:
     """Reserva (o cambia la reserva) del expediente. Devuelve `(reserva_nueva, reserva_anterior_liberada | None)`.
 
@@ -176,6 +178,13 @@ def reservar_puesto(
                 f"El puesto {puesto.codigo} ya está reservado por otro expediente.", campo='puesto_id',
                 codigo='PUESTO_RESERVADO',
             )
+        if not propuesta_coincide_con_puesto(exp, puesto):
+            motivo_limpio = ' '.join((motivo or '').split())[:500]
+            if len(motivo_limpio) < 3:
+                raise ValidacionConCodigo(
+                    "La plaza reservada difiere de la propuesta de Captación: indique el motivo.",
+                    campo='motivo', codigo='MOTIVO_RESERVA_REQUERIDO',
+                )
         liberada = None
         if propia is not None:
             liberada = repo.guardar_reserva(replace(

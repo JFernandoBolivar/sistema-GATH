@@ -5,7 +5,13 @@ import useSWR from "swr";
 import { AlertTriangle, Info, Loader2, RotateCcw, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -42,6 +48,8 @@ import type { FiltrosVacantes } from "../../domain/solicitud";
 
 export interface PropuestaParaVacantes {
   cargoId: number | null;
+  cargoEspecificoId?: number | null;
+  tipoNominaId?: number | null;
   dependenciaId: number | null;
   direccionGeneralId: number | null;
   direccionLineaId?: number | null;
@@ -65,7 +73,14 @@ interface Props {
 
 const TAMANO = 6;
 
-type ClaveFiltro = "cargo" | "cargoEspecifico" | "tipoNomina" | "dependencia" | "oficina" | "direccionLinea" | "coordinacion";
+type ClaveFiltro =
+  | "cargo"
+  | "cargoEspecifico"
+  | "tipoNomina"
+  | "dependencia"
+  | "oficina"
+  | "direccionLinea"
+  | "coordinacion";
 type Seleccion = Partial<Record<ClaveFiltro, number>>;
 
 const ETIQUETAS: Record<ClaveFiltro, string> = {
@@ -137,7 +152,13 @@ export function DialogoVacantes({
   const [errorReserva, setErrorReserva] = useState<string | null>(null);
   // Filtros con opciones de catálogo; se acumulan las filas como respaldo si algún catálogo no carga.
   const [opciones, setOpciones] = useState<Record<ClaveFiltro, OpcionFiltro[]>>({
-    cargo: [], cargoEspecifico: [], tipoNomina: [], dependencia: [], oficina: [], direccionLinea: [], coordinacion: [],
+    cargo: [],
+    cargoEspecifico: [],
+    tipoNomina: [],
+    dependencia: [],
+    oficina: [],
+    direccionLinea: [],
+    coordinacion: [],
   });
   const [catalogoCat, setCatalogoCat] = useState<{
     cargos: Item[];
@@ -154,16 +175,24 @@ export function DialogoVacantes({
 
   useEffect(() => {
     let activo = true;
-    Promise.all([
+    // Cada catálogo puede tener un permiso distinto: si uno falla (p. ej. catalogos.ver en Presupuesto),
+    // se conservan los demás y las opciones de las filas siguen sirviendo como respaldo.
+    Promise.allSettled([
       getDenominacionesAction(),
       getDenominacionesEspecificasAction(),
       getTiposNominaAction(),
       getDependenciasAction(),
-    ])
-      .then(([cargos, especificos, nominas, dependencias]) =>
-        activo && setCatalogoCat({ cargos, especificos, nominas, dependencias }),
-      )
-      .catch(() => activo && setCatalogoCat({ cargos: [], especificos: [], nominas: [], dependencias: [] }));
+    ]).then(([rCargos, rEspecificos, rNominas, rDependencias]) => {
+      if (!activo) return;
+      const valor = <T,>(r: PromiseSettledResult<T[]>): T[] =>
+        r.status === "fulfilled" ? r.value : [];
+      setCatalogoCat({
+        cargos: valor(rCargos),
+        especificos: valor(rEspecificos),
+        nominas: valor(rNominas),
+        dependencias: valor(rDependencias),
+      });
+    });
     return () => {
       activo = false;
     };
@@ -207,7 +236,8 @@ export function DialogoVacantes({
   const hayFiltros =
     Boolean(busqueda.trim()) || Object.values(seleccion).some((v) => v !== undefined) || verTodas;
   const haySeleccion = Object.values(seleccion).some((v) => v !== undefined);
-  const defaultCargo = sinPropuesta || verTodas || haySeleccion ? "Cualquier cargo" : "Cargo de la propuesta";
+  const defaultCargo =
+    sinPropuesta || verTodas || haySeleccion ? "Cualquier cargo" : "Cargo de la propuesta";
 
   function limpiar() {
     setBusqueda("");
@@ -240,12 +270,16 @@ export function DialogoVacantes({
     if (!propuesta) return true;
     const pares: [number | null | undefined, number | null][] = [
       [propuesta.cargoId, fila.cargo.id],
+      [propuesta.cargoEspecificoId, fila.cargoEspecifico.id],
+      [propuesta.tipoNominaId, fila.tipoNomina.id],
       [propuesta.dependenciaId, fila.dependencia.id],
       [propuesta.direccionGeneralId, fila.direccionGeneral.id],
       [propuesta.direccionLineaId, fila.direccionLinea.id],
       [propuesta.coordinacionId, fila.coordinacion.id],
     ];
-    return pares.every(([esperado, real]) => esperado === null || esperado === undefined || esperado === real);
+    return pares.every(
+      ([esperado, real]) => esperado === null || esperado === undefined || esperado === real,
+    );
   }
 
   async function reservar(fila: FilaVacante, motivoDiferencia?: string) {
@@ -355,12 +389,20 @@ export function DialogoVacantes({
 
           <div className="flex flex-col gap-3 rounded-lg border bg-muted/30 p-3">
             <div className="relative">
-              <Label htmlFor="buscar-vacante" className="sr-only">Buscar puesto</Label>
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <Label htmlFor="buscar-vacante" className="sr-only">
+                Buscar puesto
+              </Label>
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden
+              />
               <Input
                 id="buscar-vacante"
                 value={busqueda}
-                onChange={(e) => { setBusqueda(e.target.value); setPagina(1); }}
+                onChange={(e) => {
+                  setBusqueda(e.target.value);
+                  setPagina(1);
+                }}
                 placeholder="Buscar por código, cargo o unidad…"
                 className="pl-9"
               />
@@ -392,7 +434,7 @@ export function DialogoVacantes({
                             : clave === "direccionLinea"
                               ? "Elija primero la dirección general"
                               : "Elija primero la dirección de línea"
-                          : etiquetasPorClave[clave][0]?.label ?? "Todos"
+                          : (etiquetasPorClave[clave][0]?.label ?? "Todos")
                       }
                       searchPlaceholder={`Buscar ${ETIQUETAS[clave].toLowerCase()}…`}
                       emptyText="Sin resultados."
@@ -405,7 +447,8 @@ export function DialogoVacantes({
             {hayFiltros ? (
               <div className="flex flex-wrap items-center gap-2">
                 <Button type="button" variant="ghost" size="sm" onClick={limpiar} className="w-fit">
-                  <RotateCcw aria-hidden /> {sinPropuesta ? "Quitar los filtros" : "Volver a la propuesta"}
+                  <RotateCcw aria-hidden />{" "}
+                  {sinPropuesta ? "Quitar los filtros" : "Volver a la propuesta"}
                 </Button>
                 {!sinPropuesta && (haySeleccion || Boolean(q)) && !verTodas ? (
                   <Button
@@ -428,13 +471,23 @@ export function DialogoVacantes({
           </div>
 
           {errorReserva ? (
-            <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{errorReserva}</p>
+            <p
+              role="alert"
+              className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger"
+            >
+              {errorReserva}
+            </p>
           ) : null}
 
           {isLoading ? (
             <VistaCargando mensaje="Buscando puestos vacantes…" />
           ) : error ? (
-            <VistaError mensaje={error instanceof Error ? error.message : "No fue posible cargar los puestos."} onReintentar={() => void mutate()} />
+            <VistaError
+              mensaje={
+                error instanceof Error ? error.message : "No fue posible cargar los puestos."
+              }
+              onReintentar={() => void mutate()}
+            />
           ) : filas.length === 0 ? (
             <VistaVacia
               titulo="No hay puestos vacantes con estos criterios"
@@ -450,7 +503,8 @@ export function DialogoVacantes({
               accion={
                 hayFiltros ? (
                   <Button type="button" variant="outline" onClick={limpiar}>
-                    <RotateCcw aria-hidden /> {sinPropuesta ? "Quitar filtros" : "Volver a la propuesta"}
+                    <RotateCcw aria-hidden />{" "}
+                    {sinPropuesta ? "Quitar filtros" : "Volver a la propuesta"}
                   </Button>
                 ) : !sinPropuesta ? (
                   <Button
@@ -472,32 +526,52 @@ export function DialogoVacantes({
                 <table className="w-full text-left" aria-label="Puestos vacantes">
                   <thead className="border-b bg-muted/50 text-sm text-muted-foreground">
                     <tr>
-                      <th scope="col" className="p-3 font-semibold">Código</th>
-                      <th scope="col" className="p-3 font-semibold">Cargo</th>
-                      <th scope="col" className="p-3 font-semibold">Unidad</th>
-                      <th scope="col" className="p-3"><span className="sr-only">Acción</span></th>
+                      <th scope="col" className="p-3 font-semibold">
+                        Código
+                      </th>
+                      <th scope="col" className="p-3 font-semibold">
+                        Cargo
+                      </th>
+                      <th scope="col" className="p-3 font-semibold">
+                        Unidad
+                      </th>
+                      <th scope="col" className="p-3">
+                        <span className="sr-only">Acción</span>
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
                     {filas.map((f) => (
                       <tr key={f.id} data-testid="fila-vacante" className="border-b last:border-0">
-                        <td className="p-3 align-top font-mono text-sm font-semibold">{f.codigo}</td>
+                        <td className="p-3 align-top font-mono text-sm font-semibold">
+                          {f.codigo}
+                        </td>
                         <td className="p-3 align-top text-sm">
                           <p className="font-medium">{f.cargo.nombre}</p>
-                          {[f.cargoEspecifico.nombre, f.tipoNomina.nombre].filter(Boolean).length > 0 ? (
+                          {[f.cargoEspecifico.nombre, f.tipoNomina.nombre].filter(Boolean).length >
+                          0 ? (
                             <p className="text-xs text-muted-foreground">
-                              {[f.cargoEspecifico.nombre, f.tipoNomina.nombre].filter(Boolean).join(" · ")}
+                              {[f.cargoEspecifico.nombre, f.tipoNomina.nombre]
+                                .filter(Boolean)
+                                .join(" · ")}
                             </p>
                           ) : null}
                           {!coincideConPropuesta(f) && !f.reservaPropia ? (
                             <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-warning">
-                              <AlertTriangle className="size-3.5" aria-hidden /> Distinta a la propuesta
+                              <AlertTriangle className="size-3.5" aria-hidden /> Distinta a la
+                              propuesta
                             </p>
                           ) : null}
                         </td>
-                        <td className="p-3 align-top text-sm text-muted-foreground">{unidadDe(f)}</td>
+                        <td className="p-3 align-top text-sm text-muted-foreground">
+                          {unidadDe(f)}
+                        </td>
                         <td className="p-3 align-top text-right">
-                          <BotonReservar fila={f} reservando={reservando} onReservar={intentarReservar} />
+                          <BotonReservar
+                            fila={f}
+                            reservando={reservando}
+                            onReservar={intentarReservar}
+                          />
                         </td>
                       </tr>
                     ))}
@@ -506,12 +580,18 @@ export function DialogoVacantes({
               </div>
               <ul className="flex flex-col gap-3 md:hidden" aria-label="Puestos vacantes">
                 {filas.map((f) => (
-                  <li key={f.id} data-testid="fila-vacante" className="flex flex-col gap-2 rounded-xl border bg-card p-4">
+                  <li
+                    key={f.id}
+                    data-testid="fila-vacante"
+                    className="flex flex-col gap-2 rounded-xl border bg-card p-4"
+                  >
                     <p className="font-mono font-bold">{f.codigo}</p>
                     <p className="text-sm font-medium">{f.cargo.nombre}</p>
                     {[f.cargoEspecifico.nombre, f.tipoNomina.nombre].filter(Boolean).length > 0 ? (
                       <p className="text-xs text-muted-foreground">
-                        {[f.cargoEspecifico.nombre, f.tipoNomina.nombre].filter(Boolean).join(" · ")}
+                        {[f.cargoEspecifico.nombre, f.tipoNomina.nombre]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </p>
                     ) : null}
                     <p className="text-sm text-muted-foreground">{unidadDe(f)}</p>
@@ -520,17 +600,28 @@ export function DialogoVacantes({
                         <AlertTriangle className="size-3.5" aria-hidden /> Distinta a la propuesta
                       </p>
                     ) : null}
-                    <BotonReservar fila={f} reservando={reservando} onReservar={intentarReservar} bloque />
+                    <BotonReservar
+                      fila={f}
+                      reservando={reservando}
+                      onReservar={intentarReservar}
+                      bloque
+                    />
                   </li>
                 ))}
               </ul>
-              <Paginador pagina={data?.pagina ?? 1} totalPaginas={data?.totalPaginas ?? 1} total={data?.total ?? 0} cargando={isValidating} onPagina={setPagina} />
+              <Paginador
+                pagina={data?.pagina ?? 1}
+                totalPaginas={data?.totalPaginas ?? 1}
+                total={data?.total ?? 0}
+                cargando={isValidating}
+                onPagina={setPagina}
+              />
             </div>
           )}
           <p className="flex items-start gap-2 text-xs text-muted-foreground">
             <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-            Los filtros usan los catálogos de cargos y de la estructura organizativa; siempre encontrará opciones
-            aunque la búsqueda inicial no devuelva resultados.
+            Los filtros usan los catálogos de cargos y de la estructura organizativa; siempre
+            encontrará opciones aunque la búsqueda inicial no devuelva resultados.
           </p>
         </DialogContent>
       </Dialog>
@@ -547,11 +638,13 @@ export function DialogoVacantes({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="size-5 text-warning" aria-hidden /> La plaza reservada difiere de la propuesta
+              <AlertTriangle className="size-5 text-warning" aria-hidden /> La plaza reservada
+              difiere de la propuesta
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Está a punto de reservar una plaza con un cargo u oficina distinto al de la propuesta de Captación.
-              A partir de la reserva, Presupuesto, Dirección General y la contratación usarán la plaza reservada.
+              Está a punto de reservar una plaza con un cargo u oficina distinto al de la propuesta
+              de Captación. A partir de la reserva, Presupuesto, Dirección General y la contratación
+              usarán la plaza reservada.
             </AlertDialogDescription>
           </AlertDialogHeader>
           {confirmacion ? (
@@ -574,14 +667,24 @@ export function DialogoVacantes({
                   aria-invalid={intentoConfirmar && motivo.trim().length < 3}
                   aria-describedby="motivo-reserva-diferente-ayuda"
                 />
-                <p id="motivo-reserva-diferente-ayuda" className={intentoConfirmar && motivo.trim().length < 3 ? "text-sm text-danger" : "text-sm text-muted-foreground"}>
+                <p
+                  id="motivo-reserva-diferente-ayuda"
+                  className={
+                    intentoConfirmar && motivo.trim().length < 3
+                      ? "text-sm text-danger"
+                      : "text-sm text-muted-foreground"
+                  }
+                >
                   {intentoConfirmar && motivo.trim().length < 3
                     ? "Indique el motivo (mínimo 3 caracteres)."
                     : "Obligatorio. Se registra para auditoría y para que quede claro por qué cambió la plaza."}
                 </p>
               </div>
               {errorConfirmacion ? (
-                <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">
+                <p
+                  role="alert"
+                  className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger"
+                >
                   {errorConfirmacion}
                 </p>
               ) : null}
@@ -608,7 +711,16 @@ export function DialogoVacantes({
 }
 
 function unidadDe(f: FilaVacante): string {
-  return [f.direccionGeneral.nombre, f.direccionLinea.nombre, f.coordinacion.nombre, f.dependencia.nombre].filter(Boolean).join(" › ") || "—";
+  return (
+    [
+      f.direccionGeneral.nombre,
+      f.direccionLinea.nombre,
+      f.coordinacion.nombre,
+      f.dependencia.nombre,
+    ]
+      .filter(Boolean)
+      .join(" › ") || "—"
+  );
 }
 
 function BotonReservar({
@@ -623,7 +735,9 @@ function BotonReservar({
   bloque?: boolean;
 }) {
   if (fila.reservaPropia) {
-    return <span className="text-sm font-semibold text-success">Reservado para este expediente</span>;
+    return (
+      <span className="text-sm font-semibold text-success">Reservado para este expediente</span>
+    );
   }
   return (
     <Button

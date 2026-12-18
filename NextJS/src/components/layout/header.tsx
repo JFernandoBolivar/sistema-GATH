@@ -5,23 +5,36 @@ import { CampanaNotificaciones } from "@/modules/notificaciones/ui/campana-notif
 import { SignOut } from "@/components/signout-button";
 import { BotonCambiarPassword } from "@/modules/auth/ui/boton-cambiar-password";
 import { BotonInstalarApp } from "@/shared/ui/components";
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SelectorGestionPersonal } from "@/components/layout/selector-gestion-personal";
-import {
-  NOMBRE_ADMINISTRACION,
-  SECCION_POR_RUTA,
-} from "@/shared/lib/administracion-sistema";
+import { NOMBRE_ADMINISTRACION, SECCION_POR_RUTA } from "@/shared/lib/administracion-sistema";
 
 /**
  * Cabecera fija del shell. El nombre del área se muestra como contexto (nunca
  * como `<h1>`: el título de la pantalla es el único `<h1>` de la vista).
  */
 const AREAS_INGRESO: Record<string, { titulo: string; subtitulo: string }> = {
-  captacion: { titulo: "Captación", subtitulo: "Ingreso de personal · Gestión Administrativa de Talento Humano" },
-  presupuesto: { titulo: "Presupuesto", subtitulo: "Ingreso de personal · Gestión Administrativa de Talento Humano" },
-  direccion: { titulo: "Dirección General", subtitulo: "Ingreso de personal · Gestión Administrativa de Talento Humano" },
+  captacion: {
+    titulo: "Captación",
+    subtitulo: "Ingreso de personal · Gestión Administrativa de Talento Humano",
+  },
+  presupuesto: {
+    titulo: "Presupuesto",
+    subtitulo: "Ingreso de personal · Gestión Administrativa de Talento Humano",
+  },
+  direccion: {
+    titulo: "Dirección General",
+    subtitulo: "Ingreso de personal · Gestión Administrativa de Talento Humano",
+  },
   ingreso: { titulo: "Ingreso de personal", subtitulo: "Gestión Administrativa de Talento Humano" },
 };
 
@@ -60,7 +73,9 @@ export function HeaderLayout({
           <p className="truncate text-sm font-semibold leading-tight text-white sm:whitespace-normal sm:text-xl">
             {tituloEfectivo}
           </p>
-          {subtituloEfectivo && <p className="hidden break-words text-sm text-white/90 sm:block">{subtituloEfectivo}</p>}
+          {subtituloEfectivo && (
+            <p className="hidden break-words text-sm text-white/90 sm:block">{subtituloEfectivo}</p>
+          )}
           {seccionAdministracion && (
             <Breadcrumb className="mt-1.5 hidden text-white sm:block">
               <BreadcrumbList className="text-white text-sm">

@@ -9,7 +9,11 @@ import type {
   PaginaArea,
   PaginaVacantes,
 } from "../../domain/solicitud";
-import { detalleAreaDesdeApi, paginaAreaDesdeApi, paginaVacantesDesdeApi } from "../mappers/mapper-presupuesto";
+import {
+  detalleAreaDesdeApi,
+  paginaAreaDesdeApi,
+  paginaVacantesDesdeApi,
+} from "../mappers/mapper-presupuesto";
 
 const BASE = "/api/v1/postulacion/solicitudes";
 

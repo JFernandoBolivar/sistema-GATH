@@ -21,7 +21,7 @@ export function ResumenDecision({ detalle }: { detalle: DetalleArea }) {
     .find((h) => h.estadoDestino === "APROBADO" || h.estadoDestino === "RECHAZADO_DIRECCION");
   const fecha = pc?.decididoEl ?? asiento?.fecha ?? null;
   const quien = asiento?.actorNombre || pc?.decididoPor || asiento?.actorCedula || "";
-  const motivo = rechazado ? asiento?.motivo ?? "" : "";
+  const motivo = rechazado ? (asiento?.motivo ?? "") : "";
 
   return (
     <section
@@ -42,7 +42,9 @@ export function ResumenDecision({ detalle }: { detalle: DetalleArea }) {
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-base font-semibold text-foreground">
-            {aprobado ? "Ingreso aprobado por Dirección General" : "Ingreso rechazado por Dirección General"}
+            {aprobado
+              ? "Ingreso aprobado por Dirección General"
+              : "Ingreso rechazado por Dirección General"}
           </p>
           <StatusBadge
             texto={aprobado ? "Aprobado y firmado" : "Rechazado"}

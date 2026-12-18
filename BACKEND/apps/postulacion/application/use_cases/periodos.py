@@ -170,8 +170,9 @@ def copiar_periodo(
     repo: RepoPeriodosCaptacion, *, periodo_id: str, nombre: str, fecha_apertura: datetime,
     fecha_cierre: datetime, actor: str = '',
 ) -> PeriodoCaptacion:
+    _fechas(fecha_apertura, fecha_cierre)
     with repo.transaccion():
-        origen = _obtener(repo, periodo_id)
+        origen = _obtener(repo, periodo_id, bloquear=True)
         puestos = repo.listar_puestos(origen.id)
         requisitos = {p.id: repo.listar_requisitos(p.id) for p in puestos}
         documentos = repo.listar_documentos(origen.id)
@@ -184,7 +185,6 @@ def copiar_periodo(
             max_alternativas=origen.max_alternativas, bloques_ventana1=origen.bloques_ventana1,
             creado_por=actor,
         ))
-        _fechas(fecha_apertura, fecha_cierre)
         mapa: dict[str, str] = {}
         for p in puestos:
             copia = repo.crear_puesto(PuestoConvocado(

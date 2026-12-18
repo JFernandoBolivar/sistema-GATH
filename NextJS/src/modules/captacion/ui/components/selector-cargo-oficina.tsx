@@ -89,32 +89,46 @@ export function SelectorCargoOficina({
 }: Props) {
   const [cat, setCat] = useState<Catalogos | null>(null);
   const [fallo, setFallo] = useState(false);
+  const [catalogoParcial, setCatalogoParcial] = useState(false);
 
   useEffect(() => {
     let activo = true;
     onEstadoCatalogos?.("cargando");
-    Promise.all([
+    Promise.allSettled([
       getDenominacionesAction(),
       getDenominacionesEspecificasAction(),
       getTiposNominaAction(),
       getDependenciasAction(),
-    ])
-      .then(([cargos, especificos, nominas, dependencias]) => {
-        if (!activo) return;
-        setCat({ cargos, especificos, nominas, dependencias });
-        onEstadoCatalogos?.("listo");
-      })
-      .catch(() => {
-        if (!activo) return;
+    ]).then(([rCargos, rEspecificos, rNominas, rDependencias]) => {
+      if (!activo) return;
+      // Cargo y dependencia son obligatorios; específico y nómina pueden fallar por permisos parciales sin bloquear.
+      if (rCargos.status !== "fulfilled" || rDependencias.status !== "fulfilled") {
         setFallo(true);
         onEstadoCatalogos?.("error");
+        return;
+      }
+      setCat({
+        cargos: rCargos.value,
+        dependencias: rDependencias.value,
+        especificos: rEspecificos.status === "fulfilled" ? rEspecificos.value : [],
+        nominas: rNominas.status === "fulfilled" ? rNominas.value : [],
       });
+      setCatalogoParcial(rEspecificos.status !== "fulfilled" || rNominas.status !== "fulfilled");
+      onEstadoCatalogos?.("listo");
+    });
     return () => {
       activo = false;
     };
-    // Solo al montar: los catálogos no dependen del valor seleccionado.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [onEstadoCatalogos]);
+
+  // Si el catálogo trae un nombre o código actualizado para el cargo elegido, sincronízalo con el valor.
+  useEffect(() => {
+    if (!cat || valor.cargoId === null) return;
+    const item = cat.cargos.find((c) => c.id === valor.cargoId);
+    if (!item) return;
+    if (valor.cargoNombre === item.nombre && valor.cargoCodigo === item.codigo) return;
+    onChange({ ...valor, cargoNombre: item.nombre, cargoCodigo: item.codigo });
+  }, [cat, valor, onChange]);
 
   const generales = useHijos(valor.dependenciaId, getDireccionesGeneralesAction);
   const lineas = useHijos(valor.direccionGeneralId, getDireccionesLineaAction);
@@ -122,8 +136,12 @@ export function SelectorCargoOficina({
 
   if (!cat && !fallo) {
     return (
-      <p role="status" className="flex items-center gap-2 rounded-lg border border-border/70 bg-muted/20 p-3 text-sm text-muted-foreground">
-        <Loader2 className="size-4 animate-spin" aria-hidden /> Cargando catálogos de cargos y organización…
+      <p
+        role="status"
+        className="flex items-center gap-2 rounded-lg border border-border/70 bg-muted/20 p-3 text-sm text-muted-foreground"
+      >
+        <Loader2 className="size-4 animate-spin" aria-hidden /> Cargando catálogos de cargos y
+        organización…
       </p>
     );
   }
@@ -131,15 +149,23 @@ export function SelectorCargoOficina({
   if (fallo && !cat) {
     if (!permitirTextoLibreSiFalla) {
       return (
-        <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-          No se pudieron cargar los catálogos de cargos y organización. Verifique su conexión o permisos e intente nuevamente.
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+        >
+          No se pudieron cargar los catálogos de cargos y organización. Verifique su conexión o
+          permisos e intente nuevamente.
         </p>
       );
     }
     return (
       <div className="flex flex-col gap-4">
-        <p role="alert" className="rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm text-warning">
-          No se pudieron cargar los catálogos de cargos y oficinas. Describa la propuesta con texto libre.
+        <p
+          role="alert"
+          className="rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm text-warning"
+        >
+          No se pudieron cargar los catálogos de cargos y oficinas. Describa la propuesta con texto
+          libre.
         </p>
         <div className="grid gap-4 sm:grid-cols-2">
           <Campo etiqueta="Cargo propuesto *" id={`${idPrefijo}-cargo-texto`} error={errorCargo}>
@@ -152,7 +178,11 @@ export function SelectorCargoOficina({
               aria-invalid={Boolean(errorCargo)}
             />
           </Campo>
-          <Campo etiqueta="Oficina propuesta *" id={`${idPrefijo}-oficina-texto`} error={errorOficina}>
+          <Campo
+            etiqueta="Oficina propuesta *"
+            id={`${idPrefijo}-oficina-texto`}
+            error={errorOficina}
+          >
             <Input
               id={`${idPrefijo}-oficina-texto`}
               value={valor.oficinaTexto}
@@ -169,6 +199,16 @@ export function SelectorCargoOficina({
 
   if (!cat) return null;
 
+  const avisoCatalogoParcial = catalogoParcial ? (
+    <p
+      role="status"
+      className="rounded-lg border border-info/40 bg-info-soft p-3 text-xs text-info"
+    >
+      No se pudieron cargar los catálogos de cargo específico o tipo de nómina; esos campos quedan
+      vacíos y puede guardar solo con el cargo y la dependencia.
+    </p>
+  ) : null;
+
   const camposClasificacion = (
     <div className="grid gap-4">
       <Campo etiqueta="Cargo *" id={`${idPrefijo}-cargo`} error={errorCargo}>
@@ -179,12 +219,18 @@ export function SelectorCargoOficina({
           onChange={(v) => {
             const id = num(v);
             const item = cat.cargos.find((c) => c.id === id);
-            onChange({ ...valor, cargoId: id, cargoNombre: item?.nombre, cargoCodigo: item?.codigo });
+            onChange({
+              ...valor,
+              cargoId: id,
+              cargoNombre: item?.nombre,
+              cargoCodigo: item?.codigo,
+            });
           }}
           placeholder="Seleccione el cargo"
           searchPlaceholder="Buscar cargo…"
           disabled={disabled}
           invalido={Boolean(errorCargo)}
+          describedBy={errorCargo ? `${idPrefijo}-cargo-error` : undefined}
         />
       </Campo>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -234,6 +280,7 @@ export function SelectorCargoOficina({
           searchPlaceholder="Buscar dependencia…"
           disabled={disabled}
           invalido={Boolean(errorOficina)}
+          describedBy={errorOficina ? `${idPrefijo}-dependencia-error` : undefined}
         />
       </Campo>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -250,7 +297,13 @@ export function SelectorCargoOficina({
                 coordinacionId: null,
               })
             }
-            placeholder={valor.dependenciaId ? (generales.cargando ? "Cargando…" : "Opcional") : "Elija primero la dependencia"}
+            placeholder={
+              valor.dependenciaId
+                ? generales.cargando
+                  ? "Cargando…"
+                  : "Opcional"
+                : "Elija primero la dependencia"
+            }
             searchPlaceholder="Buscar…"
             disabled={disabled || !valor.dependenciaId || generales.cargando}
           />
@@ -261,7 +314,13 @@ export function SelectorCargoOficina({
             options={aOpciones(lineas.items)}
             value={valor.direccionLineaId ? String(valor.direccionLineaId) : ""}
             onChange={(v) => onChange({ ...valor, direccionLineaId: num(v), coordinacionId: null })}
-            placeholder={valor.direccionGeneralId ? (lineas.cargando ? "Cargando…" : "Opcional") : "Elija primero la dirección general"}
+            placeholder={
+              valor.direccionGeneralId
+                ? lineas.cargando
+                  ? "Cargando…"
+                  : "Opcional"
+                : "Elija primero la dirección general"
+            }
             searchPlaceholder="Buscar…"
             disabled={disabled || !valor.direccionGeneralId || lineas.cargando}
           />
@@ -272,7 +331,13 @@ export function SelectorCargoOficina({
             options={aOpciones(coordinaciones.items)}
             value={valor.coordinacionId ? String(valor.coordinacionId) : ""}
             onChange={(v) => onChange({ ...valor, coordinacionId: num(v) })}
-            placeholder={valor.direccionLineaId ? (coordinaciones.cargando ? "Cargando…" : "Opcional") : "Elija primero la dirección de línea"}
+            placeholder={
+              valor.direccionLineaId
+                ? coordinaciones.cargando
+                  ? "Cargando…"
+                  : "Opcional"
+                : "Elija primero la dirección de línea"
+            }
             searchPlaceholder="Buscar…"
             disabled={disabled || !valor.direccionLineaId || coordinaciones.cargando}
           />
@@ -283,15 +348,19 @@ export function SelectorCargoOficina({
 
   if (!conSecciones) {
     return (
-      <div className="grid gap-5 sm:grid-cols-2">
-        {camposClasificacion}
-        {camposOficina}
+      <div className="flex flex-col gap-4">
+        {avisoCatalogoParcial}
+        <div className="grid gap-5 sm:grid-cols-2">
+          {camposClasificacion}
+          {camposOficina}
+        </div>
       </div>
     );
   }
 
   return (
     <div className="flex flex-col gap-4">
+      {avisoCatalogoParcial}
       <section className="rounded-xl border border-border/70 bg-muted/15 p-4">
         <div className="flex items-start gap-3">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -299,7 +368,9 @@ export function SelectorCargoOficina({
           </span>
           <div>
             <h3 className="text-sm font-semibold">Cargo y clasificación</h3>
-            <p className="text-xs text-muted-foreground">Seleccione el cargo del catálogo y, si aplica, su clasificación.</p>
+            <p className="text-xs text-muted-foreground">
+              Seleccione el cargo del catálogo y, si aplica, su clasificación.
+            </p>
           </div>
         </div>
         <div className="mt-4">{camposClasificacion}</div>
@@ -312,7 +383,8 @@ export function SelectorCargoOficina({
           <div>
             <h3 className="text-sm font-semibold">Ubicación organizativa</h3>
             <p className="text-xs text-muted-foreground">
-              Indique la dependencia y, si aplica, la dirección y coordinación donde se desempeñará el cargo.
+              Indique la dependencia y, si aplica, la dirección y coordinación donde se desempeñará
+              el cargo.
             </p>
           </div>
         </div>
@@ -322,17 +394,34 @@ export function SelectorCargoOficina({
   );
 }
 
-function Campo({ etiqueta, id, error, children }: { etiqueta: string; id: string; error?: string; children: React.ReactNode }) {
+function Campo({
+  etiqueta,
+  id,
+  error,
+  children,
+}: {
+  etiqueta: string;
+  id: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <Label htmlFor={id}>{etiqueta}</Label>
       {children}
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      {error ? (
+        <p id={`${id}-error`} className="text-sm text-danger">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
 
-export function esCargoOficinaCompleto(valor: ValorCargoOficina, estado: EstadoCatalogosCargo): { cargoOk: boolean; oficinaOk: boolean } {
+export function esCargoOficinaCompleto(
+  valor: ValorCargoOficina,
+  estado: EstadoCatalogosCargo,
+): { cargoOk: boolean; oficinaOk: boolean } {
   if (estado === "listo") {
     return { cargoOk: valor.cargoId !== null, oficinaOk: valor.dependenciaId !== null };
   }

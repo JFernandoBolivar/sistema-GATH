@@ -3,9 +3,16 @@
 import type { ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 
-import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 interface Props {
   abierto: boolean;
@@ -49,7 +56,10 @@ export function DialogoConfirmacion({
         </AlertDialogHeader>
         {children ? <div className="flex flex-col gap-3 text-sm">{children}</div> : null}
         {error ? (
-          <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">
+          <p
+            role="alert"
+            className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger"
+          >
             {error}
           </p>
         ) : null}
@@ -73,9 +83,4 @@ export function DialogoConfirmacion({
       </AlertDialogContent>
     </AlertDialog>
   );
-}
-
-/** Botón de confirmación que conserva el estilo del AlertDialog cuando se usa dentro de su footer. */
-export function claseBotonConfirmacion(peligro?: boolean) {
-  return cn(peligro && "bg-destructive text-destructive-foreground hover:bg-destructive/90");
 }

@@ -15,6 +15,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { tienePermiso } from "@/shared/lib/evaluador-iam";
 import { BarraFiltros, type FiltroActivoChip } from "@/shared/ui/components/barra-filtros";
 import { VistaCargando, VistaError, VistaVacia } from "@/shared/ui/components/vista-estados";
+import { EtiquetaReingreso } from "@/shared/ui/components/etiqueta-reingreso";
 import {
   estadosDePestana,
   PESTANAS,
@@ -74,14 +75,6 @@ function useRetraso<T>(valor: T, ms: number): T {
   return retrasado;
 }
 
-function EtiquetaReingreso() {
-  return (
-    <span className="rounded-full border border-info/40 bg-info-soft px-2 py-0.5 text-xs font-semibold text-info">
-      Reingreso
-    </span>
-  );
-}
-
 function FilaTabla({ fila, ahora }: { fila: FilaBandeja; ahora: Date }) {
   const router = useRouter();
   const abrir = () => router.push(`/captacion/expedientes/${fila.id}`);
@@ -91,10 +84,15 @@ function FilaTabla({ fila, ahora }: { fila: FilaBandeja; ahora: Date }) {
         if ((e.target as HTMLElement).closest("a,button,[role=menuitem]")) return;
         abrir();
       }}
-      className="cursor-pointer border-b transition-colors hover:bg-muted/40">
+      className="cursor-pointer border-b transition-colors hover:bg-muted/40"
+    >
       <td className="whitespace-nowrap p-3 font-mono text-sm">{fila.numero}</td>
       <td className="p-3">
-        <Link href={`/captacion/expedientes/${fila.id}`} className="font-semibold hover:underline" aria-label={`Abrir expediente ${fila.numero} de ${nombreCompleto(fila.postulante)}`}>
+        <Link
+          href={`/captacion/expedientes/${fila.id}`}
+          className="font-semibold hover:underline"
+          aria-label={`Abrir expediente ${fila.numero} de ${nombreCompleto(fila.postulante)}`}
+        >
           {nombreCompleto(fila.postulante)}
         </Link>
         <p className="font-mono text-xs text-muted-foreground">C.I. {fila.postulante.cedula}</p>
@@ -106,7 +104,9 @@ function FilaTabla({ fila, ahora }: { fila: FilaBandeja; ahora: Date }) {
         </div>
         <InsigniaContacto contacto={fila} ahora={ahora} className="mt-1.5" />
       </td>
-      <td className="whitespace-nowrap p-3 text-sm text-muted-foreground">{formatearFechaHora(fila.ultimoCambio)}</td>
+      <td className="whitespace-nowrap p-3 text-sm text-muted-foreground">
+        {formatearFechaHora(fila.ultimoCambio)}
+      </td>
       <td className="p-3 text-right">
         <Link
           href={`/captacion/expedientes/${fila.id}`}
@@ -174,7 +174,15 @@ export function BandejaExpedientesView() {
   const { data, error, isLoading, isValidating, mutate } = useSWR<PaginaBandeja>(
     clave,
     async () => {
-      const r = await listarBandejaAction({ estados: estadosDePestana(pestana), porContactar: PESTANAS.find((p) => p.id === pestana)?.porContactar, q, desde, hasta, pagina, tamano: TAMANO });
+      const r = await listarBandejaAction({
+        estados: estadosDePestana(pestana),
+        porContactar: PESTANAS.find((p) => p.id === pestana)?.porContactar,
+        q,
+        desde,
+        hasta,
+        pagina,
+        tamano: TAMANO,
+      });
       if (!r.ok) throw new Error(r.error);
       return r.data;
     },
@@ -187,9 +195,36 @@ export function BandejaExpedientesView() {
 
   const chips = useMemo<FiltroActivoChip[]>(() => {
     const c: FiltroActivoChip[] = [];
-    if (busqueda.trim()) c.push({ id: "q", label: "Búsqueda", valorLegible: busqueda.trim(), onRemover: () => { setBusqueda(""); setPagina(1); } });
-    if (desde) c.push({ id: "desde", label: "Desde", valorLegible: formatearFecha(desde), onRemover: () => { setDesde(""); setPagina(1); } });
-    if (hasta) c.push({ id: "hasta", label: "Hasta", valorLegible: formatearFecha(hasta), onRemover: () => { setHasta(""); setPagina(1); } });
+    if (busqueda.trim())
+      c.push({
+        id: "q",
+        label: "Búsqueda",
+        valorLegible: busqueda.trim(),
+        onRemover: () => {
+          setBusqueda("");
+          setPagina(1);
+        },
+      });
+    if (desde)
+      c.push({
+        id: "desde",
+        label: "Desde",
+        valorLegible: formatearFecha(desde),
+        onRemover: () => {
+          setDesde("");
+          setPagina(1);
+        },
+      });
+    if (hasta)
+      c.push({
+        id: "hasta",
+        label: "Hasta",
+        valorLegible: formatearFecha(hasta),
+        onRemover: () => {
+          setHasta("");
+          setPagina(1);
+        },
+      });
     return c;
   }, [busqueda, desde, hasta]);
 
@@ -228,10 +263,16 @@ export function BandejaExpedientesView() {
           <div className="-mx-1 snap-x snap-mandatory overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <TabsList className="w-max min-w-full justify-start gap-1 group-data-[orientation=horizontal]/tabs:h-auto md:min-w-0">
               {PESTANAS.map((p) => (
-                <TabsTrigger key={p.id} value={p.id} className="min-h-10 shrink-0 snap-start gap-2 whitespace-nowrap px-3">
+                <TabsTrigger
+                  key={p.id}
+                  value={p.id}
+                  className="min-h-10 shrink-0 snap-start gap-2 whitespace-nowrap px-3"
+                >
                   {p.etiqueta}
                   <span
-                    aria-label={conteos?.[p.id] != null ? `${conteos[p.id]} expedientes` : undefined}
+                    aria-label={
+                      conteos?.[p.id] != null ? `${conteos[p.id]} expedientes` : undefined
+                    }
                     className={`min-w-6 rounded-full px-1.5 text-xs font-semibold ${claseContador(p.id, conteos)}`}
                   >
                     {conteos?.[p.id] ?? "–"}
@@ -239,7 +280,10 @@ export function BandejaExpedientesView() {
                 </TabsTrigger>
               ))}
               {isValidating && !isLoading ? (
-                <span role="status" className="ml-2 inline-flex items-center gap-1 self-center text-xs text-muted-foreground">
+                <span
+                  role="status"
+                  className="ml-2 inline-flex items-center gap-1 self-center text-xs text-muted-foreground"
+                >
                   <Loader2 className="size-3 animate-spin" aria-hidden /> Actualizando…
                 </span>
               ) : null}
@@ -249,7 +293,10 @@ export function BandejaExpedientesView() {
 
         <BarraFiltros
           busqueda={busqueda}
-          onBusquedaChange={(v) => { setBusqueda(v); setPagina(1); }}
+          onBusquedaChange={(v) => {
+            setBusqueda(v);
+            setPagina(1);
+          }}
           placeholderBusqueda="Buscar por cédula, nombre o número de expediente…"
           totalResultados={data?.total}
           etiquetaResultados="expedientes"
@@ -262,25 +309,52 @@ export function BandejaExpedientesView() {
         >
           <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor="filtro-desde">Último cambio desde</Label>
-            <Input id="filtro-desde" type="date" value={desde} max={hasta || undefined} onChange={(e) => { setDesde(e.target.value); setPagina(1); }} />
+            <Input
+              id="filtro-desde"
+              type="date"
+              value={desde}
+              max={hasta || undefined}
+              onChange={(e) => {
+                setDesde(e.target.value);
+                setPagina(1);
+              }}
+            />
           </div>
           <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor="filtro-hasta">Último cambio hasta</Label>
-            <Input id="filtro-hasta" type="date" value={hasta} min={desde || undefined} onChange={(e) => { setHasta(e.target.value); setPagina(1); }} />
+            <Input
+              id="filtro-hasta"
+              type="date"
+              value={hasta}
+              min={desde || undefined}
+              onChange={(e) => {
+                setHasta(e.target.value);
+                setPagina(1);
+              }}
+            />
           </div>
         </BarraFiltros>
 
         {isLoading ? (
           <VistaCargando mensaje="Cargando postulantes…" />
         ) : error ? (
-          <VistaError mensaje={error instanceof Error ? error.message : "No fue posible cargar la bandeja."} onReintentar={() => void mutate()} />
+          <VistaError
+            mensaje={error instanceof Error ? error.message : "No fue posible cargar la bandeja."}
+            onReintentar={() => void mutate()}
+          />
         ) : filas.length === 0 ? (
           <VistaVacia
             titulo={hayFiltros ? "Ningún postulante coincide" : "No hay postulantes en esta vista"}
-            descripcion={hayFiltros ? "Pruebe con otra búsqueda o limpie los filtros." : DESCRIPCION_VACIA[pestana]}
+            descripcion={
+              hayFiltros
+                ? "Pruebe con otra búsqueda o limpie los filtros."
+                : DESCRIPCION_VACIA[pestana]
+            }
             accion={
               hayFiltros ? (
-                <Button type="button" variant="outline" onClick={limpiar}>Limpiar filtros</Button>
+                <Button type="button" variant="outline" onClick={limpiar}>
+                  Limpiar filtros
+                </Button>
               ) : puedeCrear && pestana === "todos" ? (
                 <Button type="button" onClick={() => setDialogoAbierto(true)}>
                   <UserPlus aria-hidden /> Nuevo postulante
@@ -294,21 +368,46 @@ export function BandejaExpedientesView() {
               <table className="w-full text-left" aria-label="Expedientes de postulantes">
                 <thead className="border-b bg-muted/50 text-sm text-muted-foreground">
                   <tr>
-                    <th scope="col" className="p-3 font-semibold">Expediente</th>
-                    <th scope="col" className="p-3 font-semibold">Postulante</th>
-                    <th scope="col" className="p-3 font-semibold">Estado</th>
-                    <th scope="col" className="p-3 font-semibold">Último cambio</th>
-                    <th scope="col" className="p-3"><span className="sr-only">Abrir</span></th>
+                    <th scope="col" className="p-3 font-semibold">
+                      Expediente
+                    </th>
+                    <th scope="col" className="p-3 font-semibold">
+                      Postulante
+                    </th>
+                    <th scope="col" className="p-3 font-semibold">
+                      Estado
+                    </th>
+                    <th scope="col" className="p-3 font-semibold">
+                      Último cambio
+                    </th>
+                    <th scope="col" className="p-3">
+                      <span className="sr-only">Abrir</span>
+                    </th>
                   </tr>
                 </thead>
-                <tbody>{filas.map((f) => <FilaTabla key={f.id} fila={f} ahora={ahora} />)}</tbody>
+                <tbody>
+                  {filas.map((f) => (
+                    <FilaTabla key={f.id} fila={f} ahora={ahora} />
+                  ))}
+                </tbody>
               </table>
             </div>
-            <ul className="flex flex-col gap-3 p-3 md:hidden" aria-label="Expedientes de postulantes">
-              {filas.map((f) => <TarjetaFila key={f.id} fila={f} ahora={ahora} />)}
+            <ul
+              className="flex flex-col gap-3 p-3 md:hidden"
+              aria-label="Expedientes de postulantes"
+            >
+              {filas.map((f) => (
+                <TarjetaFila key={f.id} fila={f} ahora={ahora} />
+              ))}
             </ul>
             <div className="px-4 pb-4">
-              <Paginador pagina={data?.pagina ?? 1} totalPaginas={data?.totalPaginas ?? 1} total={data?.total ?? 0} cargando={isValidating} onPagina={setPagina} />
+              <Paginador
+                pagina={data?.pagina ?? 1}
+                totalPaginas={data?.totalPaginas ?? 1}
+                total={data?.total ?? 0}
+                cargando={isValidating}
+                onPagina={setPagina}
+              />
             </div>
           </Card>
         )}

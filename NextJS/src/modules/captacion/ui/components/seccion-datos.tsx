@@ -10,8 +10,16 @@ function Fila({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   const vacio = valor === "No informado" || valor === "—";
   return (
     <div className="min-w-0">
-      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{etiqueta}</dt>
-      <dd className={vacio ? "text-[15px] italic text-muted-foreground" : "break-words text-[15px] font-medium"}>{valor}</dd>
+      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        {etiqueta}
+      </dt>
+      <dd
+        className={
+          vacio ? "text-[15px] italic text-muted-foreground" : "break-words text-[15px] font-medium"
+        }
+      >
+        {valor}
+      </dd>
     </div>
   );
 }
@@ -34,12 +42,21 @@ export function SeccionDatos({ detalle }: { detalle: DetalleExpediente }) {
   const nombres = propuesta.nombres ?? {};
   const hayPropuesta = Boolean(
     cargo ||
-      oficina ||
-      propuesta.cargoId !== null ||
-      propuesta.dependenciaId !== null ||
-      propuesta.direccionGeneralId !== null,
+    oficina ||
+    propuesta.cargoId !== null ||
+    propuesta.dependenciaId !== null ||
+    propuesta.direccionGeneralId !== null,
   );
-  const esTextoLibre = Boolean((propuesta.cargoTexto || propuesta.oficinaTexto) && propuesta.cargoId === null && propuesta.dependenciaId === null);
+  const esTextoLibre = Boolean(
+    (cargo && propuesta.cargoId === null) ||
+    (oficina &&
+      [
+        propuesta.dependenciaId,
+        propuesta.direccionGeneralId,
+        propuesta.direccionLineaId,
+        propuesta.coordinacionId,
+      ].every((id) => id === null)),
+  );
   const etapaDatos =
     expediente.ventana === 1
       ? "Datos iniciales"
@@ -50,7 +67,10 @@ export function SeccionDatos({ detalle }: { detalle: DetalleExpediente }) {
     <div className="flex flex-col gap-4">
       <Bloque titulo="Postulante">
         <Fila etiqueta="Cédula" valor={postulante.cedula} />
-        <Fila etiqueta="Nombres y apellidos" valor={`${postulante.nombres} ${postulante.apellidos}`.trim()} />
+        <Fila
+          etiqueta="Nombres y apellidos"
+          valor={`${postulante.nombres} ${postulante.apellidos}`.trim()}
+        />
         <Fila etiqueta="Correo" valor={postulante.correo || "No informado"} />
         <Fila etiqueta="Teléfono móvil" valor={postulante.telefonoMovil || "No informado"} />
       </Bloque>
@@ -62,9 +82,16 @@ export function SeccionDatos({ detalle }: { detalle: DetalleExpediente }) {
       <Bloque titulo="Expediente">
         <Fila etiqueta="Apertura" valor={formatearFechaHora(expediente.fechaApertura)} />
         <Fila etiqueta="Etapa de datos" valor={etapaDatos} />
-        <Fila etiqueta="Plazo para completar datos" valor={formatearFechaHora(expediente.venceEl)} />
-        {expediente.fechaCierre ? <Fila etiqueta="Cierre" valor={formatearFechaHora(expediente.fechaCierre)} /> : null}
-        {expediente.observaciones ? <Fila etiqueta="Observaciones" valor={expediente.observaciones} /> : null}
+        <Fila
+          etiqueta="Plazo para completar datos"
+          valor={formatearFechaHora(expediente.venceEl)}
+        />
+        {expediente.fechaCierre ? (
+          <Fila etiqueta="Cierre" valor={formatearFechaHora(expediente.fechaCierre)} />
+        ) : null}
+        {expediente.observaciones ? (
+          <Fila etiqueta="Observaciones" valor={expediente.observaciones} />
+        ) : null}
       </Bloque>
       {hayPropuesta ? (
         <Bloque titulo="Propuesta de cargo y oficina">
@@ -82,13 +109,20 @@ export function SeccionDatos({ detalle }: { detalle: DetalleExpediente }) {
             </dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Oficina propuesta</dt>
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Oficina propuesta
+            </dt>
             <dd className="break-words text-[15px] font-medium">
-              {oficina || (propuesta.dependenciaId ? "Oficina registrada en la estructura" : "No informado")}
+              {oficina ||
+                (propuesta.dependenciaId ? "Oficina registrada en la estructura" : "No informado")}
             </dd>
           </div>
-          {nombres.cargo_especifico ? <Fila etiqueta="Cargo específico" valor={nombres.cargo_especifico} /> : null}
-          {nombres.tipo_nomina ? <Fila etiqueta="Tipo de nómina" valor={nombres.tipo_nomina} /> : null}
+          {nombres.cargo_especifico ? (
+            <Fila etiqueta="Cargo específico" valor={nombres.cargo_especifico} />
+          ) : null}
+          {nombres.tipo_nomina ? (
+            <Fila etiqueta="Tipo de nómina" valor={nombres.tipo_nomina} />
+          ) : null}
         </Bloque>
       ) : null}
     </div>

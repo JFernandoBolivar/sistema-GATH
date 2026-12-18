@@ -32,17 +32,22 @@ export function ResumenCifras({
   grupos,
   className,
   acciones,
+  etiqueta = "Resumen de cifras",
 }: {
   grupos: readonly GrupoCifras[];
   className?: string;
   acciones?: ReactNode;
+  etiqueta?: string;
 }) {
   return (
-    <section className={cn("flex flex-col gap-3", className)} aria-label="Resumen de cifras">
+    <section className={cn("flex flex-col gap-3", className)} aria-label={etiqueta}>
       {grupos.map((grupo, gi) => {
         const IconoGrupo = grupo.icono;
         return (
-          <div key={grupo.titulo ?? gi} className="rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-5">
+          <div
+            key={grupo.titulo ?? gi}
+            className="rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-5"
+          >
             {grupo.titulo ? (
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
@@ -52,7 +57,7 @@ export function ResumenCifras({
                     </span>
                   ) : null}
                   <div>
-                    <h3 className="text-sm font-semibold">{grupo.titulo}</h3>
+                    <h2 className="text-sm font-semibold">{grupo.titulo}</h2>
                     {grupo.descripcion ? (
                       <p className="text-xs text-muted-foreground">{grupo.descripcion}</p>
                     ) : null}
@@ -74,7 +79,10 @@ export function ResumenCifras({
               {grupo.cifras.map((c) => {
                 const Icono = c.icono;
                 return (
-                  <div key={c.etiqueta} className="flex min-w-0 items-start gap-3 rounded-lg bg-muted/30 p-3">
+                  <div
+                    key={c.etiqueta}
+                    className="flex min-w-0 items-start gap-3 rounded-lg bg-muted/30 p-3"
+                  >
                     {Icono ? (
                       <span
                         className={cn(
@@ -90,7 +98,9 @@ export function ResumenCifras({
                         {c.etiqueta}
                       </dt>
                       <dd className="text-2xl font-bold tabular-nums leading-tight">{c.valor}</dd>
-                      {c.detalle ? <p className="text-xs text-muted-foreground">{c.detalle}</p> : null}
+                      {c.detalle ? (
+                        <p className="text-xs text-muted-foreground">{c.detalle}</p>
+                      ) : null}
                     </div>
                   </div>
                 );

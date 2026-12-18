@@ -4,17 +4,29 @@ export type EstadoPeriodo = "BORRADOR" | "ABIERTO" | "CERRADO";
 export type CategoriaRequisito = "LEGAL" | "INSTITUCIONAL" | "DESEABLE" | "INFORMATIVO";
 export type EtapaDocumento = "POSTULACION" | "VERIFICACION" | "ONBOARDING";
 export type EstadoBloqueVentana1 = "OCULTO" | "OPCIONAL" | "OBLIGATORIO";
-export type BloqueVentana1 = "academico" | "experiencia" | "cv" | "disponibilidad" | "idiomas" | "certificaciones" | "referencias";
+export type BloqueVentana1 =
+  | "academico"
+  | "experiencia"
+  | "cv"
+  | "disponibilidad"
+  | "idiomas"
+  | "certificaciones"
+  | "referencias";
 
-export const BLOQUES_VENTANA1: ReadonlyArray<{ id: BloqueVentana1; texto: string; ayuda: string }> = [
-  { id: "academico", texto: "Formación académica", ayuda: "Nivel, título, institución y año." },
-  { id: "experiencia", texto: "Experiencia laboral", ayuda: "Empresa, cargo, fechas y funciones." },
-  { id: "cv", texto: "Currículum (CV)", ayuda: "Enlace al CV del postulante." },
-  { id: "disponibilidad", texto: "Disponibilidad", ayuda: "Fecha, modalidad y movilidad." },
-  { id: "idiomas", texto: "Idiomas", ayuda: "Idioma y nivel." },
-  { id: "certificaciones", texto: "Certificaciones", ayuda: "Nombre, institución y año." },
-  { id: "referencias", texto: "Referencias", ayuda: "Nombre, relación y teléfono." },
-];
+export const BLOQUES_VENTANA1: ReadonlyArray<{ id: BloqueVentana1; texto: string; ayuda: string }> =
+  [
+    { id: "academico", texto: "Formación académica", ayuda: "Nivel, título, institución y año." },
+    {
+      id: "experiencia",
+      texto: "Experiencia laboral",
+      ayuda: "Empresa, cargo, fechas y funciones.",
+    },
+    { id: "cv", texto: "Currículum (CV)", ayuda: "Enlace al CV del postulante." },
+    { id: "disponibilidad", texto: "Disponibilidad", ayuda: "Fecha, modalidad y movilidad." },
+    { id: "idiomas", texto: "Idiomas", ayuda: "Idioma y nivel." },
+    { id: "certificaciones", texto: "Certificaciones", ayuda: "Nombre, institución y año." },
+    { id: "referencias", texto: "Referencias", ayuda: "Nombre, relación y teléfono." },
+  ];
 
 export const ESTADOS_BLOQUE: ReadonlyArray<{ valor: EstadoBloqueVentana1; texto: string }> = [
   { valor: "OCULTO", texto: "Oculto" },
@@ -197,7 +209,10 @@ export interface DatosTarea {
 
 export type EstadoExcepcion = "SOLICITADA" | "VIGENTE" | "RECHAZADA" | "REVOCADA";
 
-export const ESTADO_EXCEPCION: Record<EstadoExcepcion, { texto: string; tono: "neutral" | "info" | "success" | "danger" }> = {
+export const ESTADO_EXCEPCION: Record<
+  EstadoExcepcion,
+  { texto: string; tono: "neutral" | "info" | "success" | "danger" }
+> = {
   SOLICITADA: { texto: "Solicitada", tono: "info" },
   VIGENTE: { texto: "Vigente", tono: "success" },
   RECHAZADA: { texto: "Rechazada", tono: "danger" },
@@ -243,14 +258,20 @@ export interface MetricasPeriodo {
   plazas: number;
 }
 
-export const ESTADO_VERIFICACION: Record<EstadoVerificacion, { texto: string; tono: "neutral" | "success" | "danger" | "warning" }> = {
+export const ESTADO_VERIFICACION: Record<
+  EstadoVerificacion,
+  { texto: string; tono: "neutral" | "success" | "danger" | "warning" }
+> = {
   PENDIENTE: { texto: "Pendiente", tono: "neutral" },
   VERIFICADO: { texto: "Verificado", tono: "success" },
   RECHAZADO: { texto: "Rechazado", tono: "danger" },
   NO_APLICA: { texto: "No aplica", tono: "warning" },
 };
 
-export const ESTADO_TAREA: Record<EstadoTarea, { texto: string; tono: "neutral" | "info" | "success" }> = {
+export const ESTADO_TAREA: Record<
+  EstadoTarea,
+  { texto: string; tono: "neutral" | "info" | "success" }
+> = {
   PENDIENTE: { texto: "Pendiente", tono: "neutral" },
   EN_PROCESO: { texto: "En proceso", tono: "info" },
   COMPLETADA: { texto: "Completada", tono: "success" },
@@ -314,13 +335,19 @@ export interface DatosDocumento {
   requiereJuridica: boolean;
 }
 
-export const ESTADO_PERIODO: Record<EstadoPeriodo, { texto: string; tono: "neutral" | "success" | "warning" }> = {
+export const ESTADO_PERIODO: Record<
+  EstadoPeriodo,
+  { texto: string; tono: "neutral" | "success" | "warning" }
+> = {
   BORRADOR: { texto: "Borrador", tono: "neutral" },
   ABIERTO: { texto: "Abierto", tono: "success" },
   CERRADO: { texto: "Cerrado", tono: "warning" },
 };
 
-export const CATEGORIA_REQUISITO: Record<CategoriaRequisito, { texto: string; tono: "danger" | "warning" | "info" | "neutral" }> = {
+export const CATEGORIA_REQUISITO: Record<
+  CategoriaRequisito,
+  { texto: string; tono: "danger" | "warning" | "info" | "neutral" }
+> = {
   LEGAL: { texto: "Legal", tono: "danger" },
   INSTITUCIONAL: { texto: "Institucional", tono: "warning" },
   DESEABLE: { texto: "Deseable", tono: "info" },
@@ -333,13 +360,19 @@ export const ETAPA_DOCUMENTO: Record<EtapaDocumento, string> = {
   ONBOARDING: "Incorporación",
 };
 
-export const PRIORIDAD_POSTULACION: Record<PrioridadPostulacion, { texto: string; tono: "success" | "info" | "warning" }> = {
+export const PRIORIDAD_POSTULACION: Record<
+  PrioridadPostulacion,
+  { texto: string; tono: "success" | "info" | "warning" }
+> = {
   PRINCIPAL: { texto: "Principal", tono: "success" },
   ALTERNATIVA: { texto: "Alternativa", tono: "info" },
   REASIGNADA: { texto: "Reasignada", tono: "warning" },
 };
 
-export const ELEGIBILIDAD_POSTULACION: Record<Elegibilidad, { texto: string; tono: "neutral" | "success" | "danger" | "warning" }> = {
+export const ELEGIBILIDAD_POSTULACION: Record<
+  Elegibilidad,
+  { texto: string; tono: "neutral" | "success" | "danger" | "warning" }
+> = {
   PENDIENTE: { texto: "Pendiente de evaluar", tono: "neutral" },
   CUMPLE: { texto: "Cumple", tono: "success" },
   NO_CUMPLE: { texto: "No cumple", tono: "danger" },

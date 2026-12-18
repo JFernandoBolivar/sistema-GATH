@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { Loader2, Pencil, Wallet } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -28,17 +28,22 @@ interface Props {
 const VACIO: DatosConstancia = { referencia: "", observaciones: "", adjunto: null };
 
 /** Paso 2 de Presupuesto: declarar la disponibilidad; si ya existe, se muestra el resumen y se corrige bajo demanda. */
-export function SeccionDisponibilidad({ constancia, puedeDeclarar, onDeclarar, onDescargar, onAviso }: Props) {
-  const [editando, setEditando] = useState(constancia === null);
+export function SeccionDisponibilidad({
+  constancia,
+  puedeDeclarar,
+  onDeclarar,
+  onDescargar,
+  onAviso,
+}: Props) {
+  const [editando, setEditando] = useState(false);
   const [v, setV] = useState<DatosConstancia>(VACIO);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [clave, setClave] = useState(0);
   const [pendiente, iniciar] = useTransition();
 
-  useEffect(() => {
-    if (constancia === null) setEditando(true);
-  }, [constancia]);
+  // Sin constancia el formulario se muestra siempre; con constancia solo al pulsar «Corregir».
+  const mostrarFormulario = puedeDeclarar && (editando || constancia === null);
 
   function abrirCorreccion() {
     setV({
@@ -56,7 +61,7 @@ export function SeccionDisponibilidad({ constancia, puedeDeclarar, onDeclarar, o
     setV(VACIO);
     setErrores({});
     setErrorServidor(null);
-    setEditando(constancia === null);
+    setEditando(false);
   }
 
   function guardar() {
@@ -77,20 +82,29 @@ export function SeccionDisponibilidad({ constancia, puedeDeclarar, onDeclarar, o
       setV(VACIO);
       setClave((k) => k + 1);
       setEditando(false);
-      onAviso("exito", constancia ? "Disponibilidad presupuestaria corregida." : "Disponibilidad presupuestaria declarada.");
+      onAviso(
+        "exito",
+        constancia
+          ? "Disponibilidad presupuestaria corregida."
+          : "Disponibilidad presupuestaria declarada.",
+      );
     });
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-5" aria-labelledby="titulo-disponibilidad">
+    <section
+      className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-5"
+      aria-labelledby="titulo-disponibilidad"
+    >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-primary">Paso 2</p>
           <h3 id="titulo-disponibilidad" className="flex items-center gap-2 text-lg font-semibold">
-            <Wallet className="size-5 text-primary" aria-hidden /> Declarar disponibilidad presupuestaria
+            <Wallet className="size-5 text-primary" aria-hidden /> Declarar disponibilidad
+            presupuestaria
           </h3>
         </div>
-        {puedeDeclarar && constancia && !editando ? (
+        {puedeDeclarar && constancia && !mostrarFormulario ? (
           <Button type="button" variant="outline" size="sm" onClick={abrirCorreccion}>
             <Pencil aria-hidden /> Corregir
           </Button>
@@ -105,7 +119,7 @@ export function SeccionDisponibilidad({ constancia, puedeDeclarar, onDeclarar, o
         </p>
       )}
 
-      {puedeDeclarar && editando ? (
+      {mostrarFormulario ? (
         <form
           className="flex flex-col gap-4 border-t pt-4"
           noValidate
@@ -114,7 +128,9 @@ export function SeccionDisponibilidad({ constancia, puedeDeclarar, onDeclarar, o
             guardar();
           }}
         >
-          <h4 className="font-semibold">{constancia ? "Corregir la constancia" : "Declarar la disponibilidad"}</h4>
+          <h4 className="font-semibold">
+            {constancia ? "Corregir la constancia" : "Declarar la disponibilidad"}
+          </h4>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="constancia-referencia">Referencia (partida u oficio) *</Label>
             <Input
@@ -126,7 +142,11 @@ export function SeccionDisponibilidad({ constancia, puedeDeclarar, onDeclarar, o
               aria-describedby={errores.referencia ? "error-referencia" : undefined}
               placeholder="Ej.: Partida 4.01.01 · Oficio PRES-2026-0123"
             />
-            {errores.referencia ? <p id="error-referencia" className="text-sm text-danger">{errores.referencia}</p> : null}
+            {errores.referencia ? (
+              <p id="error-referencia" className="text-sm text-danger">
+                {errores.referencia}
+              </p>
+            ) : null}
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="constancia-observaciones">Observaciones (opcional)</Label>
@@ -138,7 +158,9 @@ export function SeccionDisponibilidad({ constancia, puedeDeclarar, onDeclarar, o
               className="h-24"
               aria-invalid={Boolean(errores.observaciones)}
             />
-            {errores.observaciones ? <p className="text-sm text-danger">{errores.observaciones}</p> : null}
+            {errores.observaciones ? (
+              <p className="text-sm text-danger">{errores.observaciones}</p>
+            ) : null}
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="constancia-adjunto">Constancia en PDF (opcional, hasta 10 MB)</Label>
@@ -151,11 +173,24 @@ export function SeccionDisponibilidad({ constancia, puedeDeclarar, onDeclarar, o
               aria-invalid={Boolean(errores.adjunto)}
               aria-describedby={errores.adjunto ? "error-adjunto" : undefined}
             />
-            {errores.adjunto ? <p id="error-adjunto" className="text-sm text-danger">{errores.adjunto}</p> : null}
-            {constancia?.tieneAdjunto ? <p className="text-xs text-muted-foreground">Si no adjunta otro, se conserva el PDF anterior.</p> : null}
+            {errores.adjunto ? (
+              <p id="error-adjunto" className="text-sm text-danger">
+                {errores.adjunto}
+              </p>
+            ) : null}
+            {constancia?.tieneAdjunto ? (
+              <p className="text-xs text-muted-foreground">
+                Si no adjunta otro, se conserva el PDF anterior.
+              </p>
+            ) : null}
           </div>
           {errorServidor ? (
-            <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{errorServidor}</p>
+            <p
+              role="alert"
+              className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger"
+            >
+              {errorServidor}
+            </p>
           ) : null}
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
             {constancia ? (
@@ -173,7 +208,8 @@ export function SeccionDisponibilidad({ constancia, puedeDeclarar, onDeclarar, o
 
       {!puedeDeclarar && !constancia ? (
         <p className="text-sm text-muted-foreground">
-          Su perfil consulta esta solicitud; la disponibilidad presupuestaria la declara Presupuesto.
+          Su perfil consulta esta solicitud; la disponibilidad presupuestaria la declara
+          Presupuesto.
         </p>
       ) : null}
     </section>

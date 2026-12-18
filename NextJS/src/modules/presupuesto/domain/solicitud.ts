@@ -4,7 +4,11 @@
  * Las reglas de la máquina de estados NO viven aquí: las acciones salen del backend (`acciones[]`).
  * Aquí solo se calcula la guía de pasos (hecho/pendiente) a partir de lo que el servidor ya informa.
  */
-import type { AccionExpediente, HitoHistorial, PropuestaCargo } from "@/modules/captacion/domain/expediente";
+import type {
+  AccionExpediente,
+  HitoHistorial,
+  PropuestaCargo,
+} from "@/modules/captacion/domain/expediente";
 
 export type { AccionExpediente, HitoHistorial };
 
@@ -132,7 +136,13 @@ export interface DetalleArea {
     diferidoVenceEl: string | null;
     propuesta: PropuestaConNombres;
   };
-  postulante: { id: string; cedula: string; nombres: string; apellidos: string; esReingreso: boolean };
+  postulante: {
+    id: string;
+    cedula: string;
+    nombres: string;
+    apellidos: string;
+    esReingreso: boolean;
+  };
   reserva: Reserva | null;
   /** Plaza asociada (reservada o, si ya no hay reserva activa, la del Punto de Cuenta). */
   puesto: Puesto | null;
@@ -192,10 +202,13 @@ export function validarConstancia(v: DatosConstancia): Record<string, string> {
   const errores: Record<string, string> = {};
   const referencia = v.referencia.trim();
   if (!referencia) errores.referencia = "Indique la referencia (partida u oficio).";
-  else if (referencia.length > MAX_REFERENCIA) errores.referencia = `La referencia admite hasta ${MAX_REFERENCIA} caracteres.`;
-  if (v.observaciones.trim().length > MAX_OBSERVACIONES) errores.observaciones = `Las observaciones admiten hasta ${MAX_OBSERVACIONES} caracteres.`;
+  else if (referencia.length > MAX_REFERENCIA)
+    errores.referencia = `La referencia admite hasta ${MAX_REFERENCIA} caracteres.`;
+  if (v.observaciones.trim().length > MAX_OBSERVACIONES)
+    errores.observaciones = `Las observaciones admiten hasta ${MAX_OBSERVACIONES} caracteres.`;
   if (v.adjunto) {
-    const esPdf = v.adjunto.type === "application/pdf" || v.adjunto.name.toLowerCase().endsWith(".pdf");
+    const esPdf =
+      v.adjunto.type === "application/pdf" || v.adjunto.name.toLowerCase().endsWith(".pdf");
     if (!esPdf) errores.adjunto = "El adjunto debe ser un archivo PDF.";
     else if (v.adjunto.size > MAX_BYTES_ADJUNTO) errores.adjunto = "El adjunto supera los 10 MB.";
     else if (v.adjunto.size === 0) errores.adjunto = "El archivo está vacío.";
@@ -225,11 +238,16 @@ export function reservaVigente(reserva: Reserva | null): boolean {
  * 1. Reservar puesto  2. Declarar disponibilidad  3. Emitir Punto de Cuenta.
  * El paso 3 está «bloqueado» mientras falte alguno de los dos anteriores.
  */
-export function pasosGuia(d: Pick<DetalleArea, "reserva" | "constancia" | "puntoCuenta">): PasoGuia[] {
+export function pasosGuia(
+  d: Pick<DetalleArea, "reserva" | "constancia" | "puntoCuenta">,
+): PasoGuia[] {
   const conReserva = reservaVigente(d.reserva);
   const conConstancia = d.constancia !== null;
   const emitido = d.puntoCuenta !== null;
-  const faltan = [!conReserva ? "reservar el puesto" : "", !conConstancia ? "declarar la disponibilidad" : ""].filter(Boolean);
+  const faltan = [
+    !conReserva ? "reservar el puesto" : "",
+    !conConstancia ? "declarar la disponibilidad" : "",
+  ].filter(Boolean);
   return [
     {
       id: "reserva",
@@ -247,7 +265,9 @@ export function pasosGuia(d: Pick<DetalleArea, "reserva" | "constancia" | "punto
       numero: 2,
       titulo: "Declarar disponibilidad",
       estado: conConstancia ? "hecho" : "pendiente",
-      descripcion: conConstancia ? `Constancia ${d.constancia?.referencia}` : "Registre la referencia de la constancia presupuestaria",
+      descripcion: conConstancia
+        ? `Constancia ${d.constancia?.referencia}`
+        : "Registre la referencia de la constancia presupuestaria",
     },
     {
       id: "punto_cuenta",
@@ -263,7 +283,10 @@ export function pasosGuia(d: Pick<DetalleArea, "reserva" | "constancia" | "punto
   ];
 }
 
-export const ESTADOS_PUNTO_CUENTA: Record<string, { etiqueta: string; tono: "success" | "warning" | "danger" | "info" | "neutral" }> = {
+export const ESTADOS_PUNTO_CUENTA: Record<
+  string,
+  { etiqueta: string; tono: "success" | "warning" | "danger" | "info" | "neutral" }
+> = {
   EMITIDO: { etiqueta: "Emitido, por decidir", tono: "info" },
   FIRMADO: { etiqueta: "Aprobado y firmado", tono: "success" },
   RECHAZADO: { etiqueta: "Rechazado", tono: "danger" },
@@ -279,7 +302,12 @@ export function cargoPropuesto(p: PropuestaConNombres): string {
 }
 
 export function oficinaPropuesta(p: PropuestaConNombres): string {
-  const partes = [p.nombres.direccion_general, p.nombres.direccion_linea, p.nombres.coordinacion, p.nombres.dependencia].filter(Boolean);
+  const partes = [
+    p.nombres.direccion_general,
+    p.nombres.direccion_linea,
+    p.nombres.coordinacion,
+    p.nombres.dependencia,
+  ].filter(Boolean);
   return partes.length > 0 ? partes.join(" › ") : p.oficinaTexto || "Sin oficina propuesta";
 }
 
@@ -298,14 +326,23 @@ export interface OpcionFiltro {
 /** Valores distintos (id y nombre) de una columna de puestos, para armar un filtro desplegable. */
 export function opcionesDeFiltro(
   filas: readonly Puesto[],
-  campo: "cargo" | "cargoEspecifico" | "tipoNomina" | "dependencia" | "direccionGeneral" | "direccionLinea" | "coordinacion",
+  campo:
+    | "cargo"
+    | "cargoEspecifico"
+    | "tipoNomina"
+    | "dependencia"
+    | "direccionGeneral"
+    | "direccionLinea"
+    | "coordinacion",
 ): OpcionFiltro[] {
   const vistos = new Map<number, string>();
   for (const f of filas) {
     const r = f[campo];
     if (r.id !== null && r.nombre) vistos.set(r.id, r.nombre);
   }
-  return [...vistos.entries()].map(([id, nombre]) => ({ id, nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  return [...vistos.entries()]
+    .map(([id, nombre]) => ({ id, nombre }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 }
 
 export { motivoDeEntrada } from "@/modules/captacion/domain/motivo-entrada";

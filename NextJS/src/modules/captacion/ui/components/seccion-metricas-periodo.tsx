@@ -15,10 +15,12 @@ export function SeccionMetricasPeriodo({ periodoId }: { periodoId: string }) {
   });
 
   if (error) return null;
-  if (!data) return <p className="text-sm text-muted-foreground">Calculando el resumen del período…</p>;
+  if (!data)
+    return <p className="text-sm text-muted-foreground">Calculando el resumen del período…</p>;
 
   return (
     <ResumenCifras
+      etiqueta="Métricas del período"
       grupos={[
         {
           titulo: "Convocatoria",
@@ -27,8 +29,18 @@ export function SeccionMetricasPeriodo({ periodoId }: { periodoId: string }) {
           cifras: [
             { etiqueta: "Cargos", valor: data.puestos, icono: Briefcase, tono: "primary" },
             { etiqueta: "Plazas", valor: data.plazas, icono: Users, tono: "info" },
-            { etiqueta: "Expedientes", valor: data.expedientes, icono: ClipboardList, tono: "neutral" },
-            { etiqueta: "Postulaciones", valor: data.postulaciones, icono: FileCheck2, tono: "success" },
+            {
+              etiqueta: "Expedientes",
+              valor: data.expedientes,
+              icono: ClipboardList,
+              tono: "neutral",
+            },
+            {
+              etiqueta: "Postulaciones",
+              valor: data.postulaciones,
+              icono: FileCheck2,
+              tono: "success",
+            },
           ],
         },
         {
@@ -48,7 +60,11 @@ export function SeccionMetricasPeriodo({ periodoId }: { periodoId: string }) {
           cifras: [
             { etiqueta: "Cumple", valor: data.resultadoSugerido.CUMPLE ?? 0, tono: "success" },
             { etiqueta: "No cumple", valor: data.resultadoSugerido.NO_CUMPLE ?? 0, tono: "danger" },
-            { etiqueta: "No evaluable", valor: data.resultadoSugerido.NO_EVALUABLE ?? 0, tono: "warning" },
+            {
+              etiqueta: "No evaluable",
+              valor: data.resultadoSugerido.NO_EVALUABLE ?? 0,
+              tono: "warning",
+            },
           ],
         },
       ]}

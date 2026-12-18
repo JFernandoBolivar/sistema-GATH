@@ -54,7 +54,11 @@ def _entero_positivo(clave: str, valor) -> int:
 
 
 def construir_propuesta(datos: dict, catalogo: CatalogoPropuesta) -> dict:
-    """Propuesta (campos del expediente) a partir de `datos`; valida claves, tipos y la existencia en los catálogos."""
+    """Propuesta (campos del expediente) a partir de `datos`; valida claves, tipos y la existencia en los catálogos.
+
+    Enviar un id como `null` o vacío lo limpia. Si se corrige un grupo (cargo u oficina) con texto libre sin ids
+    nuevos, se limpian también los ids anteriores de ese grupo para no dejar datos mezclados.
+    """
     desconocidas = sorted(set(datos) - set(CLAVES_DATOS_PROPUESTA))
     if desconocidas:
         raise ValidacionConCodigo(
@@ -64,18 +68,28 @@ def construir_propuesta(datos: dict, catalogo: CatalogoPropuesta) -> dict:
     propuesta: dict = {}
     for clave, campo in _IDS.items():
         if clave in datos:
-            # Enviar `null` o vacío limpia el id: así corregir con texto libre no deja ids viejos mezclados.
             propuesta[campo] = None if datos.get(clave) in (None, '') else _entero_positivo(clave, datos[clave])
     for clave, (campo, etiqueta, maximo) in _TEXTOS.items():
         if clave in datos and datos[clave] is not None:
+            if not isinstance(datos[clave], str):
+                raise ValidacionConCodigo(
+                    f"«{clave}» debe ser un texto.", campo=f'datos.{clave}', codigo='PROPUESTA_INVALIDA',
+                )
             propuesta[campo] = texto_normalizado(datos[clave], etiqueta, maximo=maximo, obligatorio=False)
-    # Si se corrige con texto libre y no se envían ids del grupo, se limpian los ids anteriores del mismo grupo.
-    if datos.get('cargo_texto') and not any(k in datos for k in ('cargo_id', 'cargo_especifico_id', 'tipo_nomina_id')):
-        propuesta.update(cargo_propuesto_id=None, cargo_especifico_propuesto_id=None, tipo_nomina_propuesto_id=None)
-    if datos.get('oficina_texto') and not any(
-        k in datos for k in ('dependencia_id', 'direccion_general_id', 'direccion_linea_id', 'coordinacion_id')
+
+    ids_cargo = ('cargo_id', 'cargo_especifico_id', 'tipo_nomina_id')
+    ids_oficina = ('dependencia_id', 'direccion_general_id', 'direccion_linea_id', 'coordinacion_id')
+    if not any(datos.get(k) not in (None, '') for k in ids_cargo) and (
+        propuesta.get('cargo_propuesto_texto') or any(k in datos for k in ids_cargo)
     ):
-        propuesta.update(dependencia_id=None, direccion_general_id=None, direccion_linea_id=None, coordinacion_id=None)
+        propuesta.update(cargo_propuesto_id=None, cargo_especifico_propuesto_id=None, tipo_nomina_propuesto_id=None)
+    if not any(datos.get(k) not in (None, '') for k in ids_oficina) and (
+        propuesta.get('oficina_propuesta_texto') or any(k in datos for k in ids_oficina)
+    ):
+        propuesta.update(
+            dependencia_id=None, direccion_general_id=None, direccion_linea_id=None, coordinacion_id=None,
+        )
+
     errores = catalogo.errores_de_propuesta(PropuestaCatalogo(**{
         k: v for k, v in propuesta.items() if k in PropuestaCatalogo.__dataclass_fields__
     }))
@@ -97,7 +111,6 @@ def construir_propuesta(datos: dict, catalogo: CatalogoPropuesta) -> dict:
         if oficina:
             propuesta['oficina_propuesta_texto'] = oficina[:200]
     return propuesta
-
 
 def transicionar_captacion(
     repo: RepoPostulacion, config: LectorConfiguracion, catalogo: CatalogoPropuesta, notificador: Notificador | None, *,

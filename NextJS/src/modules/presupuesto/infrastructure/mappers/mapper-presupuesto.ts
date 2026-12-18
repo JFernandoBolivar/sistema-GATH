@@ -18,7 +18,8 @@ type Crudo = Record<string, unknown>;
 const texto = (v: unknown): string => (typeof v === "string" ? v : "");
 const textoONulo = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 const numeroONulo = (v: unknown): number | null => (typeof v === "number" ? v : null);
-const objeto = (v: unknown): Crudo => (v && typeof v === "object" && !Array.isArray(v) ? (v as Crudo) : {});
+const objeto = (v: unknown): Crudo =>
+  v && typeof v === "object" && !Array.isArray(v) ? (v as Crudo) : {};
 const lista = (v: unknown): Crudo[] => (Array.isArray(v) ? v.map(objeto) : []);
 
 function ref(v: unknown): NombreRef {
@@ -38,7 +39,11 @@ export function filaAreaDesdeApi(f: Crudo): FilaArea {
     ultimoCambio: textoONulo(f.ultimo_cambio),
     esReingreso: f.es_reingreso === true,
     pendiente: f.pendiente === true,
-    postulante: { cedula: texto(p.cedula), nombres: texto(p.nombres), apellidos: texto(p.apellidos) },
+    postulante: {
+      cedula: texto(p.cedula),
+      nombres: texto(p.nombres),
+      apellidos: texto(p.apellidos),
+    },
     cargoTexto: texto(prop.cargo_texto),
     oficinaTexto: texto(prop.oficina_texto),
     diferidoVenceEl: textoONulo(f.diferido_vence_el),
@@ -153,7 +158,8 @@ export function detalleAreaDesdeApi(d: Crudo): DetalleArea {
   const docs = objeto(d.documentos);
   const cap = objeto(d.capacidades);
   const nombres: Record<string, string> = {};
-  for (const [k, v] of Object.entries(objeto(pr.nombres))) if (typeof v === "string") nombres[k] = v;
+  for (const [k, v] of Object.entries(objeto(pr.nombres)))
+    if (typeof v === "string") nombres[k] = v;
   return {
     expediente: {
       id: texto(e.id),
@@ -190,7 +196,10 @@ export function detalleAreaDesdeApi(d: Crudo): DetalleArea {
     coincidePropuesta: d.coincide_propuesta !== false,
     constancia: constanciaDesdeApi(d.constancia),
     puntoCuenta: puntoCuentaDesdeApi(d.punto_cuenta),
-    documentos: { puntoCuenta: textoONulo(docs.punto_cuenta), constanciaAdjunto: textoONulo(docs.constancia_adjunto) },
+    documentos: {
+      puntoCuenta: textoONulo(docs.punto_cuenta),
+      constanciaAdjunto: textoONulo(docs.constancia_adjunto),
+    },
     historial: lista(d.historial).map(hitoDesdeApi),
     acciones: lista(d.acciones).map(accionDesdeApi),
     capacidades: {
@@ -203,7 +212,10 @@ export function detalleAreaDesdeApi(d: Crudo): DetalleArea {
 export function paginaVacantesDesdeApi(d: Crudo): PaginaVacantes {
   const filtros = objeto(d.filtros);
   return {
-    resultados: lista(d.resultados).map((f): FilaVacante => ({ ...(puestoDesdeApi(f) as Puesto), reservaPropia: f.reserva_propia === true })),
+    resultados: lista(d.resultados).map((f): FilaVacante => ({
+      ...(puestoDesdeApi(f) as Puesto),
+      reservaPropia: f.reserva_propia === true,
+    })),
     total: numeroONulo(d.total) ?? 0,
     pagina: numeroONulo(d.pagina) ?? 1,
     tamano: numeroONulo(d.tamano) ?? 10,

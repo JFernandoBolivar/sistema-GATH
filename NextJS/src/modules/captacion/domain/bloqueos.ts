@@ -1,7 +1,8 @@
 import type { AccionExpediente } from "./expediente";
 import { sinJerga } from "./jerga";
 
-export type PestanaDetalle = "resumen" | "postulacion" | "documentos" | "incorporacion" | "historial";
+export type PestanaDetalle =
+  "resumen" | "postulacion" | "documentos" | "incorporacion" | "historial";
 
 export interface BloqueoVisible {
   accion: string;

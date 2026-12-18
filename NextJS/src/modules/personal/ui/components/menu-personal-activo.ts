@@ -39,7 +39,12 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { RUTA_DOCUMENTOS } from "@/shared/lib/administracion-sistema";
+import { RUTA_DOCUMENTOS, RUTA_RESUMEN_INGRESO } from "@/shared/lib/administracion-sistema";
+import {
+  PERMISOS_INGRESO_POSTULACION,
+  PERMISOS_POSTULACION,
+  PERMISOS_VER_PERIODOS,
+} from "@/shared/lib/permisos-postulacion";
 
 export type SubMenuItem = {
   title: string;
@@ -80,7 +85,6 @@ export const MENU_PERSONAL: MenuItem[] = [
     icon: Bell,
   },
   {
-    
     title: "Personal Trabajador",
     url: "#",
     icon: User,
@@ -125,48 +129,41 @@ export const MENU_PERSONAL: MenuItem[] = [
     subMenu: [
       {
         title: "Resumen de ingreso",
-        url: "/ingreso",
+        url: RUTA_RESUMEN_INGRESO,
         icon: LayoutDashboard,
-        permisos: [
-          "postulacion.ver_bandeja",
-          "postulacion.ver_periodos",
-          "postulacion.gestionar_periodos",
-          "postulacion.ver_solicitudes",
-          "postulacion.ver_ingresos",
-        ],
+        permisos: [...PERMISOS_INGRESO_POSTULACION],
       },
       {
         title: "Períodos de captación",
         url: "/captacion/periodos",
         icon: CalendarRange,
-        permiso: "postulacion.ver_periodos",
+        permisos: [...PERMISOS_VER_PERIODOS],
         activoEnSubrutas: true,
       },
       {
         title: "Postulantes",
         url: "/captacion/expedientes",
         icon: UserRoundSearch,
-        permiso: "postulacion.ver_bandeja",
+        permiso: PERMISOS_POSTULACION.verBandeja,
         activoEnSubrutas: true,
       },
       {
         title: "Solicitudes de Presupuesto",
         url: "/presupuesto/solicitudes",
         icon: Wallet,
-        permiso: "postulacion.ver_solicitudes",
+        permiso: PERMISOS_POSTULACION.verSolicitudes,
         activoEnSubrutas: true,
       },
       {
         title: "Aprobación de ingresos",
         url: "/direccion/ingresos",
         icon: ClipboardCheck,
-        permiso: "postulacion.ver_ingresos",
+        permiso: PERMISOS_POSTULACION.verIngresos,
         activoEnSubrutas: true,
       },
     ],
   },
   {
-    
     title: "Ub. Administrativas",
     url: "#",
     icon: SignpostBig,
@@ -198,7 +195,6 @@ export const MENU_PERSONAL: MenuItem[] = [
     ],
   },
   {
-    
     title: "Gestión De Codigos",
     url: "#",
     icon: Badge,
@@ -218,7 +214,6 @@ export const MENU_PERSONAL: MenuItem[] = [
     ],
   },
   {
-    
     title: "Movimientos",
     url: "#",
     icon: ArrowRightLeft,
@@ -274,7 +269,6 @@ export const MENU_PERSONAL: MenuItem[] = [
     ],
   },
   {
-    
     icon: BarChart3,
     title: "Reportes",
     url: "#",
@@ -385,4 +379,3 @@ export const MENU_PERSONAL: MenuItem[] = [
     ],
   },
 ];
-

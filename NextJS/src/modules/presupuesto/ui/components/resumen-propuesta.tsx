@@ -28,8 +28,12 @@ function TarjetaPlaza({ puesto, titulo }: { puesto: Puesto; titulo: string }) {
       <div className="flex items-start gap-2">
         <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
         <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{titulo}</p>
-          <p className="break-words text-sm font-semibold">{puesto.cargo.nombre || "Cargo de la plaza"}</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            {titulo}
+          </p>
+          <p className="break-words text-sm font-semibold">
+            {puesto.cargo.nombre || "Cargo de la plaza"}
+          </p>
         </div>
       </div>
       <FichaPuesto puesto={puesto} />
@@ -41,7 +45,13 @@ function TarjetaPlaza({ puesto, titulo }: { puesto: Puesto; titulo: string }) {
  * Dos bloques diferenciados: la propuesta inicial de Captación y la plaza reservada (verdad principal desde la
  * reserva). Si difieren, se avisa para que nadie dé por hecho que se aprueba/contrata la propuesta.
  */
-export function ResumenPropuesta({ detalle, mostrarDecision = false }: { detalle: DetalleArea; mostrarDecision?: boolean }) {
+export function ResumenPropuesta({
+  detalle,
+  mostrarDecision = false,
+}: {
+  detalle: DetalleArea;
+  mostrarDecision?: boolean;
+}) {
   const { expediente, reserva, puesto, coincidePropuesta } = detalle;
   const propuesta = expediente.propuesta;
   const vigente = reservaVigente(reserva);
@@ -49,10 +59,18 @@ export function ResumenPropuesta({ detalle, mostrarDecision = false }: { detalle
   const nombres = propuesta.nombres ?? {};
   const cargo = cargoPropuesto(propuesta);
   const oficina = oficinaPropuesta(propuesta);
-  const detalleOficina = [nombres.direccion_general, nombres.direccion_linea, nombres.coordinacion, nombres.dependencia]
+  const detalleOficina = [
+    nombres.direccion_general,
+    nombres.direccion_linea,
+    nombres.coordinacion,
+    nombres.dependencia,
+  ]
     .filter(Boolean)
     .join(" › ");
-  const estadoPlaza = mostrarDecision && detalle.puntoCuenta ? describirPuntoCuenta(detalle.puntoCuenta.estado) : null;
+  const estadoPlaza =
+    mostrarDecision && detalle.puntoCuenta
+      ? describirPuntoCuenta(detalle.puntoCuenta.estado)
+      : null;
 
   return (
     <section aria-label="Propuesta y plaza reservada" className="flex flex-col gap-3">
@@ -64,10 +82,12 @@ export function ResumenPropuesta({ detalle, mostrarDecision = false }: { detalle
         >
           <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden />
           <div className="min-w-0">
-            <p className="font-semibold">La plaza reservada es distinta de la propuesta de Captación</p>
+            <p className="font-semibold">
+              La plaza reservada es distinta de la propuesta de Captación
+            </p>
             <p className="mt-0.5">
-              Desde la reserva, la plaza reservada es la que se usa para el Punto de Cuenta, la decisión y la
-              contratación. La propuesta queda solo como referencia inicial.
+              Desde la reserva, la plaza reservada es la que se usa para el Punto de Cuenta, la
+              decisión y la contratación. La propuesta queda solo como referencia inicial.
             </p>
           </div>
         </div>
@@ -80,7 +100,9 @@ export function ResumenPropuesta({ detalle, mostrarDecision = false }: { detalle
               <Briefcase className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
               <div>
                 <h3 className="text-base font-semibold">Propuesta de Captación</h3>
-                <p className="text-xs text-muted-foreground">Intención inicial de cargo y oficina</p>
+                <p className="text-xs text-muted-foreground">
+                  Intención inicial de cargo y oficina
+                </p>
               </div>
             </div>
             {!coincidePropuesta && plaza && vigente ? (
@@ -124,7 +146,13 @@ export function ResumenPropuesta({ detalle, mostrarDecision = false }: { detalle
             </div>
             {reserva ? (
               <StatusBadge
-                texto={vigente ? "Reserva vigente" : reserva.estado === "ACTIVA" ? "Reserva vencida" : `Reserva ${reserva.estado.toLowerCase()}`}
+                texto={
+                  vigente
+                    ? "Reserva vigente"
+                    : reserva.estado === "ACTIVA"
+                      ? "Reserva vencida"
+                      : `Reserva ${reserva.estado.toLowerCase()}`
+                }
                 tono={vigente ? "success" : "warning"}
               />
             ) : estadoPlaza ? (
@@ -133,14 +161,20 @@ export function ResumenPropuesta({ detalle, mostrarDecision = false }: { detalle
           </div>
           {plaza ? (
             <>
-              <TarjetaPlaza puesto={plaza} titulo={reserva ? "Puesto reservado" : "Puesto asociado"} />
+              <TarjetaPlaza
+                puesto={plaza}
+                titulo={reserva ? "Puesto reservado" : "Puesto asociado"}
+              />
               {reserva ? (
-                <p className="flex items-start gap-2 text-sm text-muted-foreground" data-testid="reserva-vence">
+                <p
+                  className="flex items-start gap-2 text-sm text-muted-foreground"
+                  data-testid="reserva-vence"
+                >
                   <CalendarClock className="mt-0.5 size-4 shrink-0" aria-hidden />
                   <span>
                     Reservado por {reserva.reservadoPor || "Presupuesto"}
-                    {reserva.reservadoEl ? ` el ${formatearFechaHora(reserva.reservadoEl)}` : ""} · vence el{" "}
-                    <strong>{formatearFechaHora(reserva.venceEl)}</strong>
+                    {reserva.reservadoEl ? ` el ${formatearFechaHora(reserva.reservadoEl)}` : ""} ·
+                    vence el <strong>{formatearFechaHora(reserva.venceEl)}</strong>
                     {!vigente ? " (vencida)" : ""}
                   </span>
                 </p>

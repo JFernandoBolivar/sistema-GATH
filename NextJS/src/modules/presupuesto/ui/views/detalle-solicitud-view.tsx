@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import useSWR from "swr";
 import { toast } from "sonner";
-import { ArrowLeft, CheckCircle2, FileCheck2, History, Info, ListChecks, Loader2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, FileCheck2, History, Info, ListChecks } from "lucide-react";
 import PageLayout from "@/components/layout/page-layout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ItemBarraAcciones } from "@/modules/captacion/domain/barra-acciones";
@@ -51,7 +51,12 @@ function aviso(tipo: "exito" | "error", mensaje: string) {
 }
 
 export function DetalleSolicitudView({ expedienteId }: { expedienteId: string }) {
-  const { data: detalle, error, isLoading, mutate } = useSWR(["presupuesto-solicitud", expedienteId], () => cargar(expedienteId), {
+  const {
+    data: detalle,
+    error,
+    isLoading,
+    mutate,
+  } = useSWR(["presupuesto-solicitud", expedienteId], () => cargar(expedienteId), {
     revalidateOnFocus: false,
   });
   const [activa, setActiva] = useState<ItemBarraAcciones | null>(null);
@@ -78,7 +83,9 @@ export function DetalleSolicitudView({ expedienteId }: { expedienteId: string })
   }
 
   /** Aplica el detalle devuelto por el servidor tras reservar, liberar o declarar. */
-  async function aplicar(r: Awaited<ReturnType<typeof reservarPuestoAction>>): Promise<string | null> {
+  async function aplicar(
+    r: Awaited<ReturnType<typeof reservarPuestoAction>>,
+  ): Promise<string | null> {
     if (!r.ok) return r.error;
     await mutate(r.data, { revalidate: false });
     return null;
@@ -93,7 +100,10 @@ export function DetalleSolicitudView({ expedienteId }: { expedienteId: string })
       title={detalle ? `Solicitud ${detalle.expediente.numero}` : "Solicitud"}
       description="Reserve el puesto, declare la disponibilidad y emita el Punto de Cuenta."
       migas={
-        <Link href="/presupuesto/solicitudes" className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-primary hover:underline">
+        <Link
+          href="/presupuesto/solicitudes"
+          className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+        >
           <ArrowLeft className="size-4" aria-hidden /> Volver a Solicitudes de Presupuesto
         </Link>
       }
@@ -102,7 +112,10 @@ export function DetalleSolicitudView({ expedienteId }: { expedienteId: string })
         {isLoading ? (
           <VistaCargando mensaje="Cargando la solicitud…" />
         ) : error || !detalle ? (
-          <VistaError mensaje={error instanceof Error ? error.message : "No fue posible cargar la solicitud."} onReintentar={() => void mutate()} />
+          <VistaError
+            mensaje={error instanceof Error ? error.message : "No fue posible cargar la solicitud."}
+            onReintentar={() => void mutate()}
+          />
         ) : (
           <>
             <EncabezadoSolicitud detalle={detalle} />
@@ -112,8 +125,18 @@ export function DetalleSolicitudView({ expedienteId }: { expedienteId: string })
 
             <Tabs defaultValue="tramite" className="gap-4">
               <TabsList className="w-full justify-start group-data-[orientation=horizontal]/tabs:h-auto sm:w-fit">
-                <TabsTrigger value="tramite" className="min-h-10 flex-1 whitespace-nowrap px-3 sm:flex-none"><ListChecks aria-hidden /> Trámite</TabsTrigger>
-                <TabsTrigger value="historial" className="min-h-10 flex-1 whitespace-nowrap px-3 sm:flex-none"><History aria-hidden /> Historial</TabsTrigger>
+                <TabsTrigger
+                  value="tramite"
+                  className="min-h-10 flex-1 whitespace-nowrap px-3 sm:flex-none"
+                >
+                  <ListChecks aria-hidden /> Trámite
+                </TabsTrigger>
+                <TabsTrigger
+                  value="historial"
+                  className="min-h-10 flex-1 whitespace-nowrap px-3 sm:flex-none"
+                >
+                  <History aria-hidden /> Historial
+                </TabsTrigger>
               </TabsList>
               <TabsContent value="tramite" className="flex flex-col gap-5">
                 <ResumenPropuesta detalle={detalle} />
@@ -124,7 +147,9 @@ export function DetalleSolicitudView({ expedienteId }: { expedienteId: string })
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-primary">Siguiente paso</p>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                        Siguiente paso
+                      </p>
                       {siguiente ? (
                         <>
                           <h3 className="text-base font-semibold">
@@ -135,10 +160,12 @@ export function DetalleSolicitudView({ expedienteId }: { expedienteId: string })
                       ) : (
                         <>
                           <h3 className="flex items-center gap-2 text-base font-semibold">
-                            <CheckCircle2 className="size-4 text-success" aria-hidden /> Trámite completo
+                            <CheckCircle2 className="size-4 text-success" aria-hidden /> Trámite
+                            completo
                           </h3>
                           <p className="text-sm text-muted-foreground">
-                            Los tres pasos de Presupuesto están hechos. Revise el Punto de Cuenta o el historial.
+                            Los tres pasos de Presupuesto están hechos. Revise el Punto de Cuenta o
+                            el historial.
                           </p>
                         </>
                       )}
@@ -162,6 +189,8 @@ export function DetalleSolicitudView({ expedienteId }: { expedienteId: string })
                   reserva={detalle.reserva}
                   propuesta={{
                     cargoId: detalle.expediente.propuesta.cargoId,
+                    cargoEspecificoId: detalle.expediente.propuesta.cargoEspecificoId,
+                    tipoNominaId: detalle.expediente.propuesta.tipoNominaId,
                     dependenciaId: detalle.expediente.propuesta.dependenciaId,
                     direccionGeneralId: detalle.expediente.propuesta.direccionGeneralId,
                     direccionLineaId: detalle.expediente.propuesta.direccionLineaId,
@@ -171,7 +200,9 @@ export function DetalleSolicitudView({ expedienteId }: { expedienteId: string })
                   puedeEditar={editable && detalle.capacidades.puedeReservar}
                   cargarVacantes={(f: FiltrosVacantes) => listarVacantesAction(expedienteId, f)}
                   onReservar={async (puestoId, motivo) => {
-                    const e = await aplicar(await reservarPuestoAction(expedienteId, puestoId, motivo));
+                    const e = await aplicar(
+                      await reservarPuestoAction(expedienteId, puestoId, motivo),
+                    );
                     if (!e) toast.success("Puesto reservado.");
                     return e;
                   }}
@@ -189,31 +220,49 @@ export function DetalleSolicitudView({ expedienteId }: { expedienteId: string })
                     if (r.ok) await mutate(r.data, { revalidate: false });
                     return r;
                   }}
-                  onDescargar={() => descargarConstanciaPresupuestoAction(expedienteId, detalle.expediente.numero)}
+                  onDescargar={() =>
+                    descargarConstanciaPresupuestoAction(expedienteId, detalle.expediente.numero)
+                  }
                   onAviso={aviso}
                 />
-                <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:p-5" aria-labelledby="titulo-punto-cuenta">
+                <section
+                  className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:p-5"
+                  aria-labelledby="titulo-punto-cuenta"
+                >
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-primary">Paso 3</p>
-                    <h3 id="titulo-punto-cuenta" className="flex items-center gap-2 text-lg font-semibold">
-                      <FileCheck2 className="size-5 text-primary" aria-hidden /> Emitir Punto de Cuenta
+                    <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                      Paso 3
+                    </p>
+                    <h3
+                      id="titulo-punto-cuenta"
+                      className="flex items-center gap-2 text-lg font-semibold"
+                    >
+                      <FileCheck2 className="size-5 text-primary" aria-hidden /> Emitir Punto de
+                      Cuenta
                     </h3>
                   </div>
                   {detalle.puntoCuenta ? (
                     <PuntoCuentaEmitido
                       puntoCuenta={detalle.puntoCuenta}
-                      onDescargar={() => descargarPuntoCuentaPresupuestoAction(expedienteId, detalle.puntoCuenta?.numero ?? "")}
+                      onDescargar={() =>
+                        descargarPuntoCuentaPresupuestoAction(
+                          expedienteId,
+                          detalle.puntoCuenta?.numero ?? "",
+                        )
+                      }
                       onAviso={aviso}
                     />
                   ) : (
                     <p className="text-sm text-muted-foreground" data-testid="sin-punto-cuenta">
-                      Aún no se ha emitido. Cuando el puesto esté reservado y la disponibilidad declarada, use «Emitir
-                      Punto de Cuenta» para enviarlo a la Dirección General.
+                      Aún no se ha emitido. Cuando el puesto esté reservado y la disponibilidad
+                      declarada, use «Emitir Punto de Cuenta» para enviarlo a la Dirección General.
                     </p>
                   )}
                 </section>
               </TabsContent>
-              <TabsContent value="historial"><HistorialSolicitud historial={detalle.historial} /></TabsContent>
+              <TabsContent value="historial">
+                <HistorialSolicitud historial={detalle.historial} />
+              </TabsContent>
             </Tabs>
 
             {activa?.modo === "motivo" ? (
@@ -246,7 +295,8 @@ export function DetalleSolicitudView({ expedienteId }: { expedienteId: string })
             >
               {activa?.destino === "EN_DIRECCION_GENERAL" ? (
                 <p className="rounded-md border bg-muted/30 p-3 text-sm text-muted-foreground">
-                  Verifique que el puesto reservado y la constancia estén correctos antes de continuar.
+                  Verifique que el puesto reservado y la constancia estén correctos antes de
+                  continuar.
                 </p>
               ) : null}
             </DialogoConfirmacion>
@@ -271,7 +321,11 @@ function AvisoDeEstado({ detalle }: { detalle: DetalleArea }) {
           ? "El Punto de Cuenta ya fue emitido y espera la decisión de la Dirección General."
           : "Esta solicitud ya no está en Presupuesto: solo puede consultarla.";
   return (
-    <div role="note" className="flex items-start gap-3 rounded-xl border border-info/40 bg-info-soft p-4 text-sm" data-testid="aviso-estado">
+    <div
+      role="note"
+      className="flex items-start gap-3 rounded-xl border border-info/40 bg-info-soft p-4 text-sm"
+      data-testid="aviso-estado"
+    >
       <Info className="mt-0.5 size-5 shrink-0 text-info" aria-hidden />
       <div className="min-w-0">
         <p className="font-medium">{texto}</p>

@@ -445,20 +445,35 @@ class CatalogoPropuestaORM:
             errores.setdefault('direccion_general_id', 'La dirección general no pertenece a la dependencia indicada.')
         return errores
 
+    CAMPOS_NOMBRES_PROPUESTA = (
+        ('cargo', 'cargo_propuesto_id', DenominacionCargoModel, 'cargo'),
+        ('cargo_especifico', 'cargo_especifico_propuesto_id', DenominacionCargoEspecificoModel, 'cargo'),
+        ('tipo_nomina', 'tipo_nomina_propuesto_id', TipoNominaModel, 'nomina'),
+        ('dependencia', 'dependencia_id', DependenciaModel, 'dependencia'),
+        ('direccion_general', 'direccion_general_id', DireccionGeneralModel, 'direccion_general'),
+        ('direccion_linea', 'direccion_linea_id', DireccionLineaModel, 'direccion_linea'),
+        ('coordinacion', 'coordinacion_id', CoordinacionModel, 'coordinacion'),
+    )
+
+    def nombres_de_propuestas(self, propuestas: list[PropuestaCatalogo]) -> list[dict[str, str]]:
+        """Resuelve los nombres de catálogo de varias propuestas con una consulta por catálogo (sin N+1)."""
+        if not propuestas:
+            return []
+        mapas: dict[str, dict[int, str]] = {}
+        for clave, atributo, modelo, campo in self.CAMPOS_NOMBRES_PROPUESTA:
+            ids = {getattr(p, atributo) for p in propuestas if getattr(p, atributo) is not None}
+            mapas[clave] = (
+                {pk: str(nombre or '') for pk, nombre in modelo.objects.filter(pk__in=ids).values_list('pk', campo)}
+                if ids else {}
+            )
+        return [
+            {
+                clave: mapas[clave][valor]
+                for clave, atributo, _modelo, _campo in self.CAMPOS_NOMBRES_PROPUESTA
+                if (valor := getattr(p, atributo)) is not None and valor in mapas[clave]
+            }
+            for p in propuestas
+        ]
+
     def nombres_de_propuesta(self, ids: PropuestaCatalogo) -> dict[str, str]:
-        nombres: dict[str, str] = {}
-        for clave, valor, modelo, campo in (
-            ('cargo', ids.cargo_propuesto_id, DenominacionCargoModel, 'cargo'),
-            ('cargo_especifico', ids.cargo_especifico_propuesto_id, DenominacionCargoEspecificoModel, 'cargo'),
-            ('tipo_nomina', ids.tipo_nomina_propuesto_id, TipoNominaModel, 'nomina'),
-            ('dependencia', ids.dependencia_id, DependenciaModel, 'dependencia'),
-            ('direccion_general', ids.direccion_general_id, DireccionGeneralModel, 'direccion_general'),
-            ('direccion_linea', ids.direccion_linea_id, DireccionLineaModel, 'direccion_linea'),
-            ('coordinacion', ids.coordinacion_id, CoordinacionModel, 'coordinacion'),
-        ):
-            if valor is None:
-                continue
-            fila = modelo.objects.filter(pk=valor).first()
-            if fila is not None:
-                nombres[clave] = str(getattr(fila, campo) or '')
-        return nombres
+        return self.nombres_de_propuestas([ids])[0] if ids is not None else {}

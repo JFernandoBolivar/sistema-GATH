@@ -571,19 +571,19 @@ class VacantesCaptacionView(ErroresConCodigoMixin, APIView):
         tags=TAG, summary='Vacantes disponibles para el expediente (Captación)',
         parameters=[
             OpenApiParameter('cargo', int, description='Denominación de cargo.'),
+            OpenApiParameter('cargo_especifico', int, description='Denominación específica del cargo.'),
+            OpenApiParameter('tipo_nomina', int, description='Tipo de nómina.'),
             OpenApiParameter('oficina', int, description='Dirección general.'),
             OpenApiParameter('dependencia', int), OpenApiParameter('direccion_linea', int),
             OpenApiParameter('coordinacion', int), OpenApiParameter('q', str),
+            OpenApiParameter('todas', bool, description='Ignora la propuesta del expediente en los grupos sin filtro explícito.'),
             OpenApiParameter('pagina', int), OpenApiParameter('page_size', int),
         ],
         responses={200: VacantesRespuestaSerializer, **ERRORES},
     )
     def get(self, request, expediente_id):
         params = request.query_params
-        entrada = validar_entrada(FiltrosVacantesSerializer, {
-            k: int(params[k]) if k in ('cargo', 'oficina', 'dependencia', 'direccion_linea', 'coordinacion') else params[k]
-            for k in ('cargo', 'oficina', 'dependencia', 'direccion_linea', 'coordinacion', 'q') if k in params
-        })
+        entrada = validar_entrada(FiltrosVacantesSerializer, params)
         paginacion = Paginacion.desde_parametros(params)
         r = vacantes_del_expediente(
             RepoPostulacionORM(), PuestosVacantesORM(), expediente_id=str(expediente_id),
@@ -601,7 +601,9 @@ class VacantesCaptacionView(ErroresConCodigoMixin, APIView):
             for p in r.puestos
         ], r.total)
         cuerpo['filtros'] = {
-            'cargo': r.filtro.cargo_id, 'dependencia': r.filtro.dependencia_id, 'oficina': r.filtro.direccion_general_id,
+            'cargo': r.filtro.cargo_id, 'cargo_especifico': r.filtro.cargo_especifico_id,
+            'tipo_nomina': r.filtro.tipo_nomina_id,
+            'dependencia': r.filtro.dependencia_id, 'oficina': r.filtro.direccion_general_id,
             'direccion_linea': r.filtro.direccion_linea_id, 'coordinacion': r.filtro.coordinacion_id,
             'q': r.filtro.texto, 'de_propuesta': r.de_propuesta,
         }
@@ -622,13 +624,14 @@ class ReservaCaptacionView(ErroresConCodigoMixin, APIView):
         datos = validar_entrada(ReservaSerializer, request.data)
         nueva, liberada = reservar_puesto(
             RepoPostulacionORM(), PuestosVacantesORM(), configuracion(), expediente_id=str(expediente_id),
-            puesto_id=datos['puesto_id'], reservado_por=quien_actua(request).cedula, ahora=ahora(),
+            puesto_id=datos['puesto_id'], reservado_por=quien_actua(request).cedula,
+            motivo=datos.get('motivo', ''), ahora=ahora(),
             desde_captacion=True,
         )
         auditar_captacion(request, 'RESERVA_PUESTO_CAPTACION', str(expediente_id), {
             'puesto_id': nueva.puesto_id, 'vence_el': nueva.vence_el.isoformat(),
             'libera_puesto_id': liberada.puesto_id if liberada else None,
-            'motivo': datos.get('motivo', ''),
+            'motivo': ' '.join(str(datos.get('motivo') or '').split())[:500],
         })
         return sin_cache(ok(_detalle(request, str(expediente_id)), 'Puesto reservado.'))
 

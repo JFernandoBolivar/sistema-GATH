@@ -40,7 +40,12 @@ function aviso(tipo: "exito" | "error", mensaje: string) {
 }
 
 export function DetalleIngresoView({ expedienteId }: { expedienteId: string }) {
-  const { data: detalle, error, isLoading, mutate } = useSWR(["direccion-ingreso", expedienteId], () => cargar(expedienteId), {
+  const {
+    data: detalle,
+    error,
+    isLoading,
+    mutate,
+  } = useSWR(["direccion-ingreso", expedienteId], () => cargar(expedienteId), {
     revalidateOnFocus: false,
   });
   const [activa, setActiva] = useState<ItemBarraAcciones | null>(null);
@@ -61,22 +66,31 @@ export function DetalleIngresoView({ expedienteId }: { expedienteId: string }) {
         return;
       }
       await mutate(r.data, { revalidate: false });
-      toast.success(item.destino === DESTINO_APROBAR ? "Ingreso aprobado por Dirección General." : "Ingreso rechazado.");
+      toast.success(
+        item.destino === DESTINO_APROBAR
+          ? "Ingreso aprobado por Dirección General."
+          : "Ingreso rechazado.",
+      );
       cerrarAccion();
     });
   }
 
   const estado = detalle?.expediente.estado;
   const enDecision = estado === "EN_DIRECCION_GENERAL";
-  const decidido = Boolean(detalle?.puntoCuenta && detalle.puntoCuenta.estado !== "EMITIDO") ||
-    estado === "APROBADO" || estado === "RECHAZADO_DIRECCION";
+  const decidido =
+    Boolean(detalle?.puntoCuenta && detalle.puntoCuenta.estado !== "EMITIDO") ||
+    estado === "APROBADO" ||
+    estado === "RECHAZADO_DIRECCION";
 
   return (
     <PageLayout
       title={detalle ? `Ingreso ${detalle.expediente.numero}` : "Ingreso"}
       description="Revise el Punto de Cuenta y la plaza reservada, y decida si aprueba o rechaza el ingreso."
       migas={
-        <Link href="/direccion/ingresos" className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-primary hover:underline">
+        <Link
+          href="/direccion/ingresos"
+          className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+        >
           <ArrowLeft className="size-4" aria-hidden /> Volver a Aprobación de ingresos
         </Link>
       }
@@ -85,7 +99,10 @@ export function DetalleIngresoView({ expedienteId }: { expedienteId: string }) {
         {isLoading ? (
           <VistaCargando mensaje="Cargando el ingreso…" />
         ) : error || !detalle ? (
-          <VistaError mensaje={error instanceof Error ? error.message : "No fue posible cargar el ingreso."} onReintentar={() => void mutate()} />
+          <VistaError
+            mensaje={error instanceof Error ? error.message : "No fue posible cargar el ingreso."}
+            onReintentar={() => void mutate()}
+          />
         ) : (
           <>
             <EncabezadoSolicitud detalle={detalle} />
@@ -93,13 +110,28 @@ export function DetalleIngresoView({ expedienteId }: { expedienteId: string }) {
 
             <Tabs defaultValue="resumen" className="gap-4">
               <TabsList className="w-full justify-start group-data-[orientation=horizontal]/tabs:h-auto sm:w-fit">
-                <TabsTrigger value="resumen" className="min-h-10 flex-1 whitespace-nowrap px-3 sm:flex-none"><ScrollText aria-hidden /> Resumen</TabsTrigger>
-                <TabsTrigger value="historial" className="min-h-10 flex-1 whitespace-nowrap px-3 sm:flex-none"><History aria-hidden /> Historial</TabsTrigger>
+                <TabsTrigger
+                  value="resumen"
+                  className="min-h-10 flex-1 whitespace-nowrap px-3 sm:flex-none"
+                >
+                  <ScrollText aria-hidden /> Resumen
+                </TabsTrigger>
+                <TabsTrigger
+                  value="historial"
+                  className="min-h-10 flex-1 whitespace-nowrap px-3 sm:flex-none"
+                >
+                  <History aria-hidden /> Historial
+                </TabsTrigger>
               </TabsList>
               <TabsContent value="resumen" className="flex flex-col gap-5">
-                <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:p-5" aria-labelledby="titulo-pc">
+                <section
+                  className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:p-5"
+                  aria-labelledby="titulo-pc"
+                >
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-primary">Evidencia principal</p>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                      Evidencia principal
+                    </p>
                     <h3 id="titulo-pc" className="flex items-center gap-2 text-lg font-semibold">
                       <FileCheck2 className="size-5 text-primary" aria-hidden /> Punto de Cuenta
                     </h3>
@@ -109,27 +141,45 @@ export function DetalleIngresoView({ expedienteId }: { expedienteId: string }) {
                       conAbrir
                       etiquetaAbrir="Ver / Imprimir PDF"
                       puntoCuenta={detalle.puntoCuenta}
-                      onDescargar={() => descargarPuntoCuentaDireccionAction(expedienteId, detalle.puntoCuenta?.numero ?? "")}
+                      onDescargar={() =>
+                        descargarPuntoCuentaDireccionAction(
+                          expedienteId,
+                          detalle.puntoCuenta?.numero ?? "",
+                        )
+                      }
                       onAviso={aviso}
                     />
                   ) : (
-                    <p className="text-sm text-muted-foreground">Este ingreso no tiene Punto de Cuenta emitido.</p>
+                    <p className="text-sm text-muted-foreground">
+                      Este ingreso no tiene Punto de Cuenta emitido.
+                    </p>
                   )}
                 </section>
 
                 <ResumenPropuesta detalle={detalle} mostrarDecision />
 
-                <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:p-5" aria-labelledby="titulo-const-dg">
+                <section
+                  className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:p-5"
+                  aria-labelledby="titulo-const-dg"
+                >
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-primary">Respaldo</p>
-                    <h3 id="titulo-const-dg" className="flex items-center gap-2 text-lg font-semibold">
-                      <Wallet className="size-5 text-primary" aria-hidden /> Disponibilidad presupuestaria
+                    <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                      Respaldo
+                    </p>
+                    <h3
+                      id="titulo-const-dg"
+                      className="flex items-center gap-2 text-lg font-semibold"
+                    >
+                      <Wallet className="size-5 text-primary" aria-hidden /> Disponibilidad
+                      presupuestaria
                     </h3>
                   </div>
                   {detalle.constancia ? (
                     <ConstanciaDeclarada
                       constancia={detalle.constancia}
-                      onDescargar={() => descargarConstanciaDireccionAction(expedienteId, detalle.expediente.numero)}
+                      onDescargar={() =>
+                        descargarConstanciaDireccionAction(expedienteId, detalle.expediente.numero)
+                      }
                       onAviso={aviso}
                     />
                   ) : (
@@ -143,11 +193,13 @@ export function DetalleIngresoView({ expedienteId }: { expedienteId: string }) {
                     className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 shadow-sm sm:p-5 max-sm:sticky max-sm:bottom-0 max-sm:z-30"
                   >
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-primary">Su decisión</p>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                        Su decisión
+                      </p>
                       <h3 className="text-lg font-semibold">Aprobar o rechazar el ingreso</h3>
                       <p className="text-sm text-muted-foreground">
-                        Al aprobar se firma el Punto de Cuenta y el ingreso queda aprobado. Si rechaza, indique el
-                        motivo; la reserva se libera.
+                        Al aprobar se firma el Punto de Cuenta y el ingreso queda aprobado. Si
+                        rechaza, indique el motivo; la reserva se libera.
                       </p>
                     </div>
                     <PanelDecision
@@ -163,12 +215,14 @@ export function DetalleIngresoView({ expedienteId }: { expedienteId: string }) {
                 ) : decidido ? (
                   <p className="flex items-start gap-2 rounded-xl border border-info/40 bg-info-soft p-4 text-sm text-info">
                     <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-                    Este ingreso ya fue decidido. Consulte el resultado arriba o el historial del expediente para ver
-                    el detalle.
+                    Este ingreso ya fue decidido. Consulte el resultado arriba o el historial del
+                    expediente para ver el detalle.
                   </p>
                 ) : null}
               </TabsContent>
-              <TabsContent value="historial"><HistorialSolicitud historial={detalle.historial} /></TabsContent>
+              <TabsContent value="historial">
+                <HistorialSolicitud historial={detalle.historial} />
+              </TabsContent>
             </Tabs>
 
             {activa?.modo === "motivo" ? (
@@ -222,7 +276,9 @@ export function DetalleIngresoView({ expedienteId }: { expedienteId: string }) {
                   </div>
                   <div>
                     <dt className="text-xs text-muted-foreground">Punto de Cuenta</dt>
-                    <dd className="font-mono font-semibold">{detalle.puntoCuenta?.numero ?? "—"}</dd>
+                    <dd className="font-mono font-semibold">
+                      {detalle.puntoCuenta?.numero ?? "—"}
+                    </dd>
                   </div>
                 </dl>
               ) : null}

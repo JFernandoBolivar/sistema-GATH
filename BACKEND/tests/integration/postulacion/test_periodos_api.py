@@ -225,3 +225,29 @@ def test_exportar_periodo_genera_xlsx_con_resumen_postulaciones_y_reasignaciones
 
     # Sin el permiso de períodos no se exporta.
     assert cliente(VER_BANDEJA).get(f'{BASE}/periodos/{pid}/exportar/').status_code == 403
+
+def test_copiar_periodo_conserva_documento_legal_activo_y_snapshot_congelado():
+    c = cliente(VER, GESTIONAR)
+    pid = crear_periodo(c)
+    puesto_id = crear_puesto(c, pid, 'Analista legal')
+    r = c.post(f'{BASE}/periodos/{pid}/documentos/', {
+        'tipo': 'Constancia', 'nombre': 'Constancia legal', 'puesto_id': puesto_id,
+        'obligatorio': True, 'etapa': 'VERIFICACION', 'requiere_juridica': True,
+    }, format='json')
+    assert r.status_code == 201, r.content
+    abrir(c, pid)
+    r = c.post(f'{BASE}/periodos/{pid}/copiar/', {
+        'nombre': 'Copia legal', 'fecha_apertura': '2027-01-01T09:00:00Z',
+        'fecha_cierre': '2027-02-01T09:00:00Z',
+    }, format='json')
+    assert r.status_code == 201, r.content
+    detalle = c.get(f"{BASE}/periodos/{r.json()['data']['id']}/").json()['data']
+    assert len(detalle['documentos']) == 1
+    assert detalle['documentos'][0]['requiere_juridica'] is True
+    assert detalle['documentos'][0]['activo'] is True
+    # El snapshot del período abierto conserva la clasificación legal y el estado activo del cargo.
+    from apps.postulacion.infrastructure.models.periodo_models import PeriodoCaptacionModel
+    snap = PeriodoCaptacionModel.objects.get(pk=pid).snapshot
+    assert snap['documentos'][0]['requiere_juridica'] is True
+    assert snap['puestos'][0]['activo'] is True
+

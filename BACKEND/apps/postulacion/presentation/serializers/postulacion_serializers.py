@@ -273,8 +273,8 @@ class FiltrosSolicitudesSerializer(serializers.Serializer):
 
 
 class FiltrosVacantesSerializer(serializers.Serializer):
-    """Query: `cargo` (id de la denominación), `oficina` (id de la dirección general), `dependencia`, `direccion_linea`,
-    `coordinacion` y `q` (código, denominación o unidad)."""
+    """Query: `cargo`, `cargo_especifico`, `tipo_nomina`, `oficina` (dirección general), `dependencia`,
+    `direccion_linea`, `coordinacion`, `q` y `todas` (ignorar la propuesta en los grupos sin filtro)."""
 
     cargo = serializers.IntegerField(min_value=1, required=False)
     cargo_especifico = serializers.IntegerField(min_value=1, required=False)
@@ -294,6 +294,7 @@ class TransicionAreaSerializer(serializers.Serializer):
 
 class ReservaSerializer(serializers.Serializer):
     puesto_id = serializers.IntegerField(min_value=1)
+    # Obligatorio (mín. 3 caracteres) cuando la plaza difiere de la propuesta de Captación; se registra en auditoría.
     motivo = serializers.CharField(max_length=500, required=False, allow_blank=True, default='')
 
 
@@ -314,7 +315,7 @@ class DetalleAreaSerializer(serializers.Serializer):
     postulante = serializers.JSONField()
     reserva = serializers.JSONField(allow_null=True)
     puesto = serializers.JSONField(allow_null=True)
-    coincide_propuesta = serializers.JSONField(required=False)
+    coincide_propuesta = serializers.BooleanField()
     constancia = serializers.JSONField(allow_null=True)
     punto_cuenta = serializers.JSONField(allow_null=True)
     documentos = serializers.JSONField()

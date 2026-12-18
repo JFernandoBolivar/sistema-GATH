@@ -39,7 +39,9 @@ export function PanelDecision({ acciones, ocupado = false, onElegir, mensajeSinA
             {aprobar.deshabilitada ? <Lock aria-hidden /> : <CheckCircle2 aria-hidden />}
             {aprobar.etiqueta}
           </Button>
-          {aprobar.deshabilitada ? <span className="text-xs text-muted-foreground">{aprobar.motivoBloqueo}</span> : null}
+          {aprobar.deshabilitada ? (
+            <span className="text-xs text-muted-foreground">{aprobar.motivoBloqueo}</span>
+          ) : null}
         </div>
       ) : null}
       {rechazar ? (
@@ -56,7 +58,9 @@ export function PanelDecision({ acciones, ocupado = false, onElegir, mensajeSinA
             {rechazar.deshabilitada ? <Lock aria-hidden /> : <XCircle aria-hidden />}
             {rechazar.etiqueta}
           </Button>
-          {rechazar.deshabilitada ? <span className="text-xs text-muted-foreground">{rechazar.motivoBloqueo}</span> : null}
+          {rechazar.deshabilitada ? (
+            <span className="text-xs text-muted-foreground">{rechazar.motivoBloqueo}</span>
+          ) : null}
         </div>
       ) : null}
     </div>

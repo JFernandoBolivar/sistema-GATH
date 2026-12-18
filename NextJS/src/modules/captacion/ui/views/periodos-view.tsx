@@ -13,11 +13,22 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { StatusBadge } from "@/shared/ui/components/status-badge";
 import { VistaCargando, VistaError, VistaVacia } from "@/shared/ui/components/vista-estados";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/components/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/components/select";
 import { DialogoConfirmacion } from "@/shared/ui/components/dialogo-confirmacion";
 import { tienePermiso } from "@/shared/lib/evaluador-iam";
 import { ESTADO_PERIODO, type Periodo } from "../../domain/periodo";
-import { abrirPeriodoAction, cerrarPeriodoAction, listarPeriodosAction } from "../../infrastructure/actions/periodos-actions";
+import { formatearFechaHora } from "../../domain/formato";
+import {
+  abrirPeriodoAction,
+  cerrarPeriodoAction,
+  listarPeriodosAction,
+} from "../../infrastructure/actions/periodos-actions";
 import { DialogoCopiarPeriodo } from "../components/dialogo-copiar-periodo";
 import { FormularioPeriodo } from "../components/formulario-periodo";
 import { Paginador } from "../components/paginador";
@@ -31,14 +42,6 @@ const ESTADOS = [
 
 const TAMANO = 10;
 
-function fecha(iso: string): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? iso
-    : new Intl.DateTimeFormat("es-VE", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Caracas" }).format(d);
-}
-
 function useRetraso<T>(valor: T, ms: number): T {
   const [retrasado, setRetrasado] = useState(valor);
   useEffect(() => {
@@ -48,9 +51,7 @@ function useRetraso<T>(valor: T, ms: number): T {
   return retrasado;
 }
 
-type Confirmacion =
-  | { tipo: "abrir" | "cerrar"; periodo: Periodo }
-  | null;
+type Confirmacion = { tipo: "abrir" | "cerrar"; periodo: Periodo } | null;
 
 export function PeriodosView() {
   const { data: session } = useSession();
@@ -61,6 +62,7 @@ export function PeriodosView() {
   const [form, setForm] = useState<{ periodo: Periodo | null } | null>(null);
   const [copiar, setCopiar] = useState<Periodo | null>(null);
   const [confirmacion, setConfirmacion] = useState<Confirmacion>(null);
+  const [errorConfirmacion, setErrorConfirmacion] = useState<string | null>(null);
   const [pendiente, iniciar] = useTransition();
   const q = useRetraso(texto.trim(), 350);
   const offset = (pagina - 1) * TAMANO;
@@ -80,7 +82,15 @@ export function PeriodosView() {
   const chips = useMemo(
     () => [
       ...(q ? [{ id: "q", label: "Búsqueda", valorLegible: q }] : []),
-      ...(estado ? [{ id: "estado", label: "Estado", valorLegible: ESTADOS.find((e) => e.valor === estado)?.texto ?? estado }] : []),
+      ...(estado
+        ? [
+            {
+              id: "estado",
+              label: "Estado",
+              valorLegible: ESTADOS.find((e) => e.valor === estado)?.texto ?? estado,
+            },
+          ]
+        : []),
     ],
     [q, estado],
   );
@@ -92,16 +102,22 @@ export function PeriodosView() {
   }
 
   function ejecutar(fn: () => Promise<{ ok: boolean; error?: string }>, exito: string) {
+    setErrorConfirmacion(null);
     iniciar(async () => {
       const r = await fn();
       if (!r.ok) {
-        toast.error(r.error ?? "No fue posible completar la acción.");
+        setErrorConfirmacion(r.error ?? "No fue posible completar la acción.");
         return;
       }
       toast.success(exito);
       setConfirmacion(null);
       void mutate();
     });
+  }
+
+  function pedirConfirmacion(c: NonNullable<Confirmacion>) {
+    setErrorConfirmacion(null);
+    setConfirmacion(c);
   }
 
   return (
@@ -122,7 +138,10 @@ export function PeriodosView() {
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="filtrar-periodo-texto">Buscar período</Label>
               <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden
+                />
                 <Input
                   id="filtrar-periodo-texto"
                   value={texto}
@@ -140,7 +159,7 @@ export function PeriodosView() {
                       setTexto("");
                       setPagina(1);
                     }}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-muted-foreground hover:text-foreground"
                     aria-label="Borrar búsqueda"
                   >
                     <X className="size-4" aria-hidden />
@@ -157,10 +176,14 @@ export function PeriodosView() {
                   setPagina(1);
                 }}
               >
-                <SelectTrigger id="filtro-estado"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="filtro-estado">
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   {ESTADOS.map((e) => (
-                    <SelectItem key={e.valor || "todos"} value={e.valor || "todos"}>{e.texto}</SelectItem>
+                    <SelectItem key={e.valor || "todos"} value={e.valor || "todos"}>
+                      {e.texto}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -171,7 +194,10 @@ export function PeriodosView() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-muted-foreground">Filtros aplicados:</span>
                 {chips.map((c) => (
-                  <span key={c.id} className="rounded-full border bg-muted/40 px-2.5 py-0.5 text-xs">
+                  <span
+                    key={c.id}
+                    className="rounded-full border bg-muted/40 px-2.5 py-0.5 text-xs"
+                  >
                     <strong>{c.label}:</strong> {c.valorLegible}
                   </span>
                 ))}
@@ -179,12 +205,22 @@ export function PeriodosView() {
                   {data ? `${data.total} ${data.total === 1 ? "período" : "períodos"}` : ""}
                 </span>
               </div>
-              <Button type="button" variant="ghost" size="sm" onClick={limpiar}>Limpiar filtros</Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="min-h-10"
+                onClick={limpiar}
+              >
+                Limpiar filtros
+              </Button>
             </div>
           ) : null}
         </div>
 
-        {isLoading ? <VistaCargando mensaje="Cargando períodos…" onReintentar={() => void mutate()} /> : null}
+        {isLoading ? (
+          <VistaCargando mensaje="Cargando períodos…" onReintentar={() => void mutate()} />
+        ) : null}
         {error ? (
           <VistaError
             mensaje={error instanceof Error ? error.message : "No fue posible cargar los períodos."}
@@ -202,7 +238,9 @@ export function PeriodosView() {
             }
             accion={
               hayFiltros ? (
-                <Button type="button" variant="outline" onClick={limpiar}>Limpiar filtros</Button>
+                <Button type="button" variant="outline" onClick={limpiar}>
+                  Limpiar filtros
+                </Button>
               ) : gestiona ? (
                 <Button type="button" onClick={() => setForm({ periodo: null })}>
                   <Plus aria-hidden /> Nuevo período
@@ -216,27 +254,42 @@ export function PeriodosView() {
           {data?.results.map((p) => {
             const e = ESTADO_PERIODO[p.estado];
             return (
-              <li key={p.id} className="rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-5">
+              <li
+                key={p.id}
+                className="rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-5"
+              >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h2 className="text-lg font-semibold">
-                      <Link href={`/captacion/periodos/${p.id}`} className="hover:underline">{p.nombre}</Link>
+                      <Link href={`/captacion/periodos/${p.id}`} className="hover:underline">
+                        {p.nombre}
+                      </Link>
                     </h2>
-                    {p.descripcion ? <p className="mt-1 text-sm text-pretty text-muted-foreground">{p.descripcion}</p> : null}
+                    {p.descripcion ? (
+                      <p className="mt-1 text-sm text-pretty text-muted-foreground">
+                        {p.descripcion}
+                      </p>
+                    ) : null}
                   </div>
                   <StatusBadge texto={e.texto} tono={e.tono} />
                 </div>
                 <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
                   <div>
-                    <dt className="text-xs uppercase tracking-wide text-muted-foreground">Apertura</dt>
-                    <dd className="font-medium">{fecha(p.fechaApertura)}</dd>
+                    <dt className="text-xs uppercase tracking-wide text-muted-foreground">
+                      Apertura
+                    </dt>
+                    <dd className="font-medium">{formatearFechaHora(p.fechaApertura)}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs uppercase tracking-wide text-muted-foreground">Cierre</dt>
-                    <dd className="font-medium">{fecha(p.fechaCierre)}</dd>
+                    <dt className="text-xs uppercase tracking-wide text-muted-foreground">
+                      Cierre
+                    </dt>
+                    <dd className="font-medium">{formatearFechaHora(p.fechaCierre)}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs uppercase tracking-wide text-muted-foreground">Cargos convocados</dt>
+                    <dt className="text-xs uppercase tracking-wide text-muted-foreground">
+                      Cargos convocados
+                    </dt>
                     <dd className="font-medium">{p.puestos}</dd>
                   </div>
                 </dl>
@@ -248,26 +301,52 @@ export function PeriodosView() {
                   </p>
                 ) : null}
                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-3">
-                  <Button asChild variant="outline" size="sm">
-                    <Link href={`/captacion/periodos/${p.id}`}><CalendarDays aria-hidden /> Ver detalle</Link>
+                  <Button asChild variant="outline" size="sm" className="min-h-10">
+                    <Link href={`/captacion/periodos/${p.id}`}>
+                      <CalendarDays aria-hidden /> Ver detalle
+                    </Link>
                   </Button>
                   {gestiona && p.estado === "BORRADOR" ? (
                     <>
-                      <Button type="button" size="sm" onClick={() => setConfirmacion({ tipo: "abrir", periodo: p })} disabled={pendiente}>
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="min-h-10"
+                        onClick={() => pedirConfirmacion({ tipo: "abrir", periodo: p })}
+                        disabled={pendiente}
+                      >
                         <DoorOpen aria-hidden /> Abrir período
                       </Button>
-                      <Button type="button" variant="ghost" size="sm" onClick={() => setForm({ periodo: p })}>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="min-h-10"
+                        onClick={() => setForm({ periodo: p })}
+                      >
                         <Pencil aria-hidden /> Editar
                       </Button>
                     </>
                   ) : null}
                   {gestiona && p.estado === "ABIERTO" ? (
-                    <Button type="button" size="sm" onClick={() => setConfirmacion({ tipo: "cerrar", periodo: p })} disabled={pendiente}>
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="min-h-10"
+                      onClick={() => pedirConfirmacion({ tipo: "cerrar", periodo: p })}
+                      disabled={pendiente}
+                    >
                       <DoorClosed aria-hidden /> Cerrar período
                     </Button>
                   ) : null}
                   {gestiona ? (
-                    <Button type="button" variant="ghost" size="sm" onClick={() => setCopiar(p)}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="min-h-10"
+                      onClick={() => setCopiar(p)}
+                    >
                       <Copy aria-hidden /> Copiar
                     </Button>
                   ) : null}
@@ -319,16 +398,26 @@ export function PeriodosView() {
         }
         etiquetaConfirmar={confirmacion?.tipo === "abrir" ? "Abrir período" : "Cerrar período"}
         pendiente={pendiente}
+        error={errorConfirmacion}
         onConfirmar={() => {
           if (!confirmacion) return;
           const { tipo, periodo } = confirmacion;
           if (tipo === "abrir") {
-            ejecutar(() => abrirPeriodoAction(periodo.id), "Período abierto. La configuración quedó congelada.");
+            ejecutar(
+              () => abrirPeriodoAction(periodo.id),
+              "Período abierto. La configuración quedó congelada.",
+            );
           } else {
-            ejecutar(() => cerrarPeriodoAction(periodo.id), "Período cerrado. Ya no recibe postulaciones.");
+            ejecutar(
+              () => cerrarPeriodoAction(periodo.id),
+              "Período cerrado. Ya no recibe postulaciones.",
+            );
           }
         }}
-        onCancelar={() => setConfirmacion(null)}
+        onCancelar={() => {
+          setConfirmacion(null);
+          setErrorConfirmacion(null);
+        }}
       />
     </PageLayout>
   );

@@ -6,6 +6,7 @@
  */
 
 import type { TipoEntrega } from "./entrega";
+import { oficinaDesdeNombres } from "./formato";
 import type { PuntoCuentaCaptacion, Reserva } from "./ingreso-corto";
 
 export type TonoEstado = "success" | "warning" | "danger" | "info" | "neutral";
@@ -40,7 +41,8 @@ export function describirEstado(estado: string): DescripcionEstado {
   return ESTADOS[estado] ?? { etiqueta: estado, tono: "neutral" };
 }
 
-export type PestanaBandeja = "por_revisar" | "por_contactar" | "en_correccion" | "en_presupuesto" | "todos";
+export type PestanaBandeja =
+  "por_revisar" | "por_contactar" | "en_correccion" | "en_presupuesto" | "todos";
 
 export interface DefinicionPestana {
   id: PestanaBandeja;
@@ -52,10 +54,22 @@ export interface DefinicionPestana {
 }
 
 export const PESTANAS: DefinicionPestana[] = [
-  { id: "por_revisar", etiqueta: "Por revisar", estados: ["ENVIADO_CAPTACION", "EN_REVISION_FINAL"] },
+  {
+    id: "por_revisar",
+    etiqueta: "Por revisar",
+    estados: ["ENVIADO_CAPTACION", "EN_REVISION_FINAL"],
+  },
   { id: "por_contactar", etiqueta: "Por contactar", estados: [], porContactar: true },
-  { id: "en_correccion", etiqueta: "En corrección", estados: ["EN_CORRECCION_DATOS", "EN_CORRECCION_CARGO"] },
-  { id: "en_presupuesto", etiqueta: "En Presupuesto", estados: ["EN_PRESUPUESTO", "DIFERIDO_PRESUPUESTO"] },
+  {
+    id: "en_correccion",
+    etiqueta: "En corrección",
+    estados: ["EN_CORRECCION_DATOS", "EN_CORRECCION_CARGO"],
+  },
+  {
+    id: "en_presupuesto",
+    etiqueta: "En Presupuesto",
+    estados: ["EN_PRESUPUESTO", "DIFERIDO_PRESUPUESTO"],
+  },
   { id: "todos", etiqueta: "Todos", estados: [] },
 ];
 
@@ -179,13 +193,7 @@ export function nombreCargoPropuesta(p: PropuestaCargo): string {
 
 /** Oficina propuesta en jerarquía legible (o texto libre legado). */
 export function nombreOficinaPropuesta(p: PropuestaCargo): string {
-  const partes = [
-    p.nombres?.direccion_general,
-    p.nombres?.direccion_linea,
-    p.nombres?.coordinacion,
-    p.nombres?.dependencia,
-  ].filter(Boolean);
-  return partes.length > 0 ? partes.join(" › ") : p.oficinaTexto || "";
+  return oficinaDesdeNombres(p.nombres, p.oficinaTexto || "");
 }
 
 export interface FotoExpediente {

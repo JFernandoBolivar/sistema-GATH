@@ -5,7 +5,11 @@ import { Download, ExternalLink, FileCheck2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatearFechaHora } from "@/modules/captacion/domain/formato";
 import { StatusBadge } from "@/shared/ui/components/status-badge";
-import { describirPuntoCuenta, type PuntoCuenta, type ResultadoAccion } from "../../domain/solicitud";
+import {
+  describirPuntoCuenta,
+  type PuntoCuenta,
+  type ResultadoAccion,
+} from "../../domain/solicitud";
 import { abrirPdf, entregarPdf } from "../descarga";
 
 interface Props {
@@ -19,7 +23,13 @@ interface Props {
 }
 
 /** Punto de Cuenta emitido: número, estado, emisor, constancia y descarga del PDF. */
-export function PuntoCuentaEmitido({ puntoCuenta, onDescargar, onAviso, conAbrir = false, etiquetaAbrir = "Abrir PDF" }: Props) {
+export function PuntoCuentaEmitido({
+  puntoCuenta,
+  onDescargar,
+  onAviso,
+  conAbrir = false,
+  etiquetaAbrir = "Abrir PDF",
+}: Props) {
   const [descargando, setDescargando] = useState(false);
   const estado = describirPuntoCuenta(puntoCuenta.estado);
 
@@ -42,7 +52,9 @@ export function PuntoCuentaEmitido({ puntoCuenta, onDescargar, onAviso, conAbrir
     <div className="flex flex-col gap-3" data-testid="punto-cuenta">
       <div className="flex flex-wrap items-center gap-3">
         <FileCheck2 className="size-6 text-primary" aria-hidden />
-        <p className="font-mono text-lg font-bold" data-testid="punto-cuenta-numero">{puntoCuenta.numero}</p>
+        <p className="font-mono text-lg font-bold" data-testid="punto-cuenta-numero">
+          {puntoCuenta.numero}
+        </p>
         <StatusBadge texto={estado.etiqueta} tono={estado.tono} />
       </div>
       <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
@@ -71,12 +83,27 @@ export function PuntoCuentaEmitido({ puntoCuenta, onDescargar, onAviso, conAbrir
       </dl>
       {puntoCuenta.tieneDocumento ? (
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Button type="button" className="w-full sm:w-fit" onClick={() => void obtener(false)} disabled={descargando}>
-            {descargando ? <Loader2 className="animate-spin" aria-hidden /> : <Download aria-hidden />}
+          <Button
+            type="button"
+            className="w-full sm:w-fit"
+            onClick={() => void obtener(false)}
+            disabled={descargando}
+          >
+            {descargando ? (
+              <Loader2 className="animate-spin" aria-hidden />
+            ) : (
+              <Download aria-hidden />
+            )}
             Descargar PDF
           </Button>
           {conAbrir ? (
-            <Button type="button" variant="outline" className="w-full sm:w-fit" onClick={() => void obtener(true)} disabled={descargando}>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full sm:w-fit"
+              onClick={() => void obtener(true)}
+              disabled={descargando}
+            >
               <ExternalLink aria-hidden /> {etiquetaAbrir}
             </Button>
           ) : null}

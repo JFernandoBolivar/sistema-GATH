@@ -524,3 +524,18 @@ def test_c_la_bandeja_de_presupuesto_usa_los_nombres_del_catalogo_cuando_falta_e
     ExpedientePostulacionModel.objects.filter(pk=exp).update(cargo_propuesto_texto='Analista de nómina')
     fila = next(f for f in datos(cliente(*PRESUPUESTO).get(f'{BASE}/solicitudes/'))['resultados'] if f['id'] == exp)
     assert fila['propuesta']['cargo_texto'] == 'Analista de nómina'
+
+def test_vacantes_de_captacion_validan_filtros_nuevos_y_respetan_todas(m2, cap):
+    exp = expediente(m2, False, False)
+    url = f'{BASE}/expedientes/{exp}/vacantes/'
+    assert cap.get(url, {'cargo': 'abc'}).status_code == 400
+    assert cap.get(url, {'cargo_especifico': 'abc'}).status_code == 400
+    especifico = m2.mundo['p1'].denominacioncargoespecificoid_id
+    r = cap.get(url, {'cargo_especifico': especifico})
+    assert r.status_code == 200 and datos(r)['filtros']['cargo_especifico'] == especifico
+    assert datos(r)['filtros']['de_propuesta'] is False
+    r = cap.get(url, {'todas': 'true'})
+    codigos = {p['codigo'] for p in datos(r)['resultados']}
+    assert r.status_code == 200 and {'C-001', 'A-LEG'} <= codigos
+    assert datos(r)['filtros']['de_propuesta'] is False
+

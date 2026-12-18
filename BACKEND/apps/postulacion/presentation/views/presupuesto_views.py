@@ -159,8 +159,11 @@ class VacantesView(VistaConPermiso):
     @extend_schema(
         tags=TAG, summary='Puestos vacantes compatibles con la propuesta del expediente',
         parameters=[
-            OpenApiParameter('cargo', int, description='Id de la denominación de cargo (reemplaza al cargo de la propuesta).'),
+            OpenApiParameter('cargo', int, description='Id de la denominación de cargo (reemplaza al grupo de cargo de la propuesta).'),
+            OpenApiParameter('cargo_especifico', int, description='Id de la denominación específica del cargo.'),
+            OpenApiParameter('tipo_nomina', int, description='Id del tipo de nómina.'),
             OpenApiParameter('oficina', int, description='Id de la dirección general (reemplaza a la oficina de la propuesta).'),
+            OpenApiParameter('todas', bool, description='Ignora la propuesta en los grupos sin filtro explícito.'),
             OpenApiParameter('dependencia', int), OpenApiParameter('direccion_linea', int), OpenApiParameter('coordinacion', int),
             OpenApiParameter('q', str, description='Código, denominación o unidad.'),
             OpenApiParameter('pagina', int), OpenApiParameter('page_size', int),
@@ -219,12 +222,13 @@ class ReservaView(VistaConPermiso):
         datos = validar_entrada(ReservaSerializer, request.data)
         nueva, liberada = reservar_puesto(
             RepoPostulacionORM(), PuestosVacantesORM(), configuracion(), expediente_id=str(expediente_id),
-            puesto_id=datos['puesto_id'], reservado_por=quien_actua(request).cedula, ahora=ahora(),
+            puesto_id=datos['puesto_id'], reservado_por=quien_actua(request).cedula,
+            motivo=datos.get('motivo', ''), ahora=ahora(),
         )
         auditar_captacion(request, 'RESERVA_PUESTO', str(expediente_id), {
             'puesto_id': nueva.puesto_id, 'vence_el': nueva.vence_el.isoformat(),
             'libera_puesto_id': liberada.puesto_id if liberada else None,
-            'motivo': datos.get('motivo', ''),
+            'motivo': ' '.join(str(datos.get('motivo') or '').split())[:500],
         })
         return sin_cache(ok(_detalle(request, str(expediente_id)), 'Puesto reservado.'))
 
@@ -304,7 +308,7 @@ class SolicitudTransicionView(ErroresConCodigoMixin, APIView):
         )
         exp: ExpedientePostulacion = r.expediente
         auditar_captacion(request, 'SOLICITUD_TRANSICION', exp.id, {
-            'numero': exp.numero, 'origen': r.origen, 'destino': exp.estado.value, 'motivo': datos.get('motivo', ''),
+            'numero': exp.numero, 'origen': r.origen, 'destino': exp.estado.value, 'motivo': ' '.join(str(datos.get('motivo') or '').split())[:500],
             'reserva_liberada': r.reserva_liberada.puesto_id if r.reserva_liberada else None,
         })
         if r.punto_cuenta is not None:

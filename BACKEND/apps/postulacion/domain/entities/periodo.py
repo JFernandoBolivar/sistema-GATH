@@ -266,6 +266,7 @@ def snapshot_de(
                 'tipo_nomina_id': p.tipo_nomina_id, 'direccion_general_id': p.direccion_general_id,
                 'direccion_linea_id': p.direccion_linea_id, 'coordinacion_id': p.coordinacion_id,
                 'dependencia_id': p.dependencia_id, 'ubicacion': p.ubicacion, 'modalidad': p.modalidad,
+                'activo': p.activo,
                 'requisitos': [
                     {
                         'id': r.id, 'categoria': r.categoria.value, 'campo': r.campo, 'operador': r.operador,
@@ -280,7 +281,7 @@ def snapshot_de(
             {
                 'id': d.id, 'tipo': d.tipo, 'nombre': d.nombre, 'puesto_id': d.puesto_id,
                 'obligatorio': d.obligatorio, 'etapa': d.etapa.value, 'formatos': d.formatos,
-                'tamano_max': d.tamano_max,
+                'tamano_max': d.tamano_max, 'activo': d.activo, 'requiere_juridica': d.requiere_juridica,
             }
             for d in documentos
         ],

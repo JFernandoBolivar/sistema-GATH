@@ -21,7 +21,10 @@ import {
 import { SelectorGestionPersonal } from "@/components/layout/selector-gestion-personal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { filtrarMenuPorPermisos } from "@/shared/lib/permiso-menu";
-import { ContadorMenuNotificaciones, moduloDeRutaNotificaciones } from "@/modules/notificaciones/ui/contador-menu-notificaciones";
+import {
+  ContadorMenuNotificaciones,
+  moduloDeRutaNotificaciones,
+} from "@/modules/notificaciones/ui/contador-menu-notificaciones";
 import { MENU_PERSONAL } from "./menu-personal-activo";
 
 export function AppSidebarPersonal() {
@@ -39,7 +42,10 @@ export function AppSidebarPersonal() {
       pathname?.startsWith("/personal/ingreso")
     )
       return "Ingreso de personal";
-    if (pathname?.startsWith("/personal/documentos") || pathname?.startsWith("/documentos/plantillas")) {
+    if (
+      pathname?.startsWith("/personal/documentos") ||
+      pathname?.startsWith("/documentos/plantillas")
+    ) {
       return "Documentos";
     }
     if (pathname?.startsWith("/personal/bienestar")) return "Actualización de Datos";
@@ -47,11 +53,13 @@ export function AppSidebarPersonal() {
     return "Personal Trabajador";
   }, [pathname]);
 
-  const [toggledSubmenu, setToggledSubmenu] = useState<{ path: string; menu: string | null } | null>(null);
+  const [toggledSubmenu, setToggledSubmenu] = useState<{
+    path: string;
+    menu: string | null;
+  } | null>(null);
 
-  const openSubmenu = (toggledSubmenu && toggledSubmenu.path === pathname)
-    ? toggledSubmenu.menu
-    : activeSubmenuByPath;
+  const openSubmenu =
+    toggledSubmenu && toggledSubmenu.path === pathname ? toggledSubmenu.menu : activeSubmenuByPath;
 
   const toggleSubmenu = (title: string) => {
     setToggledSubmenu({
@@ -123,8 +131,10 @@ export function AppSidebarPersonal() {
                                   asChild
                                   isActive={
                                     pathname === subItem.url ||
-                                    (subItem.activoEnSubrutas && !!pathname?.startsWith(`${subItem.url}/`)) ||
-                                    (subItem.url === "/organizacion/listado-ubicacion-administrativa" &&
+                                    (subItem.activoEnSubrutas &&
+                                      !!pathname?.startsWith(`${subItem.url}/`)) ||
+                                    (subItem.url ===
+                                      "/organizacion/listado-ubicacion-administrativa" &&
                                       pathname === "/organizacion")
                                   }
                                   className="mt-2 text-sm"
@@ -141,19 +151,16 @@ export function AppSidebarPersonal() {
                       </>
                     ) : (
                       <>
-                      <SidebarMenuButton asChild isActive={pathname === item.url}>
-                        <Link
-                          href={item.url}
-                          className="flex items-center text-sm"
-                        >
-                          <item.icon className="h-[32px]" />
-                          <span>{item.title}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                      {(() => {
-                        const modulo = moduloDeRutaNotificaciones(item.url);
-                        return modulo ? <ContadorMenuNotificaciones modulo={modulo} /> : null;
-                      })()}
+                        <SidebarMenuButton asChild isActive={pathname === item.url}>
+                          <Link href={item.url} className="flex items-center text-sm">
+                            <item.icon className="h-[32px]" />
+                            <span>{item.title}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                        {(() => {
+                          const modulo = moduloDeRutaNotificaciones(item.url);
+                          return modulo ? <ContadorMenuNotificaciones modulo={modulo} /> : null;
+                        })()}
                       </>
                     )}
                   </SidebarMenuItem>
@@ -164,21 +171,24 @@ export function AppSidebarPersonal() {
         </SidebarGroup>
         <SidebarFooter>
           {!session ? (
-            <div className="p-2 border-b-3 rounded-2xl flex flex-col gap-2">
+            <div className="p-2 rounded-2xl border border-sidebar-border/60 flex flex-col gap-2">
               <div className="flex flex-col gap-2">
                 <Skeleton className="w-full p-2 bg-gray-200 animate-pulse" />
                 <Skeleton className="w-full p-2 bg-gray-200 animate-pulse" />
               </div>
             </div>
           ) : (
-            <div className="p-2 border-b-3 rounded-2xl">
+            <div className="p-2 rounded-2xl border border-sidebar-border/60">
               <div className="flex flex-col">
                 <p className="font-semibold">{session.user.name}</p>
-                <p className="text-sm text-muted-foreground font-bold">C.I: {session.user.cedula}</p>
+                <p className="text-sm text-muted-foreground font-bold">
+                  C.I: {session.user.cedula}
+                </p>
               </div>
               <div className="flex flex-col">
-                <p className="font-semibold">Rol: {session.user.role.nombre_visible || session.user.role.nombre_rol}</p>
-
+                <p className="font-semibold">
+                  Rol: {session.user.role.nombre_visible || session.user.role.nombre_rol}
+                </p>
               </div>
             </div>
           )}
