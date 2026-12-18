@@ -21,6 +21,7 @@ def actualizar_cargo(
         id=entidad.id,
         codigo=entidad.codigo,
         empleado_cedula=entidad.empleado_cedula,
+        empleado_nombre=getattr(entidad, 'empleado_nombre', None),
         denominacion_id=entidad.denominacion_id,
         denominacion_nombre=entidad.denominacion_nombre,
         especifica_id=entidad.especifica_id,

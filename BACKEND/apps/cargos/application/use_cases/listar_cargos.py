@@ -11,6 +11,7 @@ def _a_dto(entidad) -> CargoAsignacionDTO:
         id=entidad.id,
         codigo=entidad.codigo,
         empleado_cedula=entidad.empleado_cedula,
+        empleado_nombre=getattr(entidad, 'empleado_nombre', None),
         denominacion_id=entidad.denominacion_id,
         denominacion_nombre=entidad.denominacion_nombre,
         especifica_id=entidad.especifica_id,
@@ -33,6 +34,7 @@ def _a_dto(entidad) -> CargoAsignacionDTO:
         grado_nombre=entidad.grado_nombre,
         observaciones=entidad.observaciones,
         esta_vacante=entidad.esta_vacante,
+        fecha_actualizacion=getattr(entidad, 'fecha_actualizacion', None),
     )
 
 

@@ -199,7 +199,10 @@ def test_busqueda_por_denominacion_y_especifica_sin_acentos(puestos_busqueda):
 
 
 def test_busqueda_por_ocupante_nombre_y_cedula(puestos_busqueda):
-    assert [c['codigo'] for c in _buscar('jose angel')['resultados']] == ['ZZ-003']
+    resultados = _buscar('jose angel')['resultados']
+    assert [c['codigo'] for c in resultados] == ['ZZ-003']
+    assert resultados[0]['empleado_nombre'] == 'José Ángel Pérez Núñez'
+    assert resultados[0]['empleado_cedula'] == '12345678'
     assert _buscar('nunez')['total'] == 1
     assert _buscar('123456')['total'] == 1
 

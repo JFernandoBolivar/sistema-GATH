@@ -23,19 +23,11 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { getCargosPaginadoAction } from "@/modules/cargos/infrastructure/actions/cargos-actions";
 import type { CargoAsignacionDTO } from "@/modules/cargos/application/dtos/cargo-dto";
+import { etiquetaCargo } from "./cargo-etiqueta";
 
 export const MIN_CARACTERES_BUSQUEDA = 2;
 export const ESPERA_BUSQUEDA_MS = 300;
 const TAMANO_PAGINA = 20;
-
-export function etiquetaCargo(c: CargoAsignacionDTO): string {
-  const ocupante = c.empleadoNombre
-    ? ` — Titular: ${c.empleadoNombre}`
-    : c.empleadoCedula
-      ? ` — Titular: ${c.empleadoCedula}`
-      : " — (Vacante)";
-  return `${c.codigo} - ${c.denominacionNombre} (${c.especificaNombre})${ocupante}`;
-}
 
 interface CargoBuscadorProps {
   value: CargoAsignacionDTO | null;
@@ -46,7 +38,13 @@ interface CargoBuscadorProps {
   disabled?: boolean;
 }
 
-export function CargoBuscador({ value, onSelect, excluirCedula, id, disabled }: CargoBuscadorProps) {
+export function CargoBuscador({
+  value,
+  onSelect,
+  excluirCedula,
+  id,
+  disabled,
+}: CargoBuscadorProps) {
   const [open, setOpen] = useState(false);
   const [texto, setTexto] = useState("");
   const [resultados, setResultados] = useState<CargoAsignacionDTO[]>([]);
@@ -109,9 +107,15 @@ export function CargoBuscador({ value, onSelect, excluirCedula, id, disabled }: 
           aria-expanded={open}
           id={id}
           disabled={disabled}
-          className={cn("w-full min-w-0 justify-between font-normal", !value && "text-muted-foreground")}
+          className={cn(
+            "w-full min-w-0 justify-between font-normal",
+            !value && "text-muted-foreground",
+          )}
         >
-          <span className="min-w-0 flex-1 truncate text-left" title={value ? etiquetaCargo(value) : undefined}>
+          <span
+            className="min-w-0 flex-1 truncate text-left"
+            title={value ? etiquetaCargo(value) : undefined}
+          >
             {value ? etiquetaCargo(value) : "Buscar por código, cargo, unidad u ocupante"}
           </span>
           <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
@@ -120,7 +124,11 @@ export function CargoBuscador({ value, onSelect, excluirCedula, id, disabled }: 
       <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
         {/* El filtrado lo hace el servidor: cmdk no debe volver a filtrar. */}
         <Command shouldFilter={false}>
-          <CommandInput placeholder="Buscar código, cargo, unidad u ocupante..." value={texto} onValueChange={setTexto} />
+          <CommandInput
+            placeholder="Buscar código, cargo, unidad u ocupante..."
+            value={texto}
+            onValueChange={setTexto}
+          />
           <CommandList>
             {mensaje ? (
               <CommandEmpty>{mensaje}</CommandEmpty>
@@ -135,7 +143,12 @@ export function CargoBuscador({ value, onSelect, excluirCedula, id, disabled }: 
                       setOpen(false);
                     }}
                   >
-                    <Check className={cn("mr-2 size-4", value?.id === c.id ? "opacity-100" : "opacity-0")} />
+                    <Check
+                      className={cn(
+                        "mr-2 size-4",
+                        value?.id === c.id ? "opacity-100" : "opacity-0",
+                      )}
+                    />
                     <span className="truncate">{etiquetaCargo(c)}</span>
                   </CommandItem>
                 ))}

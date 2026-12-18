@@ -5,6 +5,7 @@ import { Check, Circle, CircleDashed, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { DetalleExpediente } from "../../domain/expediente";
 import { etapasExpediente, type EstadoEtapa } from "../../domain/etapas-expediente";
+import { sinJerga } from "../../domain/jerga";
 
 const TEXTO_ESTADO: Record<EstadoEtapa, string> = {
   hecho: "Hecho",
@@ -15,16 +16,16 @@ const TEXTO_ESTADO: Record<EstadoEtapa, string> = {
 };
 
 const CLASE_CIRCULO: Record<EstadoEtapa, string> = {
-  hecho: "border-success bg-success text-white dark:text-background",
-  actual: "border-primary bg-primary text-primary-foreground ring-4 ring-primary/20",
+  hecho: "border-success/40 bg-success-soft text-success",
+  actual: "border-primary bg-primary text-primary-foreground shadow-sm ring-4 ring-primary/15",
   pendiente: "border-border bg-card text-muted-foreground",
   bloqueado: "border-border bg-muted text-muted-foreground",
   fuera_sistema: "border-dashed border-border bg-muted/40 text-muted-foreground",
 };
 
 /**
- * Recorrido compacto del expediente en siete etapas: una tira horizontal con la etapa actual destacada.
- * Las etapas de Presupuesto y Dirección General desactivadas en el flujo se muestran como «Fuera del sistema».
+ * Recorrido compacto del expediente en siete etapas. Usa una cuadrícula responsive (sin scroll horizontal)
+ * con la etapa actual destacada; las etapas desactivadas en el flujo se muestran como «Fuera del sistema».
  */
 export function IndicadorEtapasExpediente({ detalle }: { detalle: DetalleExpediente }) {
   const etapas = etapasExpediente({
@@ -39,19 +40,19 @@ export function IndicadorEtapasExpediente({ detalle }: { detalle: DetalleExpedie
     <section
       aria-label="Etapas del expediente"
       data-testid="etapas-expediente"
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-3 rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-5"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h3 className="text-base font-semibold">Etapas del expediente</h3>
-          <p className="text-sm text-muted-foreground">
-            {actual ? actual.descripcion : "Recorrido del ingreso y punto en el que se encuentra."}
-          </p>
-        </div>
+      <div>
+        <h3 className="text-base font-semibold">Etapas del expediente</h3>
+        <p className="text-sm text-muted-foreground">
+          {actual
+            ? sinJerga(actual.descripcion)
+            : "Recorrido del ingreso y punto en el que se encuentra."}
+        </p>
       </div>
       <ol
         aria-label="Etapas del expediente"
-        className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-2 [scrollbar-width:thin]"
+        className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4 lg:grid-cols-7"
       >
         {etapas.map((etapa, i) => (
           <li
@@ -60,12 +61,9 @@ export function IndicadorEtapasExpediente({ detalle }: { detalle: DetalleExpedie
             data-estado={etapa.estado}
             aria-current={etapa.estado === "actual" ? "step" : undefined}
             className={cn(
-              "flex min-w-[9.5rem] shrink-0 snap-start flex-col gap-1.5 rounded-xl border p-3",
-              etapa.estado === "actual"
-                ? "border-primary bg-primary/5 shadow-sm"
-                : etapa.estado === "fuera_sistema"
-                  ? "border-dashed border-border bg-muted/10"
-                  : "border-border/70 bg-card",
+              "flex min-w-0 flex-col gap-1.5 rounded-lg p-2",
+              etapa.estado === "actual" && "bg-primary/5 ring-1 ring-primary/20",
+              etapa.estado === "fuera_sistema" && "opacity-70",
             )}
           >
             <span className="flex items-center gap-2">
