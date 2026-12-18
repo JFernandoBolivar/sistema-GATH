@@ -301,6 +301,17 @@ class RepoPeriodosCaptacionORM:
     def listar_requisitos(self, puesto_id: str) -> list[RequisitoCargo]:
         return [requisito_a_entidad(m) for m in RequisitoCargoModel.objects.filter(puesto_id=puesto_id)]
 
+    def listar_requisitos_de_puestos(self, puesto_ids: list[str]) -> dict[str, list[RequisitoCargo]]:
+        """Requisitos de varios puestos en una sola consulta (mapa puesto_id -> requisitos)."""
+        ids = [str(pid) for pid in puesto_ids if pid]
+        if not ids:
+            return {}
+        agrupados: dict[str, list[RequisitoCargo]] = {pid: [] for pid in ids}
+        for m in RequisitoCargoModel.objects.filter(puesto_id__in=ids):
+            requisito = requisito_a_entidad(m)
+            agrupados.setdefault(requisito.puesto_id, []).append(requisito)
+        return agrupados
+
     def obtener_requisito(self, requisito_id: str, bloquear: bool = False) -> RequisitoCargo | None:
         qs = RequisitoCargoModel.objects.select_for_update() if bloquear else RequisitoCargoModel.objects
         try:

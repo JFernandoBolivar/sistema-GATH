@@ -164,6 +164,10 @@ class BuscadorEmpleados(Protocol):
         """El `Employee` existente con esa cédula (reingreso, C-1), o None."""
         ...
 
+    def nombres_por_cedulas(self, cedulas: list[str]) -> dict[str, str]:
+        """Nombres completos de los empleados existentes en lote: `{cedula: "nombres apellidos"}`."""
+        ...
+
 
 class CatalogoPropuesta(Protocol):
     """Lectura de los catálogos de cargos, nómina y organización (tablas heredadas, sin FK desde las nuevas)."""

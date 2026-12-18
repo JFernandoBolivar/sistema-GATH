@@ -9,6 +9,7 @@ from collections.abc import Sequence
 
 from apps.postulacion.domain.entities.bandeja import PropuestaCatalogo
 from apps.postulacion.domain.entities.expediente import ExpedientePostulacion
+from apps.postulacion.domain.entities.periodo import PuestoConvocado
 from apps.postulacion.domain.entities.postulante import Postulante
 from apps.postulacion.domain.entities.vacantes import PuestoVacante
 from apps.postulacion.domain.ports.repos import BuscadorEmpleados, CatalogoPropuesta, PuestosVacantes
@@ -35,7 +36,7 @@ def nombres_de_propuesta_expediente(
 
 
 def nombres_de_puestos_convocados(
-    puestos: Sequence, catalogo: CatalogoPropuesta,
+    puestos: Sequence[PuestoConvocado], catalogo: CatalogoPropuesta,
 ) -> dict[str, dict[str, str]]:
     """Nombres de catálogo de todos los puestos de un período en lote (una consulta por catálogo)."""
     if not puestos:
@@ -80,10 +81,18 @@ def resolver_nombres_historial(
         else:
             cedulas_pendientes.add(cedula)
     if cedulas_pendientes and buscador is not None:
-        for cedula in cedulas_pendientes:
-            emp = buscador.por_cedula(cedula)
-            if emp is not None:
-                nombres[cedula] = f'{emp.nombres} {emp.apellidos}'.strip()
+        if hasattr(buscador, 'nombres_por_cedulas'):
+            resueltos = buscador.nombres_por_cedulas(sorted(cedulas_pendientes))
+        else:  # compatibilidad con dobles antiguos de prueba
+            resueltos = {}
+            for cedula in cedulas_pendientes:
+                emp = buscador.por_cedula(cedula)
+                if emp is not None:
+                    resueltos[cedula] = f'{emp.nombres} {emp.apellidos}'.strip()
+        # El nombre explícito del asiento (`registrado_por`) o del postulante no se sobrescribe con el empleado.
+        for cedula, nombre in resueltos.items():
+            if nombre and cedula not in nombres:
+                nombres[cedula] = nombre
     return nombres
 
 

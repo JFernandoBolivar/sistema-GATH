@@ -50,7 +50,14 @@ class PuestosVacantesORM:
         return [_a_puesto(f) for f in pagina], total
 
     def obtener_puestos(self, puesto_ids: list[int]) -> dict[int, PuestoVacante]:
-        ids = {int(pid) for pid in puesto_ids if pid is not None}
+        ids: set[int] = set()
+        for pid in puesto_ids:
+            if pid is None or isinstance(pid, bool):
+                continue
+            try:
+                ids.add(int(pid))
+            except (TypeError, ValueError):
+                continue
         if not ids:
             return {}
         filas = AsigTrabajoModel.objects.select_related(*_RELACIONES).filter(pk__in=ids)

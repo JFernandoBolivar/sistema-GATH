@@ -413,6 +413,19 @@ class BuscadorEmpleadosORM:
         condicion = str(resolutor.condicion_de(e.cedulaidentidad) or '') if resolutor else ''
         return EmpleadoPrevio(cedula=e.cedulaidentidad, nombres=e.nombres, apellidos=e.apellidos, condicion=condicion)
 
+    def nombres_por_cedulas(self, cedulas: list[str]) -> dict[str, str]:
+        """Nombres de varios empleados en una sola consulta (solo lectura; no calcula condición)."""
+        limpias = {str(c).strip() for c in cedulas if c is not None and str(c).strip()}
+        if not limpias:
+            return {}
+        filas = EmployeeModel.objects.filter(cedulaidentidad__in=limpias).values_list(
+            'cedulaidentidad', 'nombres', 'apellidos',
+        )
+        return {
+            cedula: f'{nombres or ""} {apellidos or ""}'.strip()
+            for cedula, nombres, apellidos in filas
+        }
+
 
 class CatalogoPropuestaORM:
     """Comprueba que los ids de la propuesta existan en los catálogos heredados y que la jerarquía de la oficina encaje."""

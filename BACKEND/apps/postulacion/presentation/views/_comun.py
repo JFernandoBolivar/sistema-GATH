@@ -323,7 +323,7 @@ def a_dict_detalle_captacion(
         'historial': [
             {'estado_origen': t.estado_origen, 'estado_destino': t.estado_destino, 'fecha': t.fecha,
              'actor_cedula': t.actor_cedula,
-             'actor_nombre': nombres_actores.get(t.actor_cedula, '') or (t.datos_extra or {}).get('registrado_por') or '',
+             'actor_nombre': nombres_actores.get((t.actor_cedula or '').strip(), '') or (t.datos_extra or {}).get('registrado_por') or '',
              'actor_tipo': t.actor_tipo, 'motivo': t.motivo,
              'tipo': (t.datos_extra or {}).get('tipo'), 'correo_enmascarado': (t.datos_extra or {}).get('correo_enmascarado')}
             for t in d.base.transiciones
@@ -480,7 +480,7 @@ def a_dict_detalle_area(
         'historial': [
             {'estado_origen': t.estado_origen, 'estado_destino': t.estado_destino, 'fecha': t.fecha,
              'actor_cedula': t.actor_cedula,
-             'actor_nombre': nombres_actores.get(t.actor_cedula, '') or (t.datos_extra or {}).get('registrado_por') or '',
+             'actor_nombre': nombres_actores.get((t.actor_cedula or '').strip(), '') or (t.datos_extra or {}).get('registrado_por') or '',
              'actor_tipo': t.actor_tipo, 'motivo': t.motivo}
             for t in d.base.transiciones
         ],

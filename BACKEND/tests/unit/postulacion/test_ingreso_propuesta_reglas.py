@@ -6,7 +6,7 @@ import pytest
 from apps.postulacion.application.use_cases.captacion import construir_propuesta
 from apps.postulacion.application.use_cases.reservas import FiltrosVacantesEntrada, filtro_de_vacantes
 from apps.postulacion.domain.errores import ValidacionConCodigo
-from apps.postulacion.domain.entities.periodo import DocumentoRequerido, EtapaDocumento, PuestoConvocado, RequisitoCargo, CategoriaRequisito, PeriodoCaptacion, snapshot_de
+from apps.postulacion.domain.entities.periodo import EtapaDocumento, snapshot_de
 from apps.postulacion.domain.services.coincidencia_propuesta import propuesta_coincide_con_puesto
 
 

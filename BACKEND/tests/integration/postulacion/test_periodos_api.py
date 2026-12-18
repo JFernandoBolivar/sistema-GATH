@@ -251,3 +251,27 @@ def test_copiar_periodo_conserva_documento_legal_activo_y_snapshot_congelado():
     assert snap['documentos'][0]['requiere_juridica'] is True
     assert snap['puestos'][0]['activo'] is True
 
+def test_detalle_y_listado_de_puestos_no_agregan_consultas_por_puesto():
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    c = cliente(VER, GESTIONAR)
+    con_muchos = crear_periodo(c)
+    for i in range(5):
+        puesto_id = crear_puesto(c, con_muchos, f'Cargo {i}')
+        c.post(f'{BASE}/puestos/{puesto_id}/requisitos/', {
+            'categoria': 'DESEABLE', 'campo': 'estudios', 'operador': 'TIENE',
+            'descripcion': f'Requisito {i}',
+        }, format='json')
+    con_uno = crear_periodo(c)
+    crear_puesto(c, con_uno, 'Cargo único')
+
+    def contar(url):
+        with CaptureQueriesContext(connection) as consultas:
+            r = c.get(url)
+        assert r.status_code == 200, r.content
+        return len(consultas)
+
+    assert contar(f'{BASE}/periodos/{con_muchos}/') == contar(f'{BASE}/periodos/{con_uno}/')
+    assert contar(f'{BASE}/periodos/{con_muchos}/puestos/') == contar(f'{BASE}/periodos/{con_uno}/puestos/')
+

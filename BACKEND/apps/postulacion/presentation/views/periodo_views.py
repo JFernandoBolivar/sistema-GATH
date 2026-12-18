@@ -172,10 +172,11 @@ class PeriodoDetalleView(APIView):
         lista_puestos = repo.listar_puestos(periodo.id)
         catalogo = CatalogoPropuestaORM()
         nombres_por_puesto = nombres_de_puestos_convocados(lista_puestos, catalogo)
+        requisitos_por_puesto = repo.listar_requisitos_de_puestos([p.id for p in lista_puestos])
         puestos = []
         for p in lista_puestos:
             item = _puesto_con_nombres(p, catalogo, nombres_por_puesto)
-            item['requisitos'] = [a_dict_requisito(r) for r in repo.listar_requisitos(p.id)]
+            item['requisitos'] = [a_dict_requisito(r) for r in requisitos_por_puesto.get(p.id, [])]
             puestos.append(item)
         return ok({
             **a_dict_periodo(periodo),
@@ -271,10 +272,13 @@ class PuestosView(APIView):
         lista_puestos = repo.listar_puestos(str(periodo_id))
         catalogo = CatalogoPropuestaORM()
         nombres_por_puesto = nombres_de_puestos_convocados(lista_puestos, catalogo)
+        requisitos_por_puesto = repo.listar_requisitos_de_puestos([p.id for p in lista_puestos])
         return ok([
             {
                 **_puesto_con_nombres(p, catalogo, nombres_por_puesto),
-                'requisitos': [a_dict_requisito(r) for r in repo.listar_requisitos(p.id)],
+                'requisitos': [
+                    a_dict_requisito(r) for r in requisitos_por_puesto.get(p.id, [])
+                ],
             }
             for p in lista_puestos
         ])
