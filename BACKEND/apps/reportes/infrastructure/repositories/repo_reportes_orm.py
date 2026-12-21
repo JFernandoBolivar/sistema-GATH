@@ -237,16 +237,100 @@ def _asignaciones_por_cedula(AsigTrabajoModel, cedulas) -> dict:
             AsigTrabajoModel.objects
             .filter(employee__in=lote)
             .select_related(
-                'denominacioncargoid', 'tiponominaid', 'OrganismoAdscritoid', 'estatusid',
+                'denominacioncargoid', 'denominacioncargoespecificoid', 'gradoid',
+                'tiponominaid', 'OrganismoAdscritoid', 'estatusid', 'Tipo_personal',
                 'Dependencia', 'DireccionGeneral', 'DireccionLinea', 'Coordinacion',
             )
         ))
     return elegidas
 
 
+_COLUMNAS_ASIGNACION = (
+    'tipo_nomina', 'cargo', 'organismo_adscrito', 'tipo_personal',
+    'cargo_especifico', 'grado', 'estatus', 'dependencia', 'direccion_general',
+    'direccion_linea', 'coordinacion',
+)
+
+_COLUMNAS_VIVIENDA = (
+    'direccion_exacta', 'condicion_vivienda', 'estado_residencia',
+    'municipio_residencia', 'parroquia_residencia', 'pais_residencia',
+)
+
+
+def _valores_asignacion(asig) -> dict:
+    """Campos opcionales de la asignación vigente (vacíos si no existe)."""
+    if not asig:
+        return {clave: '' for clave in _COLUMNAS_ASIGNACION}
+    return {
+        'tipo_nomina': asig.tiponominaid.nomina if asig.tiponominaid_id else '',
+        'cargo': asig.denominacioncargoid.cargo if asig.denominacioncargoid_id else '',
+        'organismo_adscrito': (
+            asig.OrganismoAdscritoid.Organismoadscrito
+            if asig.OrganismoAdscritoid_id else ''
+        ),
+        'tipo_personal': (
+            asig.Tipo_personal.tipo_personal if asig.Tipo_personal_id else ''
+        ),
+        'cargo_especifico': (
+            asig.denominacioncargoespecificoid.cargo
+            if asig.denominacioncargoespecificoid_id else ''
+        ),
+        'grado': asig.gradoid.grado if asig.gradoid_id else '',
+        'estatus': asig.estatusid.estatus if asig.estatusid_id else '',
+        'dependencia': asig.Dependencia.dependencia if asig.Dependencia_id else '',
+        'direccion_general': (
+            asig.DireccionGeneral.direccion_general
+            if asig.DireccionGeneral_id else ''
+        ),
+        'direccion_linea': (
+            asig.DireccionLinea.direccion_linea if asig.DireccionLinea_id else ''
+        ),
+        'coordinacion': (
+            asig.Coordinacion.coordinacion if asig.Coordinacion_id else ''
+        ),
+    }
+
+
+def _valores_vivienda(vivienda) -> dict:
+    """Campos opcionales de la ficha de vivienda (vacíos si no existe)."""
+    if not vivienda:
+        return {clave: '' for clave in _COLUMNAS_VIVIENDA}
+    return {
+        'direccion_exacta': vivienda.direccion_exacta or '',
+        'condicion_vivienda': (
+            vivienda.condicion_vivienda.condicion
+            if vivienda.condicion_vivienda_id else ''
+        ),
+        'estado_residencia': vivienda.estado.estado if vivienda.estado_id else '',
+        'municipio_residencia': (
+            vivienda.municipio.municipio if vivienda.municipio_id else ''
+        ),
+        'parroquia_residencia': (
+            vivienda.parroquia.parroquia if vivienda.parroquia_id else ''
+        ),
+        'pais_residencia': vivienda.pais.nombre if vivienda.pais_id else '',
+    }
+
+
+def _viviendas_por_empleado(empleado_pks) -> dict:
+    """Primera ficha de vivienda (por PK) de cada empleado, en lotes."""
+    from apps.personal.infrastructure.models.expediente_models import DatosViviendaModel
+
+    elegidas = {}
+    for lote in en_lotes([pk for pk in empleado_pks if pk]):
+        for vivienda in (
+            DatosViviendaModel.objects
+            .filter(empleado_id__in=lote)
+            .select_related('estado', 'municipio', 'parroquia', 'condicion_vivienda', 'pais')
+            .order_by('empleado_id', 'pk')
+        ):
+            elegidas.setdefault(vivienda.empleado_id, vivienda)
+    return elegidas
+
+
 class RepoReportesORM:
     def reporte_personal_activo(
-        self, consulta: ConsultaReportePersonal, limite: int
+        self, consulta: ConsultaReportePersonal, limite: int, columnas=None,
     ) -> ResultadoReporte:
         from apps.cargos.infrastructure.models.cargo_models import AsigTrabajoModel
         from apps.personal.infrastructure.models.expediente_models import (
@@ -288,13 +372,18 @@ class RepoReportesORM:
         pks = [e.pk for e in pagina]
         asigs = _asignaciones_por_cedula(AsigTrabajoModel, cedulas)
         antecedentes = fechas_de_ingreso(AntecedenteServicioModel, pks)
+        solicitadas = set(columnas or ())
+        viviendas = (
+            _viviendas_por_empleado(pks)
+            if solicitadas.intersection(_COLUMNAS_VIVIENDA) else {}
+        )
 
         filas = []
         metas = []
         for idx, e in enumerate(pagina, start=1):
             asig = asigs.get(e.cedulaidentidad)
             f_ing = antecedentes.get(e.pk)
-            filas.append({
+            fila = {
                 '#': str(idx),
                 'codigo': asig.codigo if asig else 'S/D',
                 'cedula': str(e.cedulaidentidad),
@@ -310,7 +399,25 @@ class RepoReportesORM:
                 ),
                 'total_anos_apn': round(float(e.apn_oficial or 0), 4),
                 'apn_aviso': '' if (e._tiene_ingreso_apn or e._tiene_contrato_apn) else 'Fecha de ingreso pendiente',
-            })
+            }
+            if solicitadas:
+                valores_asig = _valores_asignacion(asig)
+                for clave in _COLUMNAS_ASIGNACION:
+                    if clave in solicitadas:
+                        fila[clave] = valores_asig[clave]
+                if 'fecha_nacimiento' in solicitadas:
+                    fila['fecha_nacimiento'] = e.fecha_nacimiento
+                if 'estado_civil' in solicitadas:
+                    fila['estado_civil'] = (
+                        e.estadoCivil.estadoCivil if e.estadoCivil_id else ''
+                    )
+                if solicitadas.intersection(_COLUMNAS_VIVIENDA):
+                    vivienda = viviendas.get(e.pk)
+                    valores_vivienda = _valores_vivienda(vivienda)
+                    for clave in _COLUMNAS_VIVIENDA:
+                        if clave in solicitadas:
+                            fila[clave] = valores_vivienda[clave]
+            filas.append(fila)
             metas.append(_niveles_organizativos(asig))
 
         grupos = _construir_grupos(filas, metas, _niveles_de(consulta))
@@ -324,7 +431,9 @@ class RepoReportesORM:
             grupos=grupos,
         )
 
-    def reporte_pasivos(self, consulta: ConsultaReportePersonal, limite: int) -> ResultadoReporte:
+    def reporte_pasivos(
+        self, consulta: ConsultaReportePersonal, limite: int, columnas=None,
+    ) -> ResultadoReporte:
         """Reporte de pasivos con los mismos filtros y columnas del personal activo.
 
         La base son los `Employee` con una asignación `Tipo_personal=PASIVO` o
@@ -370,10 +479,18 @@ class RepoReportesORM:
         )
 
         from apps.cargos.infrastructure.models.cargo_models import AsigTrabajoModel
-        from apps.pasivos.infrastructure.models.pasivo_models import EmployeeEgresadoModel
+        from apps.pasivos.infrastructure.models.pasivo_models import (
+            CargoEgresadoModel,
+            EmployeeEgresadoModel,
+        )
+        from apps.personal.infrastructure.models.expediente_models import (
+            AntecedenteServicioModel,
+        )
 
         cedulas = [e.cedulaidentidad for e in pagina]
+        pks = [e.pk for e in pagina]
         asigs = _asignaciones_por_cedula(AsigTrabajoModel, cedulas)
+        solicitadas = set(columnas or ())
 
         egresos = {}
         for egr in (
@@ -383,6 +500,36 @@ class RepoReportesORM:
         ):
             if egr.employee_id not in egresos:
                 egresos[egr.employee_id] = egr
+
+        snapshot_keys = {
+            'ultimo_cargo', 'cargo_especifico', 'grado', 'tipo_nomina',
+            'organismo_adscrito', 'dependencia', 'direccion_general',
+            'direccion_linea', 'coordinacion',
+        }
+        cargos_snapshot = {}
+        if solicitadas.intersection(snapshot_keys):
+            egreso_ids = [egr.pk for egr in egresos.values()]
+            for lote in en_lotes(egreso_ids):
+                for cargo in (
+                    CargoEgresadoModel.objects.filter(egreso_id__in=lote)
+                    .select_related(
+                        'denominacioncargoid', 'denominacioncargoespecificoid',
+                        'gradoId', 'tipoNominaId', 'organismoAdscritoId',
+                        'dependenciaId', 'direccionGeneralId', 'direccionLineaId',
+                        'coordinacionId',
+                    )
+                    .order_by('egreso_id', '-pk')
+                ):
+                    cargos_snapshot.setdefault(cargo.egreso_id, cargo)
+
+        ingresos = {}
+        if 'fecha_ingreso' in solicitadas:
+            ingresos = ingresos_por_empleado(AntecedenteServicioModel, pks)
+
+        viviendas = (
+            _viviendas_por_empleado(pks)
+            if solicitadas.intersection(_COLUMNAS_VIVIENDA) else {}
+        )
 
         filas = []
         metas = []
@@ -411,11 +558,11 @@ class RepoReportesORM:
                 contactos.append(e.correo)
             contacto = ' / '.join(contactos)
 
-            viviendas = list(e.datos_vivienda.all())
-            vivienda = viviendas[0] if viviendas else None
+            viviendas_fila = list(e.datos_vivienda.all())
+            vivienda = viviendas_fila[0] if viviendas_fila else None
             pais = vivienda.pais.nombre if vivienda is not None and vivienda.pais else ''
 
-            filas.append({
+            fila = {
                 '#': str(idx),
                 'cedula': str(e.cedulaidentidad),
                 'nombres': e.nombres or '',
@@ -427,7 +574,85 @@ class RepoReportesORM:
                 'pais': pais,
                 'fecha_egreso': f_egr,
                 'contacto': contacto,
-            })
+            }
+            if solicitadas:
+                if 'motivo_egreso' in solicitadas:
+                    fila['motivo_egreso'] = (
+                        str(egr.motivo_egreso.movimiento)
+                        if egr and egr.motivo_egreso else ''
+                    )
+                if 'fecha_ingreso' in solicitadas:
+                    f_ing = (
+                        ingreso_previo_a(ingresos.get(e.pk, []), egr.fecha_egreso)
+                        if egr else None
+                    )
+                    fila['fecha_ingreso'] = f_ing or ''
+                valores_asig = _valores_asignacion(asig)
+                cargo_snapshot = cargos_snapshot.get(egr.pk) if egr else None
+                if cargo_snapshot:
+                    snap = {
+                        'ultimo_cargo': (
+                            cargo_snapshot.denominacioncargoid.cargo
+                            if cargo_snapshot.denominacioncargoid_id else ''
+                        ),
+                        'cargo_especifico': (
+                            cargo_snapshot.denominacioncargoespecificoid.cargo
+                            if cargo_snapshot.denominacioncargoespecificoid_id else ''
+                        ),
+                        'grado': (
+                            cargo_snapshot.gradoId.grado
+                            if cargo_snapshot.gradoId_id else ''
+                        ),
+                        'tipo_nomina': (
+                            cargo_snapshot.tipoNominaId.nomina
+                            if cargo_snapshot.tipoNominaId_id else ''
+                        ),
+                        'organismo_adscrito': (
+                            cargo_snapshot.organismoAdscritoId.Organismoadscrito
+                            if cargo_snapshot.organismoAdscritoId_id else ''
+                        ),
+                        'dependencia': (
+                            cargo_snapshot.dependenciaId.dependencia
+                            if cargo_snapshot.dependenciaId_id else ''
+                        ),
+                        'direccion_general': (
+                            cargo_snapshot.direccionGeneralId.direccion_general
+                            if cargo_snapshot.direccionGeneralId_id else ''
+                        ),
+                        'direccion_linea': (
+                            cargo_snapshot.direccionLineaId.direccion_linea
+                            if cargo_snapshot.direccionLineaId_id else ''
+                        ),
+                        'coordinacion': (
+                            cargo_snapshot.coordinacionId.coordinacion
+                            if cargo_snapshot.coordinacionId_id else ''
+                        ),
+                    }
+                else:
+                    snap = {
+                        'ultimo_cargo': valores_asig['cargo'],
+                        'cargo_especifico': valores_asig['cargo_especifico'],
+                        'grado': valores_asig['grado'],
+                        'tipo_nomina': valores_asig['tipo_nomina'],
+                        'organismo_adscrito': valores_asig['organismo_adscrito'],
+                        'dependencia': valores_asig['dependencia'],
+                        'direccion_general': valores_asig['direccion_general'],
+                        'direccion_linea': valores_asig['direccion_linea'],
+                        'coordinacion': valores_asig['coordinacion'],
+                    }
+                for clave in snapshot_keys:
+                    if clave in solicitadas:
+                        fila[clave] = snap[clave]
+                if 'fecha_nacimiento' in solicitadas:
+                    fila['fecha_nacimiento'] = e.fecha_nacimiento
+                if 'sexo' in solicitadas:
+                    fila['sexo'] = e.sexoid.sexo if e.sexoid else ''
+                if solicitadas.intersection(_COLUMNAS_VIVIENDA):
+                    valores_vivienda = _valores_vivienda(viviendas.get(e.pk))
+                    for clave in _COLUMNAS_VIVIENDA:
+                        if clave in solicitadas:
+                            fila[clave] = valores_vivienda[clave]
+            filas.append(fila)
             metas.append(_niveles_organizativos(asig))
 
         grupos = _construir_grupos(filas, metas, _niveles_de(consulta))
@@ -569,6 +794,7 @@ class RepoReportesORM:
         limite: int,
         condicion: str = CONDICION_ACTIVO,
         cedula_empleado: str | None = None,
+        columnas=None,
     ) -> ResultadoReporte:
         """Familiares de los trabajadores de una condición (ACTIVO o PASIVO).
 
@@ -580,7 +806,10 @@ class RepoReportesORM:
 
         condicion = normalizar_condicion(condicion)
         qs = (
-            EmployeefamilyModel.objects.select_related('employeecedula', 'parentesco', 'sexo')
+            EmployeefamilyModel.objects.select_related(
+                'employeecedula', 'employeecedula__sexoid',
+                'employeecedula__estadoCivil', 'parentesco', 'sexo',
+            )
             .filter(filtro_por_condicion(condicion, 'employeecedula_id'))
         )
         if cedula_empleado:
@@ -600,11 +829,30 @@ class RepoReportesORM:
         pagina, metadatos = pagina_con_metadatos(qs, limite)
         metadatos['condicion'] = condicion
 
+        solicitadas = set(columnas or ())
+        from apps.cargos.infrastructure.models.cargo_models import AsigTrabajoModel
+
+        cedulas_emp = [
+            f.employeecedula_id for f in pagina if f.employeecedula_id
+        ]
+        necesita_asig = solicitadas.intersection(_COLUMNAS_ASIGNACION)
+        asigs = (
+            _asignaciones_por_cedula(AsigTrabajoModel, cedulas_emp)
+            if necesita_asig else {}
+        )
+        necesita_vivienda = solicitadas.intersection({
+            f'{clave}_empleado' for clave in _COLUMNAS_VIVIENDA
+        })
+        pks_emp = [f.employeecedula.pk for f in pagina if f.employeecedula]
+        viviendas = (
+            _viviendas_por_empleado(pks_emp) if necesita_vivienda else {}
+        )
+
         filas = []
         for idx, f in enumerate(pagina, start=1):
             emp = f.employeecedula
             f_nac = f.fechanacimiento.strftime('%d/%m/%Y') if f.fechanacimiento else 'N/A'
-            filas.append({
+            fila = {
                 '#': str(idx),
                 'cedula_empleado': str(f.employeecedula_id) if f.employeecedula_id else '',
                 'nombre_empleado': f"{emp.nombres} {emp.apellidos}".strip() if emp else '',
@@ -613,7 +861,43 @@ class RepoReportesORM:
                 'parentesco': f.parentesco.descripcion_parentesco if f.parentesco_id else '',
                 'fecha_nacimiento': f_nac,
                 'sexo': f.sexo.sexo if f.sexo_id else '',
-            })
+            }
+            if solicitadas:
+                if 'segundo_nombre' in solicitadas:
+                    fila['segundo_nombre'] = f.segundo_nombre or ''
+                if 'segundo_apellido' in solicitadas:
+                    fila['segundo_apellido'] = f.segundo_apellido or ''
+                if 'mismo_ente' in solicitadas:
+                    fila['mismo_ente'] = f.mismo_ente
+                if 'heredero' in solicitadas:
+                    fila['heredero'] = f.heredero
+                if 'orden_hijo' in solicitadas:
+                    fila['orden_hijo'] = f.orden_hijo
+                if 'sexo_empleado' in solicitadas:
+                    fila['sexo_empleado'] = (
+                        emp.sexoid.sexo if emp and emp.sexoid_id else ''
+                    )
+                if 'fecha_nacimiento_empleado' in solicitadas:
+                    fila['fecha_nacimiento_empleado'] = (
+                        emp.fecha_nacimiento if emp else ''
+                    )
+                if 'estado_civil_empleado' in solicitadas:
+                    fila['estado_civil_empleado'] = (
+                        emp.estadoCivil.estadoCivil
+                        if emp and emp.estadoCivil_id else ''
+                    )
+                if necesita_asig:
+                    asig = asigs.get(f.employeecedula_id)
+                    valores_asig = _valores_asignacion(asig)
+                    for clave in necesita_asig:
+                        fila[clave] = valores_asig.get(clave, '')
+                if necesita_vivienda:
+                    vivienda = viviendas.get(emp.pk) if emp else None
+                    valores_vivienda = _valores_vivienda(vivienda)
+                    for clave in necesita_vivienda:
+                        base = clave.removesuffix('_empleado')
+                        fila[clave] = valores_vivienda.get(base, '')
+            filas.append(fila)
 
         titulo = (
             'Reporte de Familiares de Pasivos'
@@ -627,16 +911,30 @@ class RepoReportesORM:
             metadatos=metadatos,
         )
 
-    def reporte_codigos(self, filtros: dict, limite: int) -> ResultadoReporte:
+    def reporte_codigos(self, filtros: dict, limite: int, columnas=None) -> ResultadoReporte:
         from apps.cargos.infrastructure.models.cargo_models import AsigTrabajoModel
 
+        solicitadas = set(columnas or ())
         # Rendimiento (2026-11-03): unir 10 tablas costaba ~170 ms solo en planificar
         # la consulta. Se une el empleado y los catálogos (pequeños) van por
-        # prefetch_related; Dependencia y DireccionGeneral no se usan en las filas.
+        # prefetch_related; las relaciones opcionales solo se unen si se piden.
         qs = AsigTrabajoModel.objects.select_related('employee').prefetch_related(
             'denominacioncargoid', 'denominacioncargoespecificoid', 'gradoid',
             'tiponominaid', 'OrganismoAdscritoid', 'estatusid',
         )
+        relaciones_extra = []
+        if solicitadas.intersection({
+            'dependencia', 'direccion_general', 'direccion_linea', 'coordinacion',
+            'tipo_personal',
+        }):
+            relaciones_extra.extend([
+                'Dependencia', 'DireccionGeneral', 'DireccionLinea',
+                'Coordinacion', 'Tipo_personal',
+            ])
+        if 'sexo' in solicitadas:
+            relaciones_extra.append('employee__sexoid')
+        if relaciones_extra:
+            qs = qs.select_related(*relaciones_extra)
 
         filtros = filtros or {}
         if filtros.get('cargo_id'):
@@ -659,7 +957,7 @@ class RepoReportesORM:
         filas = []
         for idx, c in enumerate(pagina, start=1):
             emp = c.employee
-            filas.append({
+            fila = {
                 '#': str(idx),
                 'codigo': c.codigo or '',
                 'cedula': str(c.employee_id) if c.employee_id else 'VACANTE',
@@ -670,7 +968,27 @@ class RepoReportesORM:
                 'tipo_nomina': c.tiponominaid.nomina if c.tiponominaid_id else '',
                 'organismo_adscrito': c.OrganismoAdscritoid.Organismoadscrito if c.OrganismoAdscritoid_id else 'CONATEL',
                 'estatus': c.estatusid.estatus if c.estatusid_id else '',
-            })
+            }
+            if solicitadas.intersection({
+                'dependencia', 'direccion_general', 'direccion_linea', 'coordinacion',
+                'tipo_personal',
+            }):
+                valores = _valores_asignacion(c)
+                for clave in (
+                    'dependencia', 'direccion_general', 'direccion_linea',
+                    'coordinacion', 'tipo_personal',
+                ):
+                    if clave in solicitadas:
+                        fila[clave] = valores[clave]
+            if 'sexo' in solicitadas:
+                fila['sexo'] = emp.sexoid.sexo if emp and emp.sexoid_id else ''
+            if 'fecha_nacimiento' in solicitadas:
+                fila['fecha_nacimiento'] = emp.fecha_nacimiento if emp else ''
+            if 'nombres' in solicitadas:
+                fila['nombres'] = emp.nombres if emp else ''
+            if 'apellidos' in solicitadas:
+                fila['apellidos'] = emp.apellidos if emp else ''
+            filas.append(fila)
 
         return ResultadoReporte(
             titulo="Reporte de Cargos",

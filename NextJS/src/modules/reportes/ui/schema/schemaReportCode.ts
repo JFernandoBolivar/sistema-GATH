@@ -1,9 +1,15 @@
 import { z } from "zod";
 
+import { MAX_COLUMNAS_PDF } from "../../application/catalogos/columnas-reportes";
+
 export const schemaReportCode = z.object({
   categoria: z.string().optional(),
   agrupar_por: z.string().optional(),
   tipo_reporte: z.string().optional(),
+  columnas: z
+    .array(z.string())
+    .min(1, "Seleccione al menos una columna para generar el PDF.")
+    .max(MAX_COLUMNAS_PDF, `El PDF admite como máximo ${MAX_COLUMNAS_PDF} columnas.`),
   filtros: z
     .object({
       dependencia_id: z.number().optional(),

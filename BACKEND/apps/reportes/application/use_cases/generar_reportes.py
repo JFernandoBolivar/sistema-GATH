@@ -36,6 +36,7 @@ def generar_reporte_personal(
     puede_filtrar_estructura: bool,
     limite: int,
     hoy: date | None = None,
+    columnas=None,
 ) -> ResultadoReporteDTO:
     """Valida los filtros contra el registro de campos y ejecuta la consulta.
 
@@ -50,7 +51,10 @@ def generar_reporte_personal(
         puede_filtrar_estructura=puede_filtrar_estructura,
         hoy=hoy,
     )
-    entidad = repo.reporte_personal_activo(consulta, limite)
+    if columnas is None:
+        entidad = repo.reporte_personal_activo(consulta, limite)
+    else:
+        entidad = repo.reporte_personal_activo(consulta, limite, columnas=columnas)
     return _resultado_a_dto(entidad)
 
 
@@ -68,6 +72,7 @@ def generar_reporte_pasivos_actuales(
     puede_filtrar_estructura: bool,
     limite: int,
     hoy: date | None = None,
+    columnas=None,
 ) -> ResultadoReporteDTO:
     """Reporte de pasivos con el mismo formulario de filtros que activos.
 
@@ -80,7 +85,10 @@ def generar_reporte_pasivos_actuales(
         puede_filtrar_estructura=puede_filtrar_estructura,
         hoy=hoy,
     )
-    entidad = repo.reporte_pasivos(consulta, limite)
+    if columnas is None:
+        entidad = repo.reporte_pasivos(consulta, limite)
+    else:
+        entidad = repo.reporte_pasivos(consulta, limite, columnas=columnas)
     return _resultado_a_dto(entidad)
 
 
@@ -128,6 +136,7 @@ def generar_reporte_familiares(
     registro: ReportFieldRegistry | None = None,
     puede_filtrar_estructura: bool = False,
     hoy: date | None = None,
+    columnas=None,
 ) -> ResultadoReporteDTO:
     """Familiares de trabajadores ACTIVOS o PASIVOS, con los filtros del formulario.
 
@@ -140,16 +149,25 @@ def generar_reporte_familiares(
     consulta, cedula_empleado = preparar_consulta_familiares(
         filtros, registro, puede_filtrar_estructura, hoy,
     )
-    entidad = repo.reporte_familiares(
-        consulta, limite, condicion=condicion, cedula_empleado=cedula_empleado,
-    )
+    if columnas is None:
+        entidad = repo.reporte_familiares(
+            consulta, limite, condicion=condicion, cedula_empleado=cedula_empleado,
+        )
+    else:
+        entidad = repo.reporte_familiares(
+            consulta, limite, condicion=condicion, cedula_empleado=cedula_empleado,
+            columnas=columnas,
+        )
     return _resultado_a_dto(entidad)
 
 
 def generar_reporte_codigos(
-    repo: RepoReportes, filtros: dict, limite: int
+    repo: RepoReportes, filtros: dict, limite: int, columnas=None,
 ) -> ResultadoReporteDTO:
-    entidad = repo.reporte_codigos(filtros=filtros, limite=limite)
+    if columnas is None:
+        entidad = repo.reporte_codigos(filtros=filtros, limite=limite)
+    else:
+        entidad = repo.reporte_codigos(filtros=filtros, limite=limite, columnas=columnas)
     return _resultado_a_dto(entidad)
 
 

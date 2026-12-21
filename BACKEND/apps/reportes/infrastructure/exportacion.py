@@ -9,6 +9,8 @@ inmediato y no un error tardío del trabajo.
 """
 from typing import Callable
 
+from apps.reportes.application.catalogos.columnas_reporte import resolver_columnas_reporte
+from apps.reportes.application.use_cases.exportar_reportes import preparar_filas_reporte
 from apps.configuracion.infrastructure.pdf_config import construir_config_pdf
 from apps.reportes.application.use_cases.generar_reportes import (
     generar_reporte_familiares,
@@ -22,7 +24,6 @@ from apps.reportes.domain.value_objects.condicion_trabajador import (
     CONDICION_PASIVO,
 )
 from apps.reportes.infrastructure.repositories.repo_reportes_orm import RepoReportesORM
-from apps.personal.shared.domain.services.tiempo_servicio import formatear_tiempo_servicio
 from core.domain.exceptions import ValidationError
 from core.infrastructure.pdf.report_excel import generar_reporte_excel
 from core.infrastructure.pdf.report_pdf import generar_reporte_pdf
@@ -43,45 +44,13 @@ TIPOS_DE_REPORTE = (
 )
 
 
-SIN_FECHA_INGRESO = '—'
-
-# El reporte de RRHH imprime el sexo abreviado; la interfaz conserva la palabra.
-SEXO_ABREVIADO = {
-    'MASCULINO': 'M',
-    'FEMENINO': 'F',
-    'M': 'M',
-    'F': 'F',
-}
-
-
-def preparar_filas_reporte(filas) -> list[dict]:
-    """Filas listas para PDF/Excel (FIX-QA14).
-
-    - Quita `apn_aviso`, que es un dato interno y ya no es una columna.
-    - `total_anos_apn` pasa de decimal crudo (0.0082) a texto legible
-      («3 días de servicio en APN»).
-    - Sin fecha de ingreso se muestra «—», no «0 días».
-    - El sexo se abrevia a `M`/`F` (P4 del reporte de trabajadores).
-    """
-    preparadas = []
-    for fila in filas:
-        copia = dict(fila)
-        aviso = copia.pop('apn_aviso', '')
-        if 'total_anos_apn' in copia:
-            copia['total_anos_apn'] = (
-                SIN_FECHA_INGRESO
-                if aviso
-                else formatear_tiempo_servicio(copia['total_anos_apn'])
-            )
-        if 'sexo' in copia:
-            sexo = str(copia['sexo'] or '').strip().upper()
-            copia['sexo'] = SEXO_ABREVIADO.get(sexo, copia['sexo'])
-        preparadas.append(copia)
-    return preparadas
+# Re-export de compatibilidad: la preparación de filas vive en la capa de
+# aplicación para compartirla con las vistas síncronas.
+__all__ = ['preparar_filas_reporte', 'validar_parametros', 'generar_archivo_reporte']
 
 
 def validar_parametros(tipo: str, parametros: dict) -> None:
-    """Valida los filtros sin consultar la base (400 si son inválidos, 403 si falta el permiso)."""
+    """Valida filtros y columnas sin consultar la base (400 si son inválidos)."""
     filtros = parametros.get('filtros') or {}
     puede = bool(parametros.get('puede_filtrar_estructura'))
     registro = ReportFieldRegistryORM()
@@ -94,6 +63,8 @@ def validar_parametros(tipo: str, parametros: dict) -> None:
         preparar_consulta_familiares(filtros, registro, puede)
     else:
         raise ValidationError(f'Tipo de reporte no exportable: «{tipo}».')
+    # La selección de columnas se valida antes de encolar (si no viene, defaults).
+    resolver_columnas_reporte(tipo, parametros.get('columnas'))
 
 
 def generar_archivo_reporte(
@@ -107,31 +78,60 @@ def generar_archivo_reporte(
     filtros = parametros.get('filtros') or {}
     puede = bool(parametros.get('puede_filtrar_estructura'))
 
+    columnas_solicitadas = parametros.get('columnas') if para_pdf else None
+    claves = (
+        resolver_columnas_reporte(tipo, columnas_solicitadas) if para_pdf else None
+    )
+    columnas_repo = set(claves) if claves is not None else None
+
     if tipo == TIPO_PERSONAL_ACTIVO:
         dto = generar_reporte_personal(
-            repo, filtros=filtros, registro=registro, puede_filtrar_estructura=puede, limite=limite,
+            repo, filtros=filtros, registro=registro, puede_filtrar_estructura=puede,
+            limite=limite, columnas=columnas_repo,
         )
     elif tipo == TIPO_PASIVOS:
         dto = generar_reporte_pasivos_actuales(
-            repo, filtros=filtros, registro=registro, puede_filtrar_estructura=puede, limite=limite,
+            repo, filtros=filtros, registro=registro, puede_filtrar_estructura=puede,
+            limite=limite, columnas=columnas_repo,
         )
     elif tipo in CONDICION_DE_FAMILIARES:
         dto = generar_reporte_familiares(
             repo, filtros=filtros, limite=limite, condicion=CONDICION_DE_FAMILIARES[tipo],
-            registro=registro, puede_filtrar_estructura=puede,
+            registro=registro, puede_filtrar_estructura=puede, columnas=columnas_repo,
         )
     else:
         raise ValidationError(f'Tipo de reporte no exportable: «{tipo}».')
 
     progreso(60)
-    filas = preparar_filas_reporte(dto.filas)
-    # P2: el archivo por defecto reproduce las 10 columnas del reporte de RRHH;
-    # «Total años APN» sigue disponible en el JSON/la tabla de la interfaz.
-    columnas = [columna for columna in dto.columnas if columna != 'total_anos_apn']
+    if tipo == TIPO_PASIVOS and parametros.get('origen') == 'egresados':
+        from dataclasses import replace
+
+        dto = replace(dto, titulo='Reporte de Egresados')
     if para_pdf:
+        from apps.reportes.application.use_cases.exportar_reportes import (
+            preparar_exportacion_reporte,
+        )
+
+        preparada = preparar_exportacion_reporte(tipo, dto, columnas_solicitadas)
+        estadisticas = preparada.estadisticas
+        if tipo == TIPO_PASIVOS and parametros.get('origen') == 'egresados':
+            estadisticas = {
+                ('Total Egresados' if clave == 'Total Pasivos' else clave): valor
+                for clave, valor in estadisticas.items()
+            }
         contenido = generar_reporte_pdf(
-            dto.titulo, columnas, filas, config=construir_config_pdf(), grupos=dto.grupos,
+            dto.titulo,
+            preparada.claves,
+            preparada.filas,
+            config=construir_config_pdf(),
+            grupos=dto.grupos,
+            definiciones_columnas=preparada.definiciones_pdf,
+            estadisticas=estadisticas,
         )
     else:
+        # Excel conserva el comportamiento previo (columnas clásicas; fuera de
+        # alcance la selección configurable en esta fase).
+        filas = preparar_filas_reporte(dto.filas)
+        columnas = [columna for columna in dto.columnas if columna != 'total_anos_apn']
         contenido = generar_reporte_excel(dto.titulo, columnas, filas)
     return contenido, dto.metadatos or {}

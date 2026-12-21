@@ -48,6 +48,11 @@ import { PERMISO_REPORTES } from "../../domain/value-objects/permisos-reportes";
 import { usePdfBlobUrl } from "../hooks/use-pdf-blob-url";
 import { avisoTopeDeFilas } from "@/shared/lib/aviso-tope";
 import { schemaReportCode, type SchemaReportCodeType } from "../schema/schemaReportCode";
+import {
+  columnasPorDefecto,
+  validarColumnasReporte,
+} from "../../application/catalogos/columnas-reportes";
+import { SelectorColumnasReporte } from "./selector-columnas-reporte";
 import Loading from "@/shared/ui/components/loading";
 
 export default function ReportCode() {
@@ -101,6 +106,7 @@ export default function ReportCode() {
       categoria: "asignaciones",
       agrupar_por: "tipo_nomina",
       tipo_reporte: "lista",
+      columnas: columnasPorDefecto("asignaciones"),
       filtros: {
         dependencia_id: undefined,
         general_id: undefined,
@@ -132,9 +138,17 @@ export default function ReportCode() {
       );
       return;
     }
+    const seleccion = validarColumnasReporte(data.categoria ?? "asignaciones", data.columnas);
+    if (!seleccion.ok) {
+      toast.error(seleccion.error);
+      return;
+    }
     startTransition(async () => {
       try {
-        const resultado = await postReport<SchemaReportCodeType>(data);
+        const resultado = await postReport<SchemaReportCodeType>({
+          ...data,
+          columnas: seleccion.columnas,
+        });
         pdf.fijar(resultado.blob);
         const aviso = avisoTopeDeFilas(resultado);
         setAvisoTope(aviso);
@@ -170,7 +184,10 @@ export default function ReportCode() {
           {isPending ? (
             <Loading promiseMessage="Consultando Reporte" />
           ) : (
-            <form onSubmit={form.handleSubmit(onSubmit)} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <form
+              onSubmit={form.handleSubmit(onSubmit)}
+              className="grid grid-cols-1 gap-4 sm:grid-cols-3"
+            >
               {!puedePdf && (
                 <p
                   role="alert"
@@ -516,6 +533,18 @@ export default function ReportCode() {
                   </div>
                 </div>
               </div>
+              <FormField
+                control={form.control}
+                name="columnas"
+                render={({ field }) => (
+                  <SelectorColumnasReporte
+                    categoria="asignaciones"
+                    value={field.value ?? []}
+                    onChange={field.onChange}
+                    disabled={!puedePdf}
+                  />
+                )}
+              />
               <div className="flex flex-col gap-2 sm:flex-row flex-1 w-full col-span-full">
                 <Button className="flex-1 cursor-pointer" type="submit" disabled={!puedePdf}>
                   {filtrosForm && Object.values(filtrosForm).some((v) => !!v)

@@ -73,6 +73,7 @@ export async function POST(req: NextRequest) {
       filtros?: unknown;
       agrupar_por?: string;
       tipo_reporte?: string;
+      columnas?: unknown;
     };
 
     const categoria = body.categoria ?? CATEGORIA_POR_DEFECTO;
@@ -90,6 +91,26 @@ export async function POST(req: NextRequest) {
     }
 
     const params = aplanarFiltros(body.filtros);
+    // `columnas` es un parámetro de control del PDF, nunca un filtro de datos.
+    delete params.columnas;
+    if (body.columnas !== undefined) {
+      if (
+        !Array.isArray(body.columnas) ||
+        !body.columnas.every((columna) => typeof columna === "string")
+      ) {
+        return NextResponse.json(
+          { error: "Las columnas del PDF deben enviarse como una lista de textos." },
+          { status: 400 },
+        );
+      }
+      if (body.columnas.length === 0) {
+        return NextResponse.json(
+          { error: "Seleccione al menos una columna para generar el PDF." },
+          { status: 400 },
+        );
+      }
+      params.columnas = body.columnas.join(",");
+    }
     if (CATEGORIAS_CON_AGRUPACION.has(categoria)) {
       if (body.agrupar_por) params.agrupar_por = body.agrupar_por;
       if (body.tipo_reporte) params.tipo_reporte = body.tipo_reporte;
@@ -97,6 +118,9 @@ export async function POST(req: NextRequest) {
 
     const condicion = CONDICION_POR_CATEGORIA[categoria];
     if (condicion) params.condicion = condicion;
+    // La pantalla «Egresados» comparte el endpoint de pasivos; el backend
+    // usa este origen validado solo para titular el PDF como egresados.
+    if (categoria === "egresados") params.origen = "egresados";
 
     const { blob, headers: origen, status } = await apiClient.getBlobConRespuesta(path, { params });
     // Exportación asíncrona: Django responde 202 con el trabajo. Se reenvía tal cual

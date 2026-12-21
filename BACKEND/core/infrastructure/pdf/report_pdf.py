@@ -25,6 +25,7 @@ from core.infrastructure.pdf.pdf_components import (
     draw_footer,
 )
 from core.infrastructure.pdf.pdf_styles import PAGE_CONFIG, get_paragraph_styles
+from core.infrastructure.pdf.tabla_columnas import calcular_anchos_columnas
 
 # Orden y estilo de las bandas del reporte jerárquico (P1). La etiqueta es la
 # misma que escribe el repositorio en `grupos[].etiquetas`.
@@ -38,10 +39,13 @@ _ORDEN_BANDAS = (
 
 def _elementos_de_lista(
     columnas: list[str], filas: list[dict], col_widths, grupos: list[dict] | None, ancho,
+    definiciones=None,
 ) -> list:
     """Tabla plana o lista agrupada con banda por nivel y encabezado repetido."""
     if not grupos:
-        return [create_data_table(columnas, filas, col_widths=col_widths)]
+        return [create_data_table(
+            columnas, filas, col_widths=col_widths, definiciones=definiciones,
+        )]
 
     elementos = []
     previas: dict[str, str] = {}
@@ -69,7 +73,10 @@ def _elementos_de_lista(
 
         elementos.append(Spacer(1, 1.5 * mm))
         elementos.append(
-            create_data_table(columnas, filas[desde:hasta], col_widths=col_widths)
+            create_data_table(
+                columnas, filas[desde:hasta], col_widths=col_widths,
+                definiciones=definiciones,
+            )
         )
         elementos.append(Spacer(1, 4 * mm))
     return elementos
@@ -78,6 +85,8 @@ def _elementos_de_lista(
 def generar_reporte_pdf(
     titulo: str, columnas: list[str], filas: list[dict], orientation: str = 'landscape', config: dict | None = None,
     filtros: list[tuple[str, str]] | None = None, grupos: list[dict] | None = None,
+    definiciones_columnas: list[dict] | None = None,
+    estadisticas: dict | None = None,
 ) -> bytes:
     """
     `config` (opcional, HU 0009): dict plano con el cintillo configurado
@@ -108,9 +117,12 @@ def generar_reporte_pdf(
     )
     ancho_disponible = doc.pagesize[0] - page_config['leftMargin'] - page_config['rightMargin']
 
-    # Estadísticas automáticas
-    stats = {}
-    if 'cedula_familiar' in columnas:
+    # Estadísticas automáticas (compatibilidad para llamadores legados).
+    # Los reportes configurables pasan `estadisticas` explícitas para que la
+    # cabecera no dependa de qué columnas estén visibles.
+    if estadisticas is not None:
+        stats = dict(estadisticas)
+    elif 'cedula_familiar' in columnas:
         total_fam = len(filas)
         cedulas_emp = len({f.get('cedula_empleado') for f in filas if f.get('cedula_empleado')})
         masc = sum(1 for f in filas if str(f.get('sexo', '')).strip().upper() in ('M', 'MASCULINO'))
@@ -135,9 +147,20 @@ def generar_reporte_pdf(
     else:
         stats = {'Total de Registros': len(filas)}
 
-    # Proporciones de columnas reconocidas idénticas al formato legado
+    # Anchos: definiciones configurables (catálogo de reportes) o formato legado.
     col_widths = None
-    if columnas == ['#', 'codigo', 'cedula', 'nombres', 'apellidos', 'fecha_ingreso', 'sexo', 'tipo_nomina', 'cargo', 'organismo_adscrito']:
+    definiciones = None
+    if definiciones_columnas is not None:
+        definiciones = list(definiciones_columnas)
+        por_clave = {d.get('clave'): d for d in definiciones if isinstance(d, dict)}
+        try:
+            defs_ordenadas = [por_clave[col] for col in columnas]
+        except KeyError as exc:
+            raise ValueError(
+                f'Falta la definición de la columna «{exc.args[0]}» para el PDF.'
+            ) from exc
+        col_widths = calcular_anchos_columnas(defs_ordenadas, ancho_disponible)
+    elif columnas == ['#', 'codigo', 'cedula', 'nombres', 'apellidos', 'fecha_ingreso', 'sexo', 'tipo_nomina', 'cargo', 'organismo_adscrito']:
         col_widths = [10 * mm, 17 * mm, 22 * mm, 30 * mm, 30 * mm, 22 * mm, 15 * mm, 30 * mm, 40 * mm, 45 * mm]
     elif columnas == ['#', 'cedula_empleado', 'nombre_empleado', 'cedula_familiar', 'nombre_familiar', 'parentesco', 'fecha_nacimiento', 'sexo']:
         col_widths = [10 * mm, 24 * mm, 48 * mm, 24 * mm, 48 * mm, 25 * mm, 25 * mm, 15 * mm]
@@ -167,7 +190,9 @@ def generar_reporte_pdf(
         create_stats_box(stats, width=ancho_disponible),
         Spacer(1, 4 * mm),
     ])
-    story.extend(_elementos_de_lista(columnas, filas, col_widths, grupos, ancho_disponible))
+    story.extend(_elementos_de_lista(
+        columnas, filas, col_widths, grupos, ancho_disponible, definiciones=definiciones,
+    ))
 
     total_texto = (
         f"Total de empleados: {len(filas)}"

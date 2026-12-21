@@ -41,13 +41,19 @@ def pedir_exportacion(
     from core.presentation.permissions import usuario_tiene_permiso
 
     user = request.user
+    claves_control = {'columnas', *quitar_filtros}
     parametros = {
         # `.dict()`: un valor escalar por clave (igual que las vistas síncronas).
-        'filtros': {k: v for k, v in request.query_params.dict().items() if k not in quitar_filtros},
+        'filtros': {
+            k: v for k, v in request.query_params.dict().items()
+            if k not in claves_control
+        },
         'puede_filtrar_estructura': usuario_tiene_permiso(user, PERMISO_ESTRUCTURA_ORGANIZATIVA),
         'usuario_nombre': str(user),
         **(extra or {}),
     }
+    if formato == 'pdf' and 'columnas' in request.query_params:
+        parametros['columnas'] = request.query_params.get('columnas')
     validar_parametros(tipo, parametros)
     trabajo = solicitar_exportacion(
         RepoExportacionesORM(),

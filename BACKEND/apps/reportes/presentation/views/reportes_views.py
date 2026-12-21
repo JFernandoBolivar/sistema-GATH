@@ -24,6 +24,8 @@ from apps.reportes.application.use_cases.generar_reportes import (
     generar_reporte_tendencias,
     generar_reporte_vacantes,
 )
+from apps.reportes.application.catalogos.columnas_reporte import resolver_columnas_reporte
+from apps.reportes.application.use_cases.exportar_reportes import preparar_exportacion_reporte
 from apps.reportes.domain.value_objects.permisos_reportes import (
     PERMISO_ESTADISTICAS,
     PERMISO_ESTRUCTURA_ORGANIZATIVA,
@@ -159,7 +161,14 @@ class ReportePasivosPdfView(APIView):
 
     @extend_schema(tags=['Reportes'], summary='Exportar el reporte de pasivos en PDF (asíncrono)', responses={202: TrabajoExportacionSerializer})
     def get(self, request):
-        return pedir_exportacion(request, tipo='pasivos', formato='pdf')
+        extra = (
+            {'origen': 'egresados'}
+            if request.query_params.get('origen') == 'egresados' else None
+        )
+        return pedir_exportacion(
+            request, tipo='pasivos', formato='pdf', extra=extra,
+            quitar_filtros=('origen',),
+        )
 
 
 class ReportePasivosExcelView(APIView):
@@ -277,12 +286,24 @@ class ReporteCodigosPdfView(APIView):
 
     @extend_schema(tags=['Reportes'], summary='Descargar el reporte de códigos de cargo en PDF', responses={200: OpenApiTypes.BINARY})
     def get(self, request):
+        filtros = request.query_params.dict()
+        columnas_solicitadas = filtros.pop('columnas', None)
+        claves = resolver_columnas_reporte('codigos', columnas_solicitadas)
         dto = generar_reporte_codigos(
             RepoReportesORM(),
-            filtros=request.query_params.dict(),
+            filtros=filtros,
             limite=limite_de_reporte(para_pdf=True),
+            columnas=set(claves),
         )
-        pdf_bytes = generar_reporte_pdf(dto.titulo, dto.columnas, dto.filas, config=construir_config_pdf())
+        preparada = preparar_exportacion_reporte('codigos', dto, claves)
+        pdf_bytes = generar_reporte_pdf(
+            dto.titulo,
+            preparada.claves,
+            preparada.filas,
+            config=construir_config_pdf(),
+            definiciones_columnas=preparada.definiciones_pdf,
+            estadisticas=preparada.estadisticas,
+        )
         return _respuesta_pdf(pdf_bytes, 'reporte_codigos.pdf', dto.metadatos)
 
 

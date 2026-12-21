@@ -73,6 +73,11 @@ import {
   schemaReportEmployee,
   type SchemaReportEmployeeType,
 } from "../schema/report-schema-employee";
+import {
+  columnasPorDefecto,
+  validarColumnasReporte,
+} from "../../application/catalogos/columnas-reportes";
+import { SelectorColumnasReporte } from "./selector-columnas-reporte";
 import Loading from "@/shared/ui/components/loading";
 
 export default function ReportEmployee({
@@ -196,6 +201,7 @@ export default function ReportEmployee({
       categoria,
       agrupar_por: "direccion_general",
       tipo_reporte: "lista",
+      columnas: columnasPorDefecto(categoria),
       filtros: {
         dependencia_id: undefined,
         direccion_general_id: undefined,
@@ -254,9 +260,17 @@ export default function ReportEmployee({
       );
       return;
     }
+    const seleccion = validarColumnasReporte(categoria, data.columnas);
+    if (!seleccion.ok) {
+      toast.error(seleccion.error);
+      return;
+    }
     startTransition(async () => {
       try {
-        const resultado = await postReport<SchemaReportEmployeeType>(data, exportacion.iniciar());
+        const resultado = await postReport<SchemaReportEmployeeType>(
+          { ...data, columnas: seleccion.columnas },
+          exportacion.iniciar(),
+        );
         pdf.fijar(resultado.blob);
         guardarArchivo(resultado.blob, `Reporte_${categoria}_${new Date().toISOString().slice(0, 10)}.pdf`);
         const aviso = avisoTopeDeFilas(resultado);
@@ -1368,6 +1382,19 @@ export default function ReportEmployee({
                   </div>
                 </div>
               </div>
+
+              <FormField
+                control={form.control}
+                name="columnas"
+                render={({ field }) => (
+                  <SelectorColumnasReporte
+                    categoria={categoria}
+                    value={field.value ?? []}
+                    onChange={field.onChange}
+                    disabled={!puedePdf}
+                  />
+                )}
+              />
 
               <div className="flex flex-col gap-2 sm:flex-row flex-1 w-full col-span-full pt-2">
                 <Button type="submit" className="flex-1 cursor-pointer" disabled={!puedePdf}>

@@ -9,14 +9,16 @@ from apps.reportes.domain.entities.resultado_reporte import ResultadoReporte
 
 class RepoReportes(Protocol):
     def reporte_personal_activo(
-        self, consulta: ConsultaReportePersonal, limite: int
+        self, consulta: ConsultaReportePersonal, limite: int, columnas=None,
     ) -> ResultadoReporte:
         ...
 
     def reporte_egresos_pasivos(self, filtros: dict, limite: int) -> ResultadoReporte:
         ...
 
-    def reporte_pasivos(self, consulta: ConsultaReportePersonal, limite: int) -> ResultadoReporte:
+    def reporte_pasivos(
+        self, consulta: ConsultaReportePersonal, limite: int, columnas=None,
+    ) -> ResultadoReporte:
         ...
 
     def reporte_cargos_vacantes(
@@ -30,10 +32,13 @@ class RepoReportes(Protocol):
         limite: int,
         condicion: str = 'ACTIVO',
         cedula_empleado: str | None = None,
+        columnas=None,
     ) -> ResultadoReporte:
         ...
 
-    def reporte_codigos(self, filtros: dict, limite: int) -> ResultadoReporte:
+    def reporte_codigos(
+        self, filtros: dict, limite: int, columnas=None,
+    ) -> ResultadoReporte:
         ...
 
     def reporte_tendencias_personal(self) -> ResultadoReporte:

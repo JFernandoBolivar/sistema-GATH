@@ -7,7 +7,7 @@ y `CARNETIZACION/services/`).
 Réplica funcional de `RAC/services/pdf/templates/styles.py`.
 """
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER, TA_LEFT
+from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
@@ -66,11 +66,19 @@ def get_paragraph_styles() -> dict:
         ),
         'TableHeader': ParagraphStyle(
             name='ReporteTableHeader', fontName=FONTS['header_cell'][0], fontSize=FONTS['header_cell'][1],
-            textColor=COLORS['black'], alignment=TA_CENTER,
+            textColor=COLORS['black'], alignment=TA_CENTER, splitLongWords=1,
         ),
         'TableCell': ParagraphStyle(
             name='ReporteTableCell', fontName=FONTS['table_cell'][0], fontSize=FONTS['table_cell'][1],
-            textColor=COLORS['text'], alignment=TA_LEFT,
+            textColor=COLORS['text'], alignment=TA_LEFT, splitLongWords=1,
+        ),
+        'TableCellCenter': ParagraphStyle(
+            name='ReporteTableCellCenter', fontName=FONTS['table_cell'][0], fontSize=FONTS['table_cell'][1],
+            textColor=COLORS['text'], alignment=TA_CENTER, splitLongWords=1,
+        ),
+        'TableCellRight': ParagraphStyle(
+            name='ReporteTableCellRight', fontName=FONTS['table_cell'][0], fontSize=FONTS['table_cell'][1],
+            textColor=COLORS['text'], alignment=TA_RIGHT, splitLongWords=1,
         ),
         'CenterSmall': ParagraphStyle(
             name='ReporteCenterSmall', fontName=FONTS['small'][0], fontSize=FONTS['small'][1],

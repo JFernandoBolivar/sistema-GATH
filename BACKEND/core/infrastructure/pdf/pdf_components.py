@@ -277,22 +277,63 @@ def draw_footer(canvas, doc, page_number: int, total_pages: int, texto: str | No
     canvas.restoreState()
 
 
-def create_data_table(columnas: list[str], filas: list[dict], col_widths=None) -> Table:
+_ESTILOS_POR_ALINEACION = {
+    'left': 'TableCell',
+    'center': 'TableCellCenter',
+    'right': 'TableCellRight',
+}
+
+
+def create_data_table(
+    columnas: list[str], filas: list[dict], col_widths=None, definiciones=None,
+) -> Table:
+    """Tabla de datos con textos envueltos y filas que no se recortan.
+
+    `definiciones` (opcional) es la lista de definiciones de columna del
+    catálogo de reportes: aporta etiqueta y alineación por columna. Sin ella
+    se conserva el comportamiento legado de `HEADER_LABELS`.
+    """
     styles = get_paragraph_styles()
+    por_clave = {
+        d.get('clave'): d for d in (definiciones or []) if isinstance(d, dict)
+    }
+
+    def _definicion(columna):
+        definicion = por_clave.get(columna)
+        if definicion is not None:
+            return definicion
+        return {
+            'etiqueta': HEADER_LABELS.get(
+                columna, str(columna).replace('_', ' ').upper(),
+            ),
+            'alineacion': 'left',
+        }
+
+    def _parrafo(texto, definicion, es_encabezado=False):
+        alineacion = definicion.get('alineacion', 'left')
+        estilo = styles[_ESTILOS_POR_ALINEACION.get(alineacion, 'TableCell')]
+        if es_encabezado:
+            estilo = styles['TableHeader']
+        return Paragraph(escape(texto), estilo)
+
     fila_encabezado = [
-        Paragraph(escape(str(HEADER_LABELS.get(c, str(c).replace('_', ' ').upper()))), styles['TableHeader'])
+        _parrafo(str(_definicion(c)['etiqueta']), _definicion(c), es_encabezado=True)
         for c in columnas
     ]
 
     filas_datos = []
     for fila in filas:
-        filas_datos.append([
-            Paragraph(escape(str(fila.get(col, '') if fila.get(col) is not None else '')), styles['TableCell'])
-            for col in columnas
-        ])
+        celdas = []
+        for col in columnas:
+            valor = fila.get(col, '')
+            texto = str(valor) if valor is not None else ''
+            celdas.append(_parrafo(texto, _definicion(col)))
+        filas_datos.append(celdas)
 
     datos_tabla = [fila_encabezado] + filas_datos
-    tabla = Table(datos_tabla, colWidths=col_widths, repeatRows=1)
+    tabla = Table(
+        datos_tabla, colWidths=col_widths, repeatRows=1, splitByRow=1, splitInRow=1,
+    )
     estilo = get_table_style()
     for i in range(1, len(datos_tabla)):
         if i % 2 == 0:

@@ -56,6 +56,11 @@ import { esCancelacion, guardarArchivo } from "@/shared/lib/exportaciones-asincr
 import { avisoTopeDeFilas } from "@/shared/lib/aviso-tope";
 import { useState, useTransition } from "react";
 import { schemaReportFamily, type SchemaReportFamilyType } from "../schema/report-schema-family";
+import {
+  columnasPorDefecto,
+  validarColumnasReporte,
+} from "../../application/catalogos/columnas-reportes";
+import { SelectorColumnasReporte } from "./selector-columnas-reporte";
 import Loading from "@/shared/ui/components/loading";
 import { Download, Eraser, Search } from "lucide-react";
 import { formatInTimeZone } from "date-fns-tz";
@@ -151,6 +156,7 @@ export default function ReportFamily({
       categoria,
       agrupar_por: "tipo_nomina",
       tipo_reporte: "lista",
+      columnas: columnasPorDefecto(categoria),
       filtros: {
         condicion_vivienda_id: undefined,
         dependencia_id: undefined,
@@ -193,16 +199,30 @@ export default function ReportFamily({
       );
       return;
     }
+    const seleccion = validarColumnasReporte(categoria, data.columnas);
+    if (!seleccion.ok) {
+      toast.error(seleccion.error);
+      return;
+    }
     startTransition(async () => {
       try {
-        const resultado = await postReport<SchemaReportFamilyType>(data, exportacion.iniciar());
+        const resultado = await postReport<SchemaReportFamilyType>(
+          { ...data, columnas: seleccion.columnas },
+          exportacion.iniciar(),
+        );
         pdf.fijar(resultado.blob);
-        guardarArchivo(resultado.blob, `Reporte_${categoria === "familiares-pasivos" ? "Familiares_Pasivos" : "Familiares"}_${new Date().toISOString().slice(0, 10)}.pdf`);
+        guardarArchivo(
+          resultado.blob,
+          `Reporte_${categoria === "familiares-pasivos" ? "Familiares_Pasivos" : "Familiares"}_${new Date().toISOString().slice(0, 10)}.pdf`,
+        );
         const aviso = avisoTopeDeFilas(resultado);
         setAvisoTope(aviso);
         // El formulario NO se limpia: el usuario conserva los filtros elegidos.
         if (aviso) toast.warning(aviso);
-        else toast.success("Reporte generado y descargado. Use «Descargar Reporte» para guardarlo otra vez.");
+        else
+          toast.success(
+            "Reporte generado y descargado. Use «Descargar Reporte» para guardarlo otra vez.",
+          );
       } catch (err) {
         if (esCancelacion(err)) return;
         setAvisoTope(null);
@@ -935,6 +955,19 @@ export default function ReportFamily({
                   </div>
                 </div>
               </div>
+
+              <FormField
+                control={form.control}
+                name="columnas"
+                render={({ field }) => (
+                  <SelectorColumnasReporte
+                    categoria={categoria}
+                    value={field.value ?? []}
+                    onChange={field.onChange}
+                    disabled={!puedePdf}
+                  />
+                )}
+              />
 
               <div className="flex flex-col gap-2 sm:flex-row flex-1 w-full col-span-full pt-2">
                 <Button type="submit" className="flex-1 cursor-pointer" disabled={!puedePdf}>
