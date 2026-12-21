@@ -43,7 +43,11 @@ import {
 import { getTiposNominaAction as getTiposNominaPasivosAction } from "@/modules/pasivos/infrastructure/actions/pasivos-actions";
 import { getTiposNominaAction as getTiposNominaActivosAction } from "@/modules/cargos/infrastructure/actions/cargos-actions";
 import { getDistribucionNominaAction } from "@/modules/reportes/infrastructure/actions/reportes-actions";
-import { archivoDeRespuesta, type OpcionesExportacion } from "@/shared/lib/exportaciones-asincronas";
+import {
+  archivoDeRespuesta,
+  type OpcionesExportacion,
+} from "@/shared/lib/exportaciones-asincronas";
+import { ordenarGrados } from "./orden-grados";
 
 export interface ApiResponse<T> {
   status: string;
@@ -169,7 +173,7 @@ export const getNominaPorCategoria = async (categoria: "empleados" | "pasivos") 
 };
 
 export const getGrado = async () => {
-  const items = await getGradosAction();
+  const items = ordenarGrados(await getGradosAction());
   return wrap(
     items.map((g) => ({
       id: g.id,

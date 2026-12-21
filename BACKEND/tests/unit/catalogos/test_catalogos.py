@@ -9,6 +9,7 @@ from apps.catalogos.application.use_cases.listar_geografia import (
 )
 from apps.catalogos.application.use_cases.listar_tablas_maestras import (
     listar_categorias_movimiento,
+    listar_grados,
     listar_parentescos,
     listar_sexos,
     listar_tipos_movimiento,
@@ -80,7 +81,13 @@ class RepoCatalogosMemoria:
         return []
 
     def listar_grados(self):
-        return []
+        return [
+            CatalogoItem(id=10, nombre="10"),
+            CatalogoItem(id=99, nombre="99"),
+            CatalogoItem(id=2, nombre="2"),
+            CatalogoItem(id=1, nombre="1"),
+            CatalogoItem(id=9, nombre="9"),
+        ]
 
     def listar_categorias_movimiento(self):
         return list(self.categorias_movimiento)
@@ -147,3 +154,8 @@ def test_listar_tipos_nomina_solo_activos():
     activos = listar_tipos_nomina(repo, solo_activos=True)
     assert len(activos) == 1
     assert activos[0].nombre == "EMPLEADOS ADM"
+
+def test_listar_grados_ordena_numericamente():
+    repo = RepoCatalogosMemoria()
+    grados = listar_grados(repo)
+    assert [g.nombre for g in grados] == ["1", "2", "9", "10", "99"]

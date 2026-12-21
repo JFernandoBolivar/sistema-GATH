@@ -1,24 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  Cell,
-  Legend,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-} from "recharts";
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { Card } from "@/components/ui/card";
+import { formatearNumero } from "../graficos/chart-data";
+import { colorGrafico } from "../graficos/colores-graficos";
+import { LeyendaGrafico } from "../graficos/leyenda-grafico";
 import { getReportTypeNomina } from "../services/reportes-catalogos";
-
-const COLORS = [
-  "var(--chart-1, #2563eb)",
-  "var(--chart-2, #16a34a)",
-  "var(--chart-3, #f59e0b)",
-  "var(--chart-4, #dc2626)",
-  "var(--chart-5, #9333ea)",
-];
 
 export function ReportDistribution() {
   const [distributionData, setDistributionData] = useState<
@@ -39,8 +27,8 @@ export function ReportDistribution() {
           }));
           setDistributionData(transformedData);
         }
-      } catch (err) {
-        console.error("Error cargando distribución de nómina:", err);
+      } catch {
+        // Sin datos disponibles: la tarjeta queda vacía y no rompe el reporte.
       }
     };
     loadData();
@@ -48,35 +36,46 @@ export function ReportDistribution() {
 
   return (
     <Card className="bg-card p-6">
-      <h2 className="text-lg font-semibold text-foreground mb-4">
-        Distribución por Departamento
-      </h2>
-      <ResponsiveContainer width="100%" height={400}>
-        <PieChart>
-          <Pie
-            data={distributionData}
-            cx="50%"
-            cy="50%"
-            labelLine={false}
-            label={(entry) => `${entry.name}: ${entry.value}`}
-            outerRadius={100}
-            fill="#8884d8"
-            dataKey="value"
-          >
-            {distributionData?.map((entry, index) => (
-              <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-            ))}
-          </Pie>
-          <Tooltip
-            contentStyle={{
-              backgroundColor: "var(--card, #fff)",
-              border: "1px solid var(--border, #ccc)",
-            }}
-            labelStyle={{ color: "var(--foreground, #000)" }}
-          />
-          <Legend />
-        </PieChart>
-      </ResponsiveContainer>
+      <h2 className="mb-4 text-lg font-semibold text-foreground">Distribución por Departamento</h2>
+      <div className="flex w-full min-w-0 flex-col gap-4">
+        <div className="h-[250px] w-full min-w-0">
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                data={distributionData}
+                cx="50%"
+                cy="50%"
+                innerRadius="36%"
+                outerRadius="68%"
+                paddingAngle={1}
+                dataKey="value"
+                nameKey="name"
+              >
+                {distributionData.map((entry, index) => (
+                  <Cell key={`cell-${entry.name}-${index}`} fill={colorGrafico(index)} />
+                ))}
+              </Pie>
+              <Tooltip
+                formatter={(valor) => formatearNumero(Number(valor))}
+                contentStyle={{
+                  backgroundColor: "var(--card, #fff)",
+                  border: "1px solid var(--border, #ccc)",
+                }}
+                labelStyle={{ color: "var(--foreground, #000)" }}
+              />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+        <LeyendaGrafico
+          etiqueta="Distribución por tipo de nómina"
+          formatearValor={formatearNumero}
+          items={distributionData.map((entry, index) => ({
+            etiqueta: entry.name,
+            valor: entry.value,
+            color: colorGrafico(index),
+          }))}
+        />
+      </div>
     </Card>
   );
 }

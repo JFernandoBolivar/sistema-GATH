@@ -9,7 +9,13 @@ import { useState } from "react";
 import { BarChart3, Download, Loader2, Table2 } from "lucide-react";
 
 import { Button } from "@/shared/ui/components/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/components/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/shared/ui/components/card";
 import { Skeleton } from "@/shared/ui/components/skeleton";
 import { ChartTable, type TablaGrafico } from "./chart-table";
 
@@ -52,7 +58,7 @@ export function ChartCard({
   };
 
   return (
-    <Card className="min-w-0 border-border/60 shadow-sm">
+    <Card className="h-full min-w-0 border-border/60 shadow-sm">
       <CardHeader className="gap-2 pb-2">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
@@ -94,7 +100,7 @@ export function ChartCard({
           ) : null}
         </div>
       </CardHeader>
-      <CardContent className="min-w-0">
+      <CardContent className="min-w-0 flex-1">
         {cargando ? (
           <Skeleton className="h-[320px] w-full rounded-lg" />
         ) : error ? (

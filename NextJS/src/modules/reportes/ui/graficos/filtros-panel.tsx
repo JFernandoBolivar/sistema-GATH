@@ -338,9 +338,7 @@ export function FiltrosPanel({
     () => getDirectionGeneralById(filtros.dependencia_id),
   );
   const { data: direccionesLinea } = useSWR(
-    filtros.direccion_general_id
-      ? ["rg:direcciones-linea", filtros.direccion_general_id]
-      : null,
+    filtros.direccion_general_id ? ["rg:direcciones-linea", filtros.direccion_general_id] : null,
     () => getDirectionLine(filtros.direccion_general_id),
   );
   const { data: coordinaciones } = useSWR(
@@ -374,7 +372,10 @@ export function FiltrosPanel({
   );
   const { data: paises } = useSWR(mostrarMas ? "rg:paises" : null, getPaises);
   const { data: discapacidades } = useSWR(mostrarMas ? "rg:discapacidades" : null, getDisability);
-  const { data: gruposSanguineos } = useSWR(mostrarMas ? "rg:grupos-sanguineos" : null, getBloodGroup);
+  const { data: gruposSanguineos } = useSWR(
+    mostrarMas ? "rg:grupos-sanguineos" : null,
+    getBloodGroup,
+  );
   const { data: patologias } = useSWR(mostrarMas ? "rg:patologias" : null, getPatologys);
   const { data: organismos } = useSWR("rg:organismos", getOrganismosAds);
 
@@ -421,11 +422,7 @@ export function FiltrosPanel({
 
   // Resumen legible de los filtros aplicados (no del borrador) para el PDF.
   const resumen = (Object.keys(filtrosAplicados ?? {}) as Array<keyof FiltrosGraficoTipo>)
-    .filter(
-      (clave) =>
-        filtrosAplicados?.[clave] !== undefined &&
-        filtrosAplicados?.[clave] !== "",
-    )
+    .filter((clave) => filtrosAplicados?.[clave] !== undefined && filtrosAplicados?.[clave] !== "")
     .map((clave) => ({
       etiqueta: ETIQUETAS[clave] ?? String(clave),
       valor: valorLegible(clave, filtrosAplicados?.[clave] as number | string),
@@ -454,7 +451,7 @@ export function FiltrosPanel({
       conteoFiltrosActivos={chips.length}
       onLimpiarFiltros={limpiarTodo}
       chipsActivos={chips}
-      columnasEscritorio={4}
+      columnasEscritorio={mostrarMas ? 2 : 5}
       accionesSuperiores={
         autoAplicar ? (
           <span className="text-xs text-muted-foreground" role="status">
@@ -577,7 +574,11 @@ export function FiltrosPanel({
             ayuda="18 a 100 años"
             onCambiar={(valor) => {
               let siguiente = asignar(filtros, "edad_min", valor);
-              if (valor !== undefined && filtros.edad_max !== undefined && valor > filtros.edad_max) {
+              if (
+                valor !== undefined &&
+                filtros.edad_max !== undefined &&
+                valor > filtros.edad_max
+              ) {
                 siguiente = asignar(siguiente, "edad_max", undefined);
               }
               onCambiar(siguiente);
@@ -593,7 +594,11 @@ export function FiltrosPanel({
             ayuda="18 a 100 años"
             onCambiar={(valor) => {
               let siguiente = asignar(filtros, "edad_max", valor);
-              if (valor !== undefined && filtros.edad_min !== undefined && valor < filtros.edad_min) {
+              if (
+                valor !== undefined &&
+                filtros.edad_min !== undefined &&
+                valor < filtros.edad_min
+              ) {
                 siguiente = asignar(siguiente, "edad_min", undefined);
               }
               onCambiar(siguiente);
@@ -711,18 +716,14 @@ export function FiltrosPanel({
             onCambiar={(valor) => onCambiar(asignar(filtros, "municipio_id", valor))}
           />
 
-          <Separador>Vivienda</Separador>
+          <Separador>Vivienda y salud</Separador>
           <CampoSelect
             id="filtro-condicion-vivienda"
             etiqueta="Condición de vivienda"
             valor={filtros.condicion_vivienda_id}
             lista={opciones(condiciones)}
-            onCambiar={(valor) =>
-              onCambiar(asignar(filtros, "condicion_vivienda_id", valor))
-            }
+            onCambiar={(valor) => onCambiar(asignar(filtros, "condicion_vivienda_id", valor))}
           />
-
-          <Separador>Salud</Separador>
           <CampoSelect
             id="filtro-discapacidad"
             etiqueta="Discapacidad"
@@ -755,7 +756,9 @@ export function FiltrosPanel({
           onClick={() => setMostrarMas((valor) => !valor)}
           aria-expanded={mostrarMas}
         >
-          {mostrarMas ? "Ocultar filtros adicionales" : "Más filtros (edad, APN, formación, vivienda…)"}
+          {mostrarMas
+            ? "Ocultar filtros adicionales"
+            : "Más filtros (edad, APN, formación, vivienda…)"}
         </Button>
       </div>
     </BarraFiltros>

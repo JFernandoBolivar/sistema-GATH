@@ -159,7 +159,11 @@ export function PanelGraficosPage({ condicion }: { condicion: "activo" | "pasivo
               ? excepcion.message
               : "No fue posible generar el panel de gráficos.";
           // Tras desplegar, una pestaña abierta conserva acciones del build anterior.
-          if (/Server Components|older or newer deployment|Failed to find Server Action/i.test(mensaje)) {
+          if (
+            /Server Components|older or newer deployment|Failed to find Server Action/i.test(
+              mensaje,
+            )
+          ) {
             setDesactualizada(true);
             setError(null);
             return;
@@ -212,9 +216,7 @@ export function PanelGraficosPage({ condicion }: { condicion: "activo" | "pasivo
   const sexo = datosDe("sexo", 0);
   const femenino = sexo?.datos.find((item) => /^(femenino|f)$/i.test(item.etiqueta.trim()));
   const porcentajeMujeres =
-    sexo && sexo.totalPersonas > 0 && femenino
-      ? (femenino.total / sexo.totalPersonas) * 100
-      : 0;
+    sexo && sexo.totalPersonas > 0 && femenino ? (femenino.total / sexo.totalPersonas) * 100 : 0;
 
   const dependencia = datosDe("dependencia", 0);
 
@@ -280,7 +282,7 @@ export function PanelGraficosPage({ condicion }: { condicion: "activo" | "pasivo
   }
 
   return (
-    <section className="flex flex-col gap-4 px-6 py-4">
+    <section className="flex flex-col gap-4 px-4 py-4 sm:px-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
           <span
@@ -316,8 +318,8 @@ export function PanelGraficosPage({ condicion }: { condicion: "activo" | "pasivo
           role="alert"
           className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm font-medium text-destructive"
         >
-          No tiene permisos suficientes para consultar reportes (se requiere{" "}
-          {PERMISO_REPORTES.ver}).
+          No tiene permisos suficientes para consultar reportes (se requiere {PERMISO_REPORTES.ver}
+          ).
         </div>
       ) : null}
 
@@ -404,43 +406,56 @@ export function PanelGraficosPage({ condicion }: { condicion: "activo" | "pasivo
               <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 {grupo.titulo}
               </h2>
-              <div className="grid gap-4 lg:grid-cols-2">
-                {grupo.claves.map((clave) => {
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {grupo.claves.map((clave, indice) => {
                   const tarjeta = TARJETA_POR_CLAVE.get(clave);
                   if (!tarjeta) return null;
+                  const ultimaImpar =
+                    indice === grupo.claves.length - 1 && grupo.claves.length % 2 === 1;
                   const valor = panel?.[clave];
                   const errorTarjeta = valor && "error" in valor ? valor.error : null;
                   const grafico = datosDe(clave, tarjeta.tipo === "dona" ? 6 : 12);
                   const tabla = datosDe(clave, 0);
                   return (
-                    <ChartCard
+                    <div
                       key={clave}
-                      titulo={tarjeta.titulo}
-                      descripcion={tarjeta.descripcion}
-                      ariaLabel={`${tarjeta.titulo}: ${grafico?.datos
-                        .slice(0, 3)
-                        .map((item) => `${item.etiqueta} ${formatearNumero(item.total)}`)
-                        .join(", ") ?? "sin datos"}`}
-                      tabla={{
-                        columnas: ["Categoría", "Personas", "%"],
-                        filas:
-                          tabla?.datos.map((item) => [
-                            item.etiqueta,
-                            item.total,
-                            `${item.porcentaje.toFixed(1)}%`,
-                          ]) ?? [],
-                      }}
-                      onPdf={() => descargar(tarjeta)}
-                      cargando={isPending && !valor}
-                      error={errorTarjeta}
-                      vacio={!errorTarjeta && !!valor && !("error" in valor) && (grafico?.datos.length ?? 0) === 0}
+                      className={`min-w-0 ${ultimaImpar ? "sm:col-span-2 xl:col-span-1" : ""}`}
                     >
-                      {grafico && tarjeta.tipo === "dona" ? (
-                        <GraficoDonaLazy data={grafico.datos} altura={300} />
-                      ) : grafico ? (
-                        <GraficoBarrasLazy data={grafico.datos} />
-                      ) : null}
-                    </ChartCard>
+                      <ChartCard
+                        titulo={tarjeta.titulo}
+                        descripcion={tarjeta.descripcion}
+                        ariaLabel={`${tarjeta.titulo}: ${
+                          grafico?.datos
+                            .slice(0, 3)
+                            .map((item) => `${item.etiqueta} ${formatearNumero(item.total)}`)
+                            .join(", ") ?? "sin datos"
+                        }`}
+                        tabla={{
+                          columnas: ["Categoría", "Personas", "%"],
+                          filas:
+                            tabla?.datos.map((item) => [
+                              item.etiqueta,
+                              item.total,
+                              `${item.porcentaje.toFixed(1)}%`,
+                            ]) ?? [],
+                        }}
+                        onPdf={() => descargar(tarjeta)}
+                        cargando={isPending && !valor}
+                        error={errorTarjeta}
+                        vacio={
+                          !errorTarjeta &&
+                          !!valor &&
+                          !("error" in valor) &&
+                          (grafico?.datos.length ?? 0) === 0
+                        }
+                      >
+                        {grafico && tarjeta.tipo === "dona" ? (
+                          <GraficoDonaLazy data={grafico.datos} altura={300} />
+                        ) : grafico ? (
+                          <GraficoBarrasLazy data={grafico.datos} />
+                        ) : null}
+                      </ChartCard>
+                    </div>
                   );
                 })}
               </div>
@@ -461,7 +476,7 @@ export function PanelGraficosPage({ condicion }: { condicion: "activo" | "pasivo
 
 function PanelCargando() {
   return (
-    <section className="flex flex-col gap-4 px-6 py-4">
+    <section className="flex flex-col gap-4 px-4 py-4 sm:px-6">
       <Skeleton className="h-10 w-72" />
       <Skeleton className="h-44 w-full" />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">

@@ -2,51 +2,59 @@
 
 /**
  * Componente de presentación pura: distribución de personal activo por tipo
- * de nómina. Recibe los datos ya derivados por `buildDistribucionNominaChartData`
- * (regla R3: ui/ no reimplementa lógica).
+ * de nómina. La leyenda va fuera del gráfico para evitar solapamientos en móvil.
  */
-import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 
+import { formatearNumero } from "./graficos/chart-data";
+import { colorGrafico } from "./graficos/colores-graficos";
+import { LeyendaGrafico } from "./graficos/leyenda-grafico";
 import type { DistribucionNominaDatum } from "./distribucion-nomina-chart-data";
 
 interface DistribucionNominaPieChartProps {
   data: DistribucionNominaDatum[];
 }
 
-const COLORS = [
-  "var(--chart-1)",
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--chart-5)",
-];
-
 export function DistribucionNominaPieChart({ data }: DistribucionNominaPieChartProps) {
   return (
-    <ResponsiveContainer width="100%" height={360}>
-      <PieChart>
-        <Pie
-          data={data}
-          cx="50%"
-          cy="50%"
-          labelLine={false}
-          label={(entry) => `${entry.name}: ${entry.value}`}
-          outerRadius={120}
-          dataKey="value"
-        >
-          {data.map((entry, index) => (
-            <Cell key={entry.name} fill={COLORS[index % COLORS.length]} />
-          ))}
-        </Pie>
-        <Tooltip
-          contentStyle={{
-            backgroundColor: "var(--card)",
-            border: "1px solid var(--border)",
-          }}
-          labelStyle={{ color: "var(--foreground)" }}
-        />
-        <Legend />
-      </PieChart>
-    </ResponsiveContainer>
+    <div className="flex w-full min-w-0 flex-col gap-4">
+      <div className="h-[260px] w-full min-w-0">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={data}
+              cx="50%"
+              cy="50%"
+              innerRadius="36%"
+              outerRadius="68%"
+              paddingAngle={1}
+              dataKey="value"
+              nameKey="name"
+            >
+              {data.map((entry, index) => (
+                <Cell key={entry.name} fill={colorGrafico(index)} />
+              ))}
+            </Pie>
+            <Tooltip
+              formatter={(valor) => formatearNumero(Number(valor))}
+              contentStyle={{
+                backgroundColor: "var(--card)",
+                border: "1px solid var(--border)",
+              }}
+              labelStyle={{ color: "var(--foreground)" }}
+            />
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+      <LeyendaGrafico
+        etiqueta="Tipos de nómina"
+        formatearValor={formatearNumero}
+        items={data.map((entry, index) => ({
+          etiqueta: entry.name,
+          valor: entry.value,
+          color: colorGrafico(index),
+        }))}
+      />
+    </div>
   );
 }

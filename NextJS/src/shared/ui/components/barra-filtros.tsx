@@ -62,7 +62,7 @@ export interface BarraFiltrosProps {
   /** Ícono de la cabecera. */
   icono?: LucideIcon;
   /** Columnas de los filtros en escritorio. Por defecto, 4. */
-  columnasEscritorio?: 2 | 3 | 4;
+  columnasEscritorio?: 2 | 3 | 4 | 5;
 
   /** Clases CSS adicionales para el contenedor principal */
   className?: string;
@@ -108,7 +108,9 @@ export function BarraFiltros({
       ? "sm:grid-cols-2"
       : columnasEscritorio === 3
         ? "sm:grid-cols-2 lg:grid-cols-3"
-        : "sm:grid-cols-2 lg:grid-cols-4";
+        : columnasEscritorio === 5
+          ? "sm:grid-cols-2 xl:grid-cols-5"
+          : "sm:grid-cols-2 lg:grid-cols-4";
 
   const contador =
     totalResultados !== undefined ? (

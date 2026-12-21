@@ -74,8 +74,16 @@ def listar_estados_civiles(repo: RepoCatalogos) -> list[CatalogoItemDTO]:
     return _convertir(repo.listar_estados_civiles())
 
 
+def _clave_grado(item: CatalogoItemDTO) -> tuple[int, int, str]:
+    """Los grados numéricos se ordenan por valor (1, 2, …, 9, 10, 99), no como texto."""
+    texto = (item.nombre or "").strip()
+    if texto.isdigit():
+        return (0, int(texto), "")
+    return (1, 0, texto.casefold())
+
+
 def listar_grados(repo: RepoCatalogos) -> list[CatalogoItemDTO]:
-    return _convertir(repo.listar_grados())
+    return sorted(_convertir(repo.listar_grados()), key=_clave_grado)
 
 
 def listar_categorias_movimiento(repo: RepoCatalogos) -> list[CatalogoItemDTO]:
