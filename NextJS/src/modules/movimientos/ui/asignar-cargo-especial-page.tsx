@@ -29,8 +29,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { EmployeeSearchForm } from "@/shared/components/employee-search-form";
-import { EmployeeInfoBanner } from "@/shared/components/employee-info-banner";
+import { SelectorPersonaCedula } from "@/shared/components/selector-persona-cedula";
 import { ContratoInlineForm } from "@/shared/components/contrato-inline-form";
 import { getEmpleadoPorCedulaAction } from "@/shared/infrastructure/actions/employee-actions";
 import type { EmpleadoDTO } from "@/shared/types/employee-dto";
@@ -228,14 +227,12 @@ export function AsignarCargoEspecialPage({ onSuccess }: CodigoCatalogFormProps) 
 
   const [employee, setEmployee] = useState<EmpleadoDTO | null>(null);
   const [isLoadingSearch, setIsLoadingSearch] = useState(false);
-  const [hasSearched, setHasSearched] = useState(false);
   const [employeeError, setEmployeeError] = useState<string | null>(null);
 
   const handleSearchEmployee = async (cedula: string) => {
     const term = cedula.trim();
     if (!term) return;
     setIsLoadingSearch(true);
-    setHasSearched(true);
     setEmployeeError(null);
     try {
       const res = await getEmpleadoPorCedulaAction(term);
@@ -267,7 +264,6 @@ export function AsignarCargoEspecialPage({ onSuccess }: CodigoCatalogFormProps) 
 
   const clearEmployee = () => {
     setEmployee(null);
-    setHasSearched(false);
     setEmployeeReady(false);
     setEmployeeError(null);
     form.setValue("employee", "");
@@ -326,32 +322,25 @@ export function AsignarCargoEspecialPage({ onSuccess }: CodigoCatalogFormProps) 
       ) : (
         <Card className="bg-card">
           <CardContent className="flex flex-col gap-5">
-            <EmployeeSearchForm
-              onSearch={handleSearchEmployee}
-              cargando={isLoadingSearch}
-              error={employeeError}
-            />
-
-            <EmployeeInfoBanner
-              employee={
+            <SelectorPersonaCedula
+              persona={
                 employee
                   ? {
-                      nombres: employee.nombres,
-                      apellidos: employee.apellidos,
-                      cedulaidentidad: employee.cedula,
+                      nombreCompleto: `${employee.nombres} ${employee.apellidos}`.trim(),
                       cedula: employee.cedula,
+                      extraFields: employee.estadoCivilNombre
+                        ? [{ label: "Estado Civil", value: employee.estadoCivilNombre }]
+                        : [],
                     }
                   : null
               }
-              hasSearched={hasSearched}
-              isLoading={isLoadingSearch}
+              buscando={isLoadingSearch}
+              error={employeeError}
+              onBuscar={handleSearchEmployee}
               onCambiar={clearEmployee}
-              errorMessage={employeeError ?? undefined}
-              extraFields={
-                employee?.estadoCivilNombre
-                  ? [{ label: "Estado Civil", value: employee.estadoCivilNombre }]
-                  : []
-              }
+              titulo="Trabajador a asignar código especial"
+              ayuda="Escriba la cédula del trabajador para cargar su expediente y asignar el código especial."
+              etiquetaSeleccionado="Trabajador seleccionado"
             />
 
             <ContratoInlineForm

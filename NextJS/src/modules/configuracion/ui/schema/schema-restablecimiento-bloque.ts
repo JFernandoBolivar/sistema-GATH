@@ -1,5 +1,6 @@
 /** Validación Zod del restablecimiento de contraseñas en bloque (U2); el backend vuelve a validar. */
 import { z } from "zod";
+import { validarTextoMotivo } from "@/shared/domain/validation/motivo";
 
 export const MOTIVO_BLOQUE_MIN = 10;
 export const MOTIVO_BLOQUE_MAX = 500;
@@ -14,7 +15,14 @@ export const solicitudBloqueSchema = z.object({
     .string()
     .trim()
     .min(MOTIVO_BLOQUE_MIN, `Indique el motivo (al menos ${MOTIVO_BLOQUE_MIN} caracteres).`)
-    .max(MOTIVO_BLOQUE_MAX, `El motivo no puede superar ${MOTIVO_BLOQUE_MAX} caracteres.`),
+    .max(MOTIVO_BLOQUE_MAX, `El motivo no puede superar ${MOTIVO_BLOQUE_MAX} caracteres.`)
+    .superRefine((valor, ctx) => {
+      const error = validarTextoMotivo(valor, {
+        min: MOTIVO_BLOQUE_MIN,
+        max: MOTIVO_BLOQUE_MAX,
+      });
+      if (error) ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
+    }),
 });
 
 export const ejecutarBloqueSchema = solicitudBloqueSchema.extend({

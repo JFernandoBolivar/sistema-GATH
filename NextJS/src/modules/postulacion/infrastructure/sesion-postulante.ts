@@ -9,6 +9,7 @@ import { cookies } from "next/headers";
 import { decode } from "next-auth/jwt";
 import type { SesionPostulanteJwt } from "../domain/sesion";
 import { sesionVencida } from "../domain/vigencia-sesion";
+import { secretosDeSesion } from "@/shared/commons/auth-secrets";
 
 const NOMBRES_COOKIE = ["__Secure-authjs.session-token", "authjs.session-token"] as const;
 
@@ -28,20 +29,23 @@ export function valorDeCookieDeSesion(todas: CookieLeida[], nombre: string): str
 }
 
 export async function leerSesionPostulante(): Promise<SesionPostulanteJwt | null> {
-  const secret = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET;
-  if (!secret) return null;
+  const secretos = secretosDeSesion();
+  if (secretos.length === 0) return null;
   const todas = (await cookies()).getAll();
   for (const nombre of NOMBRES_COOKIE) {
     const valor = valorDeCookieDeSesion(todas, nombre);
     if (!valor) continue;
-    try {
-      const jwt = await decode({ token: valor, secret, salt: nombre });
-      const postulante = jwt?.postulante;
-      if (postulante?.tokenDjango && !sesionVencida(postulante.expiraEl, Date.now())) {
-        return postulante;
+    for (const secret of secretos) {
+      try {
+        const jwt = await decode({ token: valor, secret, salt: nombre });
+        const postulante = jwt?.postulante;
+        if (postulante?.tokenDjango && !sesionVencida(postulante.expiraEl, Date.now())) {
+          return postulante;
+        }
+        break;
+      } catch {
+        // Se prueba la siguiente clave (rotación) antes de tratar la cookie como ilegible.
       }
-    } catch {
-      // Cookie ilegible o de otra clave: se trata como sin sesión.
     }
   }
   return null;

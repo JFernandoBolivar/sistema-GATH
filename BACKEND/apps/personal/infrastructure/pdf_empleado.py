@@ -231,7 +231,6 @@ def construir_pdf_expediente_empleado(
             ('N° de contrato', _val(c.get('n_contrato'))),
             ('Fecha de culminación', _fecha(c.get('fecha_culminacion'), 'Indefinido')),
             ('Política', _val(c.get('politica_nombre'))),
-            ('Tipo', 'Fijo' if c.get('es_fijo') else 'Suplente/Contratado'),
         ], ancho), ancho)
 
     filas = [
@@ -338,7 +337,7 @@ def construir_pdf_expediente_empleado(
         canvas.saveState()
         for el in create_header('Expediente del trabajador', width=doc_.width, config=config_pdf):
             el.wrap(doc_.width, doc_.topMargin)
-            el.drawOn(canvas, doc_.leftMargin, doc_.pagesize[1] - page_config['topMargin'] + 10)
+            el.drawOn(canvas, doc_.leftMargin, doc_.pagesize[1] - 26 * mm)
         canvas.restoreState()
 
     class _CanvasNumerado(Canvas):

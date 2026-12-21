@@ -40,9 +40,9 @@ from core.infrastructure.pdf.pdf_styles import PAGE_CONFIG, get_paragraph_styles
 TITULO = 'Estadísticas de fe de vida'
 
 # Tamaños (pt) de los gráficos de respaldo dibujados con reportlab: legibles impresos.
-TAM_EJES = 8
-TAM_VALORES = 8.5
-TAM_LEYENDA = 8.5
+TAM_EJES = 8.5
+TAM_VALORES = 9
+TAM_LEYENDA = 9
 
 # Fracciones de ancho de la fila de gráficos (cobertura | tipos) y tope de alto de cada imagen.
 FRACCION_COBERTURA = 0.34
@@ -218,7 +218,19 @@ def _listado(pasivos: list[PasivoEstadistica], *, solo_faltantes: bool, ancho: f
         proporcion = [8, 18, 48, 28, 44, 26, 26, 22, 32]
 
     col_widths = [p / sum(proporcion) * ancho for p in proporcion]
-    return create_data_table(columnas, filas, col_widths=col_widths)
+    definiciones = [
+        {'clave': '#', 'etiqueta': '#', 'alineacion': 'center'},
+        {'clave': 'cedula', 'etiqueta': 'Cédula', 'alineacion': 'left'},
+        {'clave': 'nombre_completo', 'etiqueta': 'Nombre completo', 'alineacion': 'left'},
+        {'clave': 'tipo_nomina', 'etiqueta': 'Tipo de pasivo', 'alineacion': 'left'},
+        {'clave': 'correo', 'etiqueta': 'Correo', 'alineacion': 'left'},
+        {'clave': 'telefono', 'etiqueta': 'Teléfono', 'alineacion': 'left'},
+        {'clave': 'estado', 'etiqueta': 'Estado', 'alineacion': 'center'},
+        {'clave': 'canal', 'etiqueta': 'Canal', 'alineacion': 'center'},
+        {'clave': 'fecha_envio', 'etiqueta': 'Fecha de envío', 'alineacion': 'center'},
+    ]
+    definiciones = [d for d in definiciones if d['clave'] in columnas]
+    return create_data_table(columnas, filas, col_widths=col_widths, definiciones=definiciones)
 
 
 def generar_estadisticas_pdf(
@@ -263,14 +275,15 @@ def generar_estadisticas_pdf(
     story.append(Spacer(1, 3 * mm))
 
     # ── Filtros aplicados (siempre útiles para contexto) ──
-    story.append(Paragraph('<b>Filtros aplicados</b>', estilos['TableCell']))
+    story.append(Paragraph('<b>Filtros aplicados</b>', estilos['SectionTitle']))
     for etiqueta, valor in _texto_filtros(estadisticas, tipos):
-        story.append(Paragraph(f'<b>{escape(etiqueta)}:</b> {escape(str(valor))}', estilos['TableCell']))
+        story.append(Paragraph(f'<b>{escape(etiqueta)}:</b> {escape(str(valor))}', estilos['Body']))
     story.append(Spacer(1, 3 * mm))
 
     # ── Sección 1: Resumen e indicadores ──
     if incluir_resumen:
         conteos = estadisticas.conteos
+        story.append(Paragraph('<b>Resumen e indicadores</b>', estilos['SectionTitle']))
         story.append(create_stats_box({
             'Total de pasivos': conteos.total,
             'Respondieron': f'{conteos.respondieron} ({estadisticas.porcentaje_respondieron:.1f}%)',
@@ -282,6 +295,7 @@ def generar_estadisticas_pdf(
     # ── Sección 2: Gráficos estadísticos ──
     if incluir_graficos:
         conteos = estadisticas.conteos
+        story.append(Paragraph('<b>Gráficos estadísticos</b>', estilos['SectionTitle']))
         ancho_cobertura = ancho * FRACCION_COBERTURA
         ancho_tipos = ancho * FRACCION_TIPOS
         cobertura = (
@@ -293,8 +307,8 @@ def generar_estadisticas_pdf(
             if imagenes.get('tipos') else _grafico_tipos(estadisticas, ancho_tipos)
         )
         fila_graficos = Table([[
-            [Paragraph('<b>Cobertura de la fe de vida</b>', estilos['TableCell']), cobertura],
-            [Paragraph('<b>Respondieron por tipo de pasivo</b>', estilos['TableCell']), tipos],
+            [Paragraph('<b>Cobertura de la fe de vida</b>', estilos['Body']), cobertura],
+            [Paragraph('<b>Respondieron por tipo de pasivo</b>', estilos['Body']), tipos],
         ]], colWidths=[ancho * FRACCION_COBERTURA, ancho * FRACCION_TIPOS])
         fila_graficos.setStyle(TableStyle([
             ('VALIGN', (0, 0), (-1, -1), 'TOP'),
@@ -309,19 +323,19 @@ def generar_estadisticas_pdf(
             if imagenes.get('estados') else _grafico_estados(estadisticas, ancho)
         )
         story.append(KeepTogether([
-            Paragraph('<b>Solicitudes por estado</b>', estilos['TableCell']),
+            Paragraph('<b>Solicitudes por estado</b>', estilos['Body']),
             estados,
         ]))
         if conteos.por_canal:
             canales = ' · '.join(
                 f"{ETIQUETAS_CANAL.get(c.canal, c.canal)}: {c.total}" for c in conteos.por_canal
             )
-            story.append(Paragraph(f'<b>Canales de recepción:</b> {escape(canales)}', estilos['TableCell']))
+            story.append(Paragraph(f'<b>Canales de recepción:</b> {escape(canales)}', estilos['Body']))
         story.append(Spacer(1, 3 * mm))
 
     # Matriz en la sección de resumen
     if incluir_resumen:
-        story.append(Paragraph('<b>Matriz tipo de pasivo × estado</b>', estilos['TableCell']))
+        story.append(Paragraph('<b>Matriz tipo de pasivo × estado</b>', estilos['SectionTitle']))
         story.append(_tabla_matriz(estadisticas, ancho))
         story.append(Spacer(1, 3 * mm))
 
@@ -353,6 +367,6 @@ def generar_estadisticas_pdf(
         if pasivos:
             story.append(_listado(pasivos, solo_faltantes=solo_faltantes, ancho=ancho))
         else:
-            story.append(Paragraph('No hay pasivos que coincidan con los filtros aplicados.', estilos['TableCell']))
+            story.append(Paragraph('No hay pasivos que coincidan con los filtros aplicados.', estilos['Body']))
 
     return construir_pdf(TITULO, story, config=config, generado_en=generado_en, orientation='landscape')

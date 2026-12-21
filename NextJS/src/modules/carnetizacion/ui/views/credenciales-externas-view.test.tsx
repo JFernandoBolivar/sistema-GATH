@@ -61,9 +61,7 @@ describe("Credencial temporal de trabajador", () => {
   it("con un solo tipo no muestra el select y al elegir trabajador aparece su tarjeta", async () => {
     render(<CredencialesExternasView grupo="temporal" />);
 
-    await waitFor(() =>
-      expect(screen.getByText("Credencial temporal de trabajador")).toBeTruthy(),
-    );
+    await waitFor(() => expect(screen.getByText("Credencial temporal de trabajador")).toBeTruthy());
     expect(document.getElementById("cred-tipo")).toBeNull();
 
     fireEvent.click(document.getElementById("cred-trabajador") as HTMLElement);
@@ -78,5 +76,6 @@ describe("Credencial temporal de trabajador", () => {
     expect(tarjeta.textContent).toContain("18456789");
     expect(tarjeta.textContent).toContain("Especialista en Seguridad");
     expect(tarjeta.textContent).toContain("jbolivar@conatel.gob.ve");
+    expect(document.getElementById("cred-trabajador")).toBeNull();
   });
 });

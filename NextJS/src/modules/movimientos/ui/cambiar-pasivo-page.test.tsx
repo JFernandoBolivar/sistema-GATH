@@ -31,9 +31,7 @@ vi.mock("@/modules/cargos/infrastructure/actions/cargos-actions", () => ({
     { id: 1, nombre: "EGRESADO" },
     { id: 2, nombre: "PASIVO" },
   ]),
-  getNominaPasivoAction: vi.fn().mockResolvedValue([
-    { id: 10, nombre: "NOMINA JUBILADOS" },
-  ]),
+  getNominaPasivoAction: vi.fn().mockResolvedValue([{ id: 10, nombre: "NOMINA JUBILADOS" }]),
 }));
 
 vi.mock("@/modules/pasivos/infrastructure/actions/pasivos-actions", () => ({
@@ -60,6 +58,10 @@ describe("O29: CambiarPasivoPage - Operación correcta en MotivoSelect", () => {
     await waitFor(() => {
       expect(screen.getByText(/egresado\/pasivo/i)).toBeInTheDocument();
     });
+
+    // El buscador desaparece y en su lugar queda la tarjeta del trabajador.
+    expect(screen.queryByLabelText(/trabajador a egresar/i)).toBeNull();
+    expect(screen.getByText("Trabajador seleccionado")).toBeInTheDocument();
 
     // Por defecto antes de elegir estatus, no es PASIVO -> operacion="egreso_activo"
     const motivoSelect = screen.getByTestId("motivo-select");

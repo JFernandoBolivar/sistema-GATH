@@ -84,11 +84,54 @@ describe("auth-actions (Ciclo de vida de sesión y extensión de tokens)", () =>
     expect(mockEnsureValidAccessToken).toHaveBeenCalledTimes(1);
   });
 
+  it("extenderSesionAction mantiene la sesión del postulante vigente sin tocar tokens dj_*", async () => {
+    mockAuth.mockResolvedValueOnce({
+      user: {
+        role: { nombre_rol: "POSTULANTE" },
+        sesionPostulante: { expiraEl: Math.floor(Date.now() / 1000) + 3600 },
+      },
+    });
+
+    const result = await extenderSesionAction();
+    expect(result).toEqual({ success: true });
+    expect(mockEnsureValidAccessToken).not.toHaveBeenCalled();
+  });
+
+  it("extenderSesionAction rechaza una sesión de postulante ya vencida", async () => {
+    mockAuth.mockResolvedValueOnce({
+      user: {
+        role: { nombre_rol: "POSTULANTE" },
+        sesionPostulante: { expiraEl: Math.floor(Date.now() / 1000) - 1 },
+      },
+    });
+
+    const result = await extenderSesionAction();
+    expect(result).toEqual({
+      success: false,
+      message: "Tu sesión expiró. Ingresa nuevamente.",
+    });
+    expect(mockEnsureValidAccessToken).not.toHaveBeenCalled();
+  });
+
   it("extenderSesionAction retorna { success: false } cuando ensureValidAccessToken falla", async () => {
     mockEnsureValidAccessToken.mockResolvedValue(false);
 
     const result = await extenderSesionAction();
-    expect(result).toEqual({ success: false });
+    expect(result).toEqual({
+      success: false,
+      message: "Tu sesión expiró. Inicia sesión nuevamente.",
+    });
+  });
+
+  it("extenderSesionAction marca como reintentable un fallo temporal de red", async () => {
+    mockEnsureValidAccessToken.mockRejectedValue(new Error("Sin conexión con el servidor."));
+
+    const result = await extenderSesionAction();
+    expect(result).toEqual({
+      success: false,
+      reintentable: true,
+      message: "Sin conexión con el servidor.",
+    });
   });
 
   it("cerrarSesionAction limpia cookies dj_*, cookies NextAuth y llama signOut", async () => {
@@ -182,14 +225,22 @@ describe("loginAction: mensaje según el motivo del rechazo (QA 2026-11-03)", ()
   });
 
   it("contraseña inicial vencida: conserva su mensaje", async () => {
-    mockSignIn.mockResolvedValueOnce({ error: "CredentialsSignin", code: "password_inicial_vencida" });
+    mockSignIn.mockResolvedValueOnce({
+      error: "CredentialsSignin",
+      code: "password_inicial_vencida",
+    });
     const r = await loginAction(datos);
     expect(r).toEqual({ error: expect.stringMatching(/contraseña inicial venció/i) });
   });
 
   it("servicio no disponible: no culpa a las credenciales (incidente 2026-12-07)", async () => {
-    mockSignIn.mockResolvedValueOnce({ error: "CredentialsSignin", code: "servicio_no_disponible" });
+    mockSignIn.mockResolvedValueOnce({
+      error: "CredentialsSignin",
+      code: "servicio_no_disponible",
+    });
     const r = await loginAction(datos);
-    expect(r).toEqual({ error: expect.stringMatching(/servicio de autenticación no está disponible/i) });
+    expect(r).toEqual({
+      error: expect.stringMatching(/servicio de autenticación no está disponible/i),
+    });
   });
 });

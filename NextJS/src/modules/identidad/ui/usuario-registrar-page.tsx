@@ -31,6 +31,7 @@ import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 
 import { tienePermiso } from "@/shared/lib/evaluador-iam";
+import { SelectorPersonaCedula } from "@/shared/components/selector-persona-cedula";
 import { aplicarErroresServidor } from "@/shared/ui/forms/aplicar-errores-servidor";
 import { Badge } from "@/shared/ui/components/badge";
 import { Button } from "@/shared/ui/components/button";
@@ -42,7 +43,6 @@ import {
   CardTitle,
 } from "@/shared/ui/components/card";
 import { Field } from "@/shared/ui/components/field";
-import { Input } from "@/shared/ui/components/input";
 import { Label } from "@/shared/ui/components/label";
 import {
   Select,
@@ -63,11 +63,7 @@ import {
 import { registrarUsuarioSchema, type RegistrarUsuarioFormType } from "./schema/schema-usuario";
 
 export type EstadoValidacionTrabajador =
-  | "inicial"
-  | "buscando"
-  | "no-trabajador"
-  | "ya-tiene-cuenta"
-  | "valido";
+  "inicial" | "buscando" | "no-trabajador" | "ya-tiene-cuenta" | "valido";
 
 interface CuentaExistenteInfo {
   id: number;
@@ -209,6 +205,21 @@ export default function UsuarioRegistrarPage() {
     trabajadorValido?.asignaciones?.[0]?.direccionGeneral ||
     trabajadorValido?.asignaciones?.[0]?.dependencia ||
     "No especificada";
+  const personaSeleccionada =
+    trabajador && (estadoValidacion === "valido" || estadoValidacion === "ya-tiene-cuenta")
+      ? {
+          nombreCompleto:
+            `${trabajador.nombres ?? ""} ${trabajador.apellidos ?? ""}`.trim() ||
+            trabajador.nombreCompleto ||
+            "",
+          cedula: trabajador.cedula,
+          tipo: estadoValidacion === "ya-tiene-cuenta" ? "Cuenta existente" : null,
+        }
+      : null;
+  const errorBusqueda =
+    estadoValidacion === "no-trabajador"
+      ? "No es un trabajador registrado en el sistema. No se encontró ningún expediente de personal activo ni egresado con esta cédula. Para asignarle una cuenta institucional, primero debe estar registrado en el organismo."
+      : (form.formState.errors.cedula?.message ?? null);
 
   return (
     <section className="flex flex-col gap-6 px-6 py-6 max-w-7xl mx-auto w-full">
@@ -228,13 +239,17 @@ export default function UsuarioRegistrarPage() {
         aria-label="Aviso informativo"
         className="flex items-start gap-3 rounded-lg border border-blue-200 bg-blue-50/70 p-4 text-sm text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200"
       >
-        <Info className="size-5 shrink-0 text-blue-600 dark:text-blue-400 mt-0.5" aria-hidden="true" />
+        <Info
+          className="size-5 shrink-0 text-blue-600 dark:text-blue-400 mt-0.5"
+          aria-hidden="true"
+        />
         <div className="flex-1 space-y-1">
           <p className="font-semibold text-blue-950 dark:text-blue-100">
             Creación puntual de cuenta
           </p>
           <p className="text-blue-900/90 dark:text-blue-200/90">
-            Normalmente las cuentas se crean solas; use esta opción para casos puntuales. La contraseña inicial es la cédula y se pedirá cambiarla al entrar.
+            Normalmente las cuentas se crean solas; use esta opción para casos puntuales. La
+            contraseña inicial es la cédula y se pedirá cambiarla al entrar.
           </p>
         </div>
       </div>
@@ -264,86 +279,41 @@ export default function UsuarioRegistrarPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-5" noValidate>
-                {/* Campo Cédula con buscador en vivo */}
-                <Field data-invalid={!!form.formState.errors.cedula}>
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="cedula">Cédula del trabajador</Label>
-                    {estadoValidacion === "buscando" && (
-                      <span className="flex items-center gap-1.5 text-xs text-muted-foreground animate-pulse">
-                        <Loader2 className="size-3 animate-spin text-primary" />
-                        Buscando...
-                      </span>
-                    )}
-                    {estadoValidacion === "valido" && (
-                      <span className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
-                        <CheckCircle2 className="size-3.5" />
-                        Trabajador válido
-                      </span>
-                    )}
-                    {estadoValidacion === "ya-tiene-cuenta" && (
-                      <span className="flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 font-medium">
-                        <UserCheck className="size-3.5" />
-                        Cuenta existente
-                      </span>
-                    )}
-                    {estadoValidacion === "no-trabajador" && (
-                      <span className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400 font-medium">
-                        <AlertTriangle className="size-3.5" />
-                        No registrado
-                      </span>
-                    )}
-                  </div>
-                  <div className="relative">
-                    <Input
-                      id="cedula"
-                      placeholder="Ej. 12345678"
-                      inputMode="numeric"
-                      maxLength={20}
-                      {...form.register("cedula")}
-                      aria-invalid={!!form.formState.errors.cedula}
-                      className={
-                        estadoValidacion === "valido"
-                          ? "border-emerald-500/60 focus-visible:ring-emerald-500/20"
-                          : estadoValidacion === "ya-tiene-cuenta"
-                            ? "border-blue-500/60 focus-visible:ring-blue-500/20"
-                            : estadoValidacion === "no-trabajador"
-                              ? "border-amber-500/60 focus-visible:ring-amber-500/20"
-                              : ""
-                      }
-                    />
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground">
-                      <Search className="size-4" />
-                    </div>
-                  </div>
-                  {form.formState.errors.cedula && (
-                    <p role="alert" className="text-sm text-destructive">
-                      {form.formState.errors.cedula.message}
-                    </p>
-                  )}
-                </Field>
+              <SelectorPersonaCedula
+                persona={personaSeleccionada}
+                buscando={estadoValidacion === "buscando"}
+                error={errorBusqueda}
+                onBuscar={(cedula) =>
+                  form.setValue("cedula", cedula, { shouldValidate: true, shouldDirty: true })
+                }
+                onCambiarTexto={(texto) =>
+                  form.setValue("cedula", texto, { shouldValidate: true, shouldDirty: true })
+                }
+                onCambiar={() => {
+                  form.reset({ cedula: "", rolId: null });
+                  setTrabajador(null);
+                  setCuentaExistente(null);
+                  setEstadoValidacion("inicial");
+                }}
+                permitirEscribirMientrasBusca
+                titulo="Cédula del trabajador"
+                ayuda="Escriba la cédula del trabajador para validar su existencia y registrar su cuenta."
+                placeholder="Ej. 12345678"
+                etiquetaSeleccionado="Trabajador seleccionado"
+              />
 
-                {/* Estado 1: Buscando */}
+              <form
+                onSubmit={form.handleSubmit(onSubmit)}
+                className="mt-5 flex flex-col gap-5"
+                noValidate
+              >
+                {/* Estado buscando */}
                 {estadoValidacion === "buscando" && (
                   <div className="rounded-lg border bg-muted/40 p-4 text-xs text-muted-foreground flex items-center gap-2">
                     <Loader2 className="size-4 animate-spin text-primary shrink-0" />
-                    <span>Buscando datos del trabajador y verificando cuentas en el sistema...</span>
-                  </div>
-                )}
-
-                {/* Estado 2: No es un trabajador registrado en el sistema (sin acciones) */}
-                {estadoValidacion === "no-trabajador" && (
-                  <div
-                    role="alert"
-                    className="rounded-lg border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200 flex flex-col gap-1.5"
-                  >
-                    <div className="flex items-center gap-2 font-semibold">
-                      <AlertTriangle className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                      <span>No es un trabajador registrado en el sistema</span>
-                    </div>
-                    <p className="text-muted-foreground">
-                      No se encontró ningún expediente de personal activo ni egresado con esta cédula. Para asignarle una cuenta institucional, primero debe estar registrado en el organismo.
-                    </p>
+                    <span>
+                      Buscando datos del trabajador y verificando cuentas en el sistema...
+                    </span>
                   </div>
                 )}
 
@@ -358,7 +328,10 @@ export default function UsuarioRegistrarPage() {
                         <UserCheck className="size-4 text-blue-600 dark:text-blue-400" />
                         <span>Ya tiene una cuenta</span>
                       </div>
-                      <Badge variant={cuentaExistente.isActive ? "default" : "secondary"} className="text-xs">
+                      <Badge
+                        variant={cuentaExistente.isActive ? "default" : "secondary"}
+                        className="text-xs"
+                      >
                         {cuentaExistente.isActive ? "Activa" : "Inactiva"}
                       </Badge>
                     </div>
@@ -368,13 +341,19 @@ export default function UsuarioRegistrarPage() {
                       </p>
                       <div className="grid grid-cols-2 gap-2 mt-1 py-1 font-mono text-xs">
                         <div>
-                          <span className="text-muted-foreground block text-[11px] font-sans">Rol actual:</span>
+                          <span className="text-muted-foreground block text-[11px] font-sans">
+                            Rol actual:
+                          </span>
                           <span className="font-semibold text-foreground">
-                            {cuentaExistente.rolNombreVisible || cuentaExistente.rolNombre || "Sin rol asignado"}
+                            {cuentaExistente.rolNombreVisible ||
+                              cuentaExistente.rolNombre ||
+                              "Sin rol asignado"}
                           </span>
                         </div>
                         <div>
-                          <span className="text-muted-foreground block text-[11px] font-sans">Estado:</span>
+                          <span className="text-muted-foreground block text-[11px] font-sans">
+                            Estado:
+                          </span>
                           <span className="font-semibold text-foreground">
                             {cuentaExistente.isActive ? "Activo" : "Desactivado"}
                           </span>
@@ -395,13 +374,19 @@ export default function UsuarioRegistrarPage() {
                 {/* Estado Inicial: Información previa a la búsqueda */}
                 {estadoValidacion === "inicial" && (
                   <div className="rounded-lg border border-dashed p-4 text-xs text-muted-foreground text-center">
-                    Ingrese la cédula del trabajador para validar su existencia y registrar su cuenta.
+                    Ingrese la cédula del trabajador para validar su existencia y registrar su
+                    cuenta.
                   </div>
                 )}
 
                 {/* Estado 4: Trabajador válido -> Recién aquí se muestran el rol, correo y botón registrar */}
                 {estadoValidacion === "valido" && (
                   <>
+                    <p className="flex items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                      <CheckCircle2 className="size-4" aria-hidden="true" />
+                      Trabajador válido
+                    </p>
+
                     {/* Rol select */}
                     <Field className="flex flex-col gap-1.5">
                       <Label htmlFor="rol">Rol del sistema</Label>
@@ -438,19 +423,25 @@ export default function UsuarioRegistrarPage() {
                               <span className="font-mono text-sm font-medium text-foreground">
                                 {trabajadorValido.correo}
                               </span>
-                              <Badge variant="outline" className="text-xs text-emerald-600 border-emerald-300">
+                              <Badge
+                                variant="outline"
+                                className="text-xs text-emerald-600 border-emerald-300"
+                              >
                                 Registrado
                               </Badge>
                             </div>
                             <p className="text-xs text-muted-foreground">
-                              El usuario iniciará sesión y recibirá la notificación de cuenta en este correo.
+                              El usuario iniciará sesión y recibirá la notificación de cuenta en
+                              este correo.
                             </p>
                           </div>
                         ) : (
                           <div className="flex items-start gap-2 text-amber-700 dark:text-amber-300 text-xs">
                             <AlertTriangle className="size-4 shrink-0 mt-0.5" />
                             <span>
-                              El trabajador no tiene correo registrado en su expediente. La cuenta se creará, pero no podrá recibir credenciales por correo hasta que se registre uno.
+                              El trabajador no tiene correo registrado en su expediente. La cuenta
+                              se creará, pero no podrá recibir credenciales por correo hasta que se
+                              registre uno.
                             </span>
                           </div>
                         )
@@ -496,7 +487,8 @@ export default function UsuarioRegistrarPage() {
                   <div className="flex flex-col gap-0.5 pb-2">
                     <span className="text-xs text-muted-foreground">Nombre completo</span>
                     <span className="font-semibold text-foreground">
-                      {trabajadorValido.nombreCompleto || `${trabajadorValido.nombres} ${trabajadorValido.apellidos}`}
+                      {trabajadorValido.nombreCompleto ||
+                        `${trabajadorValido.nombres} ${trabajadorValido.apellidos}`}
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-2 py-2">
@@ -508,22 +500,16 @@ export default function UsuarioRegistrarPage() {
                     </div>
                     <div className="flex flex-col gap-0.5">
                       <span className="text-xs text-muted-foreground">Condición</span>
-                      <span className="font-medium text-foreground">
-                        {condicionLaboral}
-                      </span>
+                      <span className="font-medium text-foreground">{condicionLaboral}</span>
                     </div>
                   </div>
                   <div className="flex flex-col gap-0.5 py-2">
                     <span className="text-xs text-muted-foreground">Cargo</span>
-                    <span className="font-medium text-foreground">
-                      {cargoPrincipal}
-                    </span>
+                    <span className="font-medium text-foreground">{cargoPrincipal}</span>
                   </div>
                   <div className="flex flex-col gap-0.5 py-2">
                     <span className="text-xs text-muted-foreground">Ubicación / Dependencia</span>
-                    <span className="font-medium text-foreground">
-                      {oficinaDependencia}
-                    </span>
+                    <span className="font-medium text-foreground">{oficinaDependencia}</span>
                   </div>
                   <div className="flex flex-col gap-0.5 pt-2">
                     <span className="text-xs text-muted-foreground">Correo de contacto</span>
@@ -558,25 +544,34 @@ export default function UsuarioRegistrarPage() {
                 <li className="flex items-start gap-2.5">
                   <KeyRound className="size-4 text-primary shrink-0 mt-0.5" />
                   <div>
-                    <strong className="text-foreground font-semibold">Contraseña inicial:</strong> Se establece de forma automática con el mismo número de cédula del trabajador.
+                    <strong className="text-foreground font-semibold">Contraseña inicial:</strong>{" "}
+                    Se establece de forma automática con el mismo número de cédula del trabajador.
                   </div>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <RefreshCw className="size-4 text-primary shrink-0 mt-0.5" />
                   <div>
-                    <strong className="text-foreground font-semibold">Cambio obligatorio:</strong> El sistema obligará al usuario a cambiar su contraseña en el primer inicio de sesión.
+                    <strong className="text-foreground font-semibold">Cambio obligatorio:</strong>{" "}
+                    El sistema obligará al usuario a cambiar su contraseña en el primer inicio de
+                    sesión.
                   </div>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Clock className="size-4 text-primary shrink-0 mt-0.5" />
                   <div>
-                    <strong className="text-foreground font-semibold">Vigencia temporal:</strong> La clave inicial cuenta con un periodo de caducidad configurado a nivel institucional (7 días por defecto).
+                    <strong className="text-foreground font-semibold">Vigencia temporal:</strong> La
+                    clave inicial cuenta con un periodo de caducidad configurado a nivel
+                    institucional (7 días por defecto).
                   </div>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Mail className="size-4 text-primary shrink-0 mt-0.5" />
                   <div>
-                    <strong className="text-foreground font-semibold">Notificación por correo:</strong> Si el empleado posee correo en su expediente, se le enviará un aviso de bienvenida con las instrucciones para su ingreso.
+                    <strong className="text-foreground font-semibold">
+                      Notificación por correo:
+                    </strong>{" "}
+                    Si el empleado posee correo en su expediente, se le enviará un aviso de
+                    bienvenida con las instrucciones para su ingreso.
                   </div>
                 </li>
               </ul>

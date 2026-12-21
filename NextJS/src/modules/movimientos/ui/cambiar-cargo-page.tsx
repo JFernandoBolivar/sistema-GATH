@@ -25,8 +25,7 @@ import {
 import { aplicarErroresServidor } from "@/shared/ui/forms/aplicar-errores-servidor";
 import { Combobox } from "@/shared/ui/components/combobox";
 import { Loading } from "@/shared/ui/components/loading";
-import { EmployeeSearchForm } from "@/shared/components/employee-search-form";
-import { EmployeeInfoBanner } from "@/shared/components/employee-info-banner";
+import { SelectorPersonaCedula } from "@/shared/components/selector-persona-cedula";
 import { CodeFilterForm } from "./components/code-filter-form";
 import { ErrorCard } from "./components/error-card";
 
@@ -51,10 +50,7 @@ import {
   schemaFilterForm,
   type SchemaFilterFormType,
 } from "@/modules/cargos/ui/schema/schema-asignar-cargo";
-import {
-  schemaChangeCodeUI,
-  type SchemaChangeCodeUIType,
-} from "./schema/schema-cambiar-cargo";
+import { schemaChangeCodeUI, type SchemaChangeCodeUIType } from "./schema/schema-cambiar-cargo";
 
 export function CambiarCargoPage() {
   const [selectedCodeId, setSelectedCodeId] = useState<number>();
@@ -64,7 +60,9 @@ export function CambiarCargoPage() {
 
   // Catalogs
   const [dependencias, setDependencias] = useState<UnidadOrganizativaCargoDTO[]>([]);
-  const [direccionesGenerales, setDireccionesGenerales] = useState<UnidadOrganizativaCargoDTO[]>([]);
+  const [direccionesGenerales, setDireccionesGenerales] = useState<UnidadOrganizativaCargoDTO[]>(
+    [],
+  );
   const [direccionesLinea, setDireccionesLinea] = useState<UnidadOrganizativaCargoDTO[]>([]);
   const [coordinaciones, setCoordinaciones] = useState<UnidadOrganizativaCargoDTO[]>([]);
   const [tiposNomina, setTiposNomina] = useState<CatalogoCargoItemDTO[]>([]);
@@ -107,10 +105,7 @@ export function CambiarCargoPage() {
     let active = true;
     (async () => {
       try {
-        const [deps, noms] = await Promise.all([
-          getDependenciasAction(),
-          getTiposNominaAction(),
-        ]);
+        const [deps, noms] = await Promise.all([getDependenciasAction(), getTiposNominaAction()]);
         if (!active) return;
         setDependencias(deps);
         setTiposNomina(noms);
@@ -209,8 +204,12 @@ export function CambiarCargoPage() {
         const results = await getCargosVacantesAction({
           dependenciaId: values.dependencia_id ? Number(values.dependencia_id) : undefined,
           tipoNominaId: values.tipo_nomina ? Number(values.tipo_nomina) : undefined,
-          direccionGeneralId: values.direccion_general_id ? Number(values.direccion_general_id) : undefined,
-          direccionLineaId: values.direccion_linea_id ? Number(values.direccion_linea_id) : undefined,
+          direccionGeneralId: values.direccion_general_id
+            ? Number(values.direccion_general_id)
+            : undefined,
+          direccionLineaId: values.direccion_linea_id
+            ? Number(values.direccion_linea_id)
+            : undefined,
           coordinacionId: values.coordinacion_id ? Number(values.coordinacion_id) : undefined,
           codigo: values.codigo?.trim() || undefined,
         });
@@ -242,14 +241,12 @@ export function CambiarCargoPage() {
   // Employee search state
   const [employee, setEmployee] = useState<EmpleadoDTO | null>(null);
   const [isLoadingSearch, setIsLoadingSearch] = useState(false);
-  const [hasSearched, setHasSearched] = useState(false);
   const [employeeError, setEmployeeError] = useState<string | null>(null);
 
   const handleSearchEmployee = async (cedula: string) => {
     const term = cedula.trim();
     if (!term) return;
     setIsLoadingSearch(true);
-    setHasSearched(true);
     setEmployeeError(null);
     try {
       const res = await getEmpleadoPorCedulaAction(term);
@@ -276,7 +273,6 @@ export function CambiarCargoPage() {
 
   const clearEmployee = () => {
     setEmployee(null);
-    setHasSearched(false);
     setEmployeeError(null);
     formChangeCode.reset({
       code_old: 0,
@@ -307,9 +303,16 @@ export function CambiarCargoPage() {
             cargo_nuevo_id: "nuevo_cargo_id",
             motivo_id: "motivo",
           });
-          toast.error(response.errores && sinUbicar.length === 0 ? "Revise los campos marcados en rojo." : response.error);
+          toast.error(
+            response.errores && sinUbicar.length === 0
+              ? "Revise los campos marcados en rojo."
+              : response.error,
+          );
         } else {
-          const pc = (response as { puntoCuenta?: { id?: number | string; numero?: string } } | null | undefined)?.puntoCuenta;
+          const pc = (
+            response as
+              { puntoCuenta?: { id?: number | string; numero?: string } } | null | undefined
+          )?.puntoCuenta;
           if (pc?.id) {
             toast.success(`Se generó el punto de cuenta N.º ${pc.numero || pc.id}`, {
               action: {
@@ -332,7 +335,9 @@ export function CambiarCargoPage() {
           clearEmployee();
         }
       } catch (error: unknown) {
-        toast.error(error instanceof Error ? error.message : "Ocurrió un error al cambiar el cargo");
+        toast.error(
+          error instanceof Error ? error.message : "Ocurrió un error al cambiar el cargo",
+        );
       }
     });
   };
@@ -346,27 +351,22 @@ export function CambiarCargoPage() {
       ) : (
         <Card className="bg-card">
           <CardContent className="gap-5 flex flex-col p-6">
-            <EmployeeSearchForm
-              onSearch={handleSearchEmployee}
-              cargando={isLoadingSearch}
-              error={employeeError}
-            />
-
-            <EmployeeInfoBanner
-              employee={
+            <SelectorPersonaCedula
+              persona={
                 employee
                   ? {
-                      nombres: employee.nombres,
-                      apellidos: employee.apellidos,
-                      cedulaidentidad: employee.cedula,
+                      nombreCompleto: `${employee.nombres} ${employee.apellidos}`.trim(),
                       cedula: employee.cedula,
                     }
                   : null
               }
-              hasSearched={hasSearched}
-              isLoading={isLoadingSearch}
+              buscando={isLoadingSearch}
+              error={employeeError}
+              onBuscar={handleSearchEmployee}
               onCambiar={clearEmployee}
-              errorMessage={employeeError ?? undefined}
+              titulo="Trabajador a cambiar cargo"
+              ayuda="Escriba la cédula del trabajador para consultar su expediente y gestionar el cambio de cargo."
+              etiquetaSeleccionado="Trabajador seleccionado"
             />
 
             {employee && (
@@ -421,7 +421,8 @@ export function CambiarCargoPage() {
                                     {employee.asignaciones?.map((codes) => (
                                       <SelectItem key={codes.id} value={`${codes.id}`}>
                                         {codes.codigo} -{" "}
-                                        {codes.denominacionCargoEspecifico || codes.denominacionCargo}
+                                        {codes.denominacionCargoEspecifico ||
+                                          codes.denominacionCargo}
                                       </SelectItem>
                                     ))}
                                   </SelectContent>
@@ -471,7 +472,9 @@ export function CambiarCargoPage() {
                                         operacion="cambiar_cargo"
                                         value={field.value}
                                         onChange={field.onChange}
-                                        aria-invalid={Boolean(formChangeCode.formState.errors.motivo)}
+                                        aria-invalid={Boolean(
+                                          formChangeCode.formState.errors.motivo,
+                                        )}
                                       />
                                     </FormControl>
                                     <FormMessage />
@@ -481,42 +484,18 @@ export function CambiarCargoPage() {
 
                               {selectedCode && (
                                 <div className="rounded-sm border-2 border-success/40 bg-success-soft p-4 mt-4 space-y-1 text-sm break-words">
-                                  <p>
-                                    D / G / O:{" "}
-                                    {selectedCode.direccionGeneralNombre ?? "N/A"}
-                                  </p>
+                                  <p>D / G / O: {selectedCode.direccionGeneralNombre ?? "N/A"}</p>
                                   <p>
                                     División / Coordinación:{" "}
                                     {selectedCode.direccionLineaNombre ?? "N/A"}
                                   </p>
-                                  <p>
-                                    Coordinacion:{" "}
-                                    {selectedCode.coordinacionNombre ?? "N/A"}
-                                  </p>
-                                  <p>
-                                    Organismo Adscrito:{" "}
-                                    {selectedCode.organismoNombre ?? "N/A"}
-                                  </p>
-                                  <p>
-                                    Grado:{" "}
-                                    {selectedCode.gradoNombre ?? "N/A"}
-                                  </p>
-                                  <p>
-                                    Cargo:{" "}
-                                    {selectedCode.denominacionNombre}
-                                  </p>
-                                  <p>
-                                    Cargo Especifico:{" "}
-                                    {selectedCode.especificaNombre}
-                                  </p>
-                                  <p>
-                                    Estatus:{" "}
-                                    {selectedCode.estatusNombre}
-                                  </p>
-                                  <p>
-                                    Tipo De Nomina:{" "}
-                                    {selectedCode.tipoNominaNombre}
-                                  </p>
+                                  <p>Coordinacion: {selectedCode.coordinacionNombre ?? "N/A"}</p>
+                                  <p>Organismo Adscrito: {selectedCode.organismoNombre ?? "N/A"}</p>
+                                  <p>Grado: {selectedCode.gradoNombre ?? "N/A"}</p>
+                                  <p>Cargo: {selectedCode.denominacionNombre}</p>
+                                  <p>Cargo Especifico: {selectedCode.especificaNombre}</p>
+                                  <p>Estatus: {selectedCode.estatusNombre}</p>
+                                  <p>Tipo De Nomina: {selectedCode.tipoNominaNombre}</p>
                                 </div>
                               )}
 

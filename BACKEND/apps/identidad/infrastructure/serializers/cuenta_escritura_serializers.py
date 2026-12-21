@@ -8,7 +8,15 @@ administrativa) viven en el dominio y en `application/use_cases/` (B8).
 D3: el departamento dejó de ser parte del contrato de identidad.
 """
 from core.domain.limites_texto import MOTIVO_MIN, MOTIVO_MAX, mensajes_texto
+from core.domain.validacion_texto import validar_texto_motivo
 from rest_framework import serializers
+
+
+def _validar_motivo(valor: str) -> str:
+    try:
+        return validar_texto_motivo(valor, min_len=MOTIVO_MIN, max_len=MOTIVO_MAX)
+    except ValueError as error:
+        raise serializers.ValidationError(str(error))
 
 
 class RegistrarCuentaSerializer(serializers.Serializer):
@@ -26,6 +34,9 @@ class ActualizarCuentaSerializer(serializers.Serializer):
     motivo = serializers.CharField(required=False, allow_blank=False, min_length=MOTIVO_MIN, max_length=MOTIVO_MAX,
                                    error_messages=mensajes_texto('El motivo', MOTIVO_MIN, MOTIVO_MAX))
 
+    def validate_motivo(self, valor):
+        return _validar_motivo(valor)
+
     def validate(self, attrs):
         if 'password' in self.initial_data:
             raise serializers.ValidationError(
@@ -40,6 +51,9 @@ class CambiarEstadoCuentaSerializer(serializers.Serializer):
 
     is_active = serializers.BooleanField()
     motivo = serializers.CharField(min_length=MOTIVO_MIN, max_length=MOTIVO_MAX, error_messages=mensajes_texto('El motivo', MOTIVO_MIN, MOTIVO_MAX))
+
+    def validate_motivo(self, valor):
+        return _validar_motivo(valor)
 
 
 class CambiarPasswordSerializer(serializers.Serializer):
@@ -75,9 +89,7 @@ class CambiarCorreoAccesoSerializer(serializers.Serializer):
     motivo = serializers.CharField(min_length=MOTIVO_MIN, max_length=MOTIVO_MAX, error_messages=mensajes_texto('El motivo', MOTIVO_MIN, MOTIVO_MAX))
 
     def validate_motivo(self, valor):
-        if len((valor or '').strip()) < 10:
-            raise serializers.ValidationError('El motivo es obligatorio y debe tener al menos 10 caracteres.')
-        return valor.strip()
+        return _validar_motivo(valor)
 
     def validate(self, attrs):
         if attrs['fuente'] == 'OTRO' and not attrs.get('correo'):
@@ -91,6 +103,4 @@ class RestablecerAccesoSerializer(serializers.Serializer):
     motivo = serializers.CharField(min_length=MOTIVO_MIN, max_length=MOTIVO_MAX, error_messages=mensajes_texto('El motivo', MOTIVO_MIN, MOTIVO_MAX))
 
     def validate_motivo(self, valor):
-        if len((valor or '').strip()) < 10:
-            raise serializers.ValidationError('El motivo es obligatorio y debe tener al menos 10 caracteres.')
-        return valor.strip()
+        return _validar_motivo(valor)

@@ -140,16 +140,23 @@ describe("ParametrosPage", () => {
   it("oculta el parámetro dependiente cuando el padre no coincide con el valor esperado", () => {
     render(<ParametrosPage />);
     // Con alcance = 'nadie', el parámetro dependiente mi_carnet_usuarios no debe verse
-    expect(
-      screen.queryByText("Cédulas autorizadas para «Mi carnet»"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Cédulas autorizadas para «Mi carnet»")).not.toBeInTheDocument();
   });
 
-  it("muestra los parámetros de lista como botones seleccionables, no como texto libre", () => {
+  it("muestra los parámetros de lista como un resumen compacto que abre un diálogo, no como texto libre", () => {
     render(<ParametrosPage />);
-    expect(screen.getByRole("button", { name: /30 días antes/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /15 días antes/i })).toBeInTheDocument();
+    expect(screen.getByText("2 de 3 seleccionadas")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Elegir opciones/ })).toHaveAttribute(
+      "aria-haspopup",
+      "dialog",
+    );
+    expect(screen.queryByRole("button", { name: "30 días antes" })).toBeNull();
     expect(document.querySelector("#param-fe_de_vida\\.dias_recordatorio")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Elegir opciones/ }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "30 días antes" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "15 días antes" })).toBeInTheDocument();
   });
 
   it("no repite en Parámetros los ajustes que tienen pantalla propia", () => {

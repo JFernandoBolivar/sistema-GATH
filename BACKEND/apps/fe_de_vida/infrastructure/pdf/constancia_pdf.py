@@ -66,17 +66,31 @@ class GeneradorConstanciaPDF:
         ]
         certifican = Table(filas, colWidths=[doc.width * 0.6, doc.width * 0.4])
         certifican.setStyle(TableStyle([
-            ('GRID', (0, 0), (-1, -1), 0.5, COLORS['text']), ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+            ('BACKGROUND', (0, 0), (-1, 0), COLORS['header_bg']),
+            ('GRID', (0, 0), (-1, -1), 0.5, COLORS['border']),
+            ('LINEBELOW', (0, 0), (-1, 0), 0.75, COLORS['primary']),
+            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+            ('LEFTPADDING', (0, 0), (-1, -1), 6),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 6),
+            ('TOPPADDING', (0, 0), (-1, -1), 5),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
         ]))
         historia.append(certifican)
         datos = Paragraph(
             f'<b>Constancia N.° {escape(constancia.numero)}</b><br/>'
             f'Emitida el {emitida_en.strftime("%d/%m/%Y %H:%M")}<br/>'
             'Escanee el código QR para verificar su autenticidad.',
-            estilos['TableCell'],
+            estilos['Body'],
         )
-        pie = Table([[_qr(url_verificacion), datos]], colWidths=[LADO_QR_MM * mm + 4 * mm, None])
-        pie.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'MIDDLE')]))
+        ancho_qr = LADO_QR_MM * mm + 4 * mm
+        pie = Table([[_qr(url_verificacion), datos]], colWidths=[ancho_qr, doc.width - ancho_qr])
+        pie.setStyle(TableStyle([
+            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+            ('LEFTPADDING', (0, 0), (-1, -1), 0),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+            ('TOPPADDING', (0, 0), (-1, -1), 0),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+        ]))
         historia += [Spacer(1, 8 * mm), pie]
 
         def _pagina(canvas, doc_):
@@ -84,7 +98,7 @@ class GeneradorConstanciaPDF:
             # Sin el membrete «Comisión Nacional de Telecomunicaciones (CONATEL)»: solo logos.
             for el in create_header('', width=doc_.width, mostrar_institucion=False):
                 el.wrap(doc_.width, doc_.topMargin)
-                el.drawOn(canvas, doc_.leftMargin, doc_.pagesize[1] - pagina['topMargin'] + 10 * mm)
+                el.drawOn(canvas, doc_.leftMargin, doc_.pagesize[1] - 26 * mm)
             canvas.restoreState()
             draw_footer(canvas, doc_, doc_.page, 0, f'Constancia {constancia.numero}')
 

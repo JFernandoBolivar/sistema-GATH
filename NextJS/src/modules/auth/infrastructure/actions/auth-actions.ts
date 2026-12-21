@@ -23,7 +23,7 @@ import { generateTraceId } from "@/shared/infrastructure/logging/trace-context";
 import { logAudit } from "@/shared/infrastructure/logging/logger-server";
 import { errorDeAccion, handleSessionExpired } from "@/shared/infrastructure/http/errors";
 import { ensureValidAccessToken } from "@/lib/api-client";
-import { rutaTrasSesionTerminada } from "@/modules/postulacion/domain/acceso-ruta";
+import { ROL_POSTULANTE, rutaTrasSesionTerminada } from "@/modules/postulacion/domain/acceso-ruta";
 import { auth, signIn, signOut } from "#/auth";
 import { AuthError } from "next-auth";
 import { loginFormSchema, type LoginFormType } from "../../ui/schema/schema-login";
@@ -215,9 +215,41 @@ export async function limpiarCookiesAuthAction(): Promise<{ success: true; desti
  * Extiende la sesión activa revalidando y renovando el access token (C-2).
  * Invocada por AuthController cuando el usuario presiona 'Permanecer en la sesión'.
  */
-export async function extenderSesionAction(): Promise<{ success: boolean }> {
-  const ok = await ensureValidAccessToken();
-  return { success: ok };
+export type ExtenderSesionResult =
+  { success: true } | { success: false; message: string; reintentable?: boolean };
+
+export async function extenderSesionAction(): Promise<ExtenderSesionResult> {
+  try {
+    const sesion = await auth();
+    if (!sesion?.user) {
+      return { success: false, message: "Tu sesión expiró. Inicia sesión nuevamente." };
+    }
+    // La sesión del postulante no usa cookies dj_* ni token renovable: su vigencia
+    // la fija el token de Django (expiraEl). Si sigue vigente, el aviso de
+    // inactividad simplemente se cierra y se reinicia el temporizador local.
+    if (sesion.user.role?.nombre_rol === ROL_POSTULANTE) {
+      const expiraEl = sesion.user.sesionPostulante?.expiraEl;
+      if (typeof expiraEl === "number" && expiraEl * 1000 > Date.now()) {
+        return { success: true };
+      }
+      return { success: false, message: "Tu sesión expiró. Ingresa nuevamente." };
+    }
+
+    const ok = await ensureValidAccessToken();
+    if (!ok) {
+      return { success: false, message: "Tu sesión expiró. Inicia sesión nuevamente." };
+    }
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      reintentable: true,
+      message:
+        error instanceof Error && error.message
+          ? error.message
+          : "No se pudo extender la sesión. Intente de nuevo.",
+    };
+  }
 }
 
 export const extendSessionAction = extenderSesionAction;

@@ -80,7 +80,7 @@ def construir_pdf(
         for elemento in create_header(titulo, width=doc_.width, config=config):
             elemento.wrap(doc_.width, doc_.topMargin)
             elemento.drawOn(
-                canvas, doc_.leftMargin, doc_.pagesize[1] - page_config['topMargin'] + 10 * mm,
+                canvas, doc_.leftMargin, doc_.pagesize[1] - 26 * mm,
             )
         canvas.restoreState()
 

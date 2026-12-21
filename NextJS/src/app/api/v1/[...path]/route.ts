@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { refreshTokens } from "@/lib/api-client";
 import { DJANGO_API_SERVER } from "@/shared/commons/api";
 
 /**
@@ -63,7 +64,14 @@ export async function GET(
     return NextResponse.json({ detail: "Ruta no permitida." }, { status: 404 });
   }
 
-  const token = req.cookies.get("dj_access")?.value;
+  let token = req.cookies.get("dj_access")?.value;
+  if (!token) {
+    try {
+      token = (await refreshTokens()) ?? undefined;
+    } catch {
+      token = undefined;
+    }
+  }
   if (!token) {
     return NextResponse.json({ detail: "No autenticado." }, { status: 401 });
   }
@@ -72,16 +80,35 @@ export async function GET(
     path.length ? "/" : ""
   }${req.nextUrl.search}`;
 
-  let upstream: Response;
-  try {
-    upstream = await fetch(destino, {
+  const pedirAlBackend = async (accessToken: string): Promise<Response> =>
+    fetch(destino, {
       method: "GET",
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${accessToken}` },
       cache: "no-store",
       redirect: "manual",
     });
+
+  let upstream: Response;
+  try {
+    upstream = await pedirAlBackend(token);
   } catch {
     return NextResponse.json({ detail: "Servicio no disponible." }, { status: 502 });
+  }
+
+  // El access token pudo vencer entre peticiones: se renueva una vez y se reintenta.
+  if (upstream.status === 401) {
+    try {
+      const renovado = await refreshTokens();
+      if (renovado) {
+        try {
+          upstream = await pedirAlBackend(renovado);
+        } catch {
+          return NextResponse.json({ detail: "Servicio no disponible." }, { status: 502 });
+        }
+      }
+    } catch {
+      // Falla temporal al renovar: se conserva la respuesta 401 original.
+    }
   }
 
   const headers = new Headers();

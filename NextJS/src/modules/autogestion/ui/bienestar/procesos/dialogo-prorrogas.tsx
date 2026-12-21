@@ -17,6 +17,7 @@ import { RadioGroup, RadioGroupItem } from "@/shared/ui/components/radio-group";
 import { StatusBadge } from "@/shared/ui/components/status-badge";
 import { CampoFechaHora } from "@/shared/ui/components/campo-fecha-hora";
 import { Textarea } from "@/shared/ui/components/textarea";
+import { limpiarTextoMotivo, validarTextoMotivo } from "@/shared/domain/validation/motivo";
 import { VistaCargando, VistaError, VistaVacia } from "@/shared/ui/components/vista-estados";
 import type { ProcesoDTO, ProrrogaProcesoDTO } from "../../../application/dtos/proceso-dto";
 import {
@@ -59,8 +60,9 @@ export function DialogoProrrogas({
   );
 
   function conceder() {
-    if (!fecha || !motivo.trim()) {
-      toast.error("Indique la nueva fecha límite y el motivo.");
+    const errorMotivo = validarTextoMotivo(motivo, { min: 1 });
+    if (!fecha || errorMotivo) {
+      toast.error(!fecha ? "Indique la nueva fecha límite." : errorMotivo!);
       return;
     }
     if (modo === "trabajadores" && seleccionadas.length === 0) {
@@ -89,8 +91,13 @@ export function DialogoProrrogas({
   }
 
   function extender() {
-    if (!extendiendo || !fechaExtension || !motivoExtension.trim()) {
-      toast.error("Indique la nueva fecha y el motivo de la extensión.");
+    const errorMotivo = validarTextoMotivo(motivoExtension, { min: 1 });
+    if (!extendiendo || !fechaExtension || errorMotivo) {
+      toast.error(
+        !extendiendo || !fechaExtension
+          ? "Indique la nueva fecha y el motivo de la extensión."
+          : errorMotivo!,
+      );
       return;
     }
     iniciar(async () => {
@@ -116,8 +123,8 @@ export function DialogoProrrogas({
         <DialogHeader>
           <DialogTitle>Prórrogas · {proceso.nombre}</DialogTitle>
           <DialogDescription>
-            Extienda la ventana para todo el proceso o para varios trabajadores concretos. Solo puede
-            haber una prórroga vigente por alcance; para más tiempo, extienda la existente.
+            Extienda la ventana para todo el proceso o para varios trabajadores concretos. Solo
+            puede haber una prórroga vigente por alcance; para más tiempo, extienda la existente.
           </DialogDescription>
         </DialogHeader>
 
@@ -127,7 +134,9 @@ export function DialogoProrrogas({
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="prorroga-fecha" className="text-sm font-medium">Nueva fecha límite</label>
+              <label htmlFor="prorroga-fecha" className="text-sm font-medium">
+                Nueva fecha límite
+              </label>
               <CampoFechaHora
                 id="prorroga-fecha"
                 valor={fecha}
@@ -168,7 +177,7 @@ export function DialogoProrrogas({
               <span className="text-sm font-medium">Motivo</span>
               <Textarea
                 value={motivo}
-                onChange={(e) => setMotivo(e.target.value)}
+                onChange={(e) => setMotivo(limpiarTextoMotivo(e.target.value))}
                 rows={2}
                 maxLength={500}
                 placeholder="Motivo de la prórroga"
@@ -176,16 +185,30 @@ export function DialogoProrrogas({
             </label>
           </div>
           <Button type="button" className="mt-3 min-h-11" onClick={conceder} disabled={pendiente}>
-            {pendiente ? <Loader2 aria-hidden className="animate-spin" /> : <CalendarPlus aria-hidden />}
+            {pendiente ? (
+              <Loader2 aria-hidden className="animate-spin" />
+            ) : (
+              <CalendarPlus aria-hidden />
+            )}
             Conceder prórroga
           </Button>
         </div>
 
         <div className="grid gap-3">
-          {isLoading ? <VistaCargando mensaje="Cargando prórrogas…" onReintentar={() => mutate()} /> : null}
-          {error ? <VistaError mensaje="No se pudieron cargar las prórrogas." onReintentar={() => mutate()} /> : null}
+          {isLoading ? (
+            <VistaCargando mensaje="Cargando prórrogas…" onReintentar={() => mutate()} />
+          ) : null}
+          {error ? (
+            <VistaError
+              mensaje="No se pudieron cargar las prórrogas."
+              onReintentar={() => mutate()}
+            />
+          ) : null}
           {data && data.length === 0 ? (
-            <VistaVacia titulo="Sin prórrogas" descripcion="Este proceso todavía no tiene prórrogas." />
+            <VistaVacia
+              titulo="Sin prórrogas"
+              descripcion="Este proceso todavía no tiene prórrogas."
+            />
           ) : null}
           {data?.map((p) => (
             <article key={p.id} className="rounded-lg border p-3">
@@ -208,15 +231,21 @@ export function DialogoProrrogas({
                     />
                     <Textarea
                       value={motivoExtension}
-                      onChange={(e) => setMotivoExtension(e.target.value)}
+                      onChange={(e) => setMotivoExtension(limpiarTextoMotivo(e.target.value))}
                       rows={2}
+                      maxLength={500}
                       placeholder="Motivo de la extensión"
                     />
                     <div className="flex gap-2">
                       <Button type="button" size="sm" onClick={extender} disabled={pendiente}>
                         Guardar extensión
                       </Button>
-                      <Button type="button" size="sm" variant="outline" onClick={() => setExtendiendo(null)}>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setExtendiendo(null)}
+                      >
                         Cancelar
                       </Button>
                     </div>

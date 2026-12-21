@@ -1,3 +1,5 @@
+import { validarTextoMotivo } from "@/shared/domain/validation/motivo";
+
 /** Motivo único de la solicitud (decisión G): mínimo 5 palabras y 20 caracteres. Espejo del servidor. */
 export const MOTIVO_MIN_PALABRAS = 5;
 export const MOTIVO_MIN_CARACTERES = 20;
@@ -16,5 +18,7 @@ export function errorDeMotivo(motivo: string): string | null {
   if (limpio.length > MOTIVO_MAX_CARACTERES) {
     return `El motivo no puede superar ${MOTIVO_MAX_CARACTERES} caracteres`;
   }
+  const errorCaracteres = validarTextoMotivo(limpio, { min: 1 });
+  if (errorCaracteres) return errorCaracteres;
   return null;
 }

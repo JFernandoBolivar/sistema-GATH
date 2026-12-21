@@ -180,7 +180,7 @@ def generar_reporte_pdf(
     estilos = get_paragraph_styles()
     story = []
     if filtros:
-        story.append(Paragraph('<b>Filtros aplicados</b>', estilos['TableCell']))
+        story.append(Paragraph('<b>Filtros aplicados</b>', estilos['SectionTitle']))
         for etiqueta, valor in filtros:
             story.append(Paragraph(
                 f'<b>{escape(str(etiqueta))}:</b> {escape(str(valor))}', estilos['TableCell'],
@@ -206,7 +206,7 @@ def generar_reporte_pdf(
             titulo, width=doc_.width, config=config, mostrar_institucion=True,
         ):
             w, h = el.wrap(doc_.width, doc_.topMargin)
-            el.drawOn(canvas, doc_.leftMargin, doc_.pagesize[1] - page_config['topMargin'] + 10 * mm)
+            el.drawOn(canvas, doc_.leftMargin, doc_.pagesize[1] - 26 * mm)
         canvas.restoreState()
         # `total_pages` no se conoce hasta terminar el build (reportlab necesita
         # dos pasadas para eso, igual que el legado `base_generator.py`, que

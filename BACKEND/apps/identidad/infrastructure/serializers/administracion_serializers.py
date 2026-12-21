@@ -5,22 +5,19 @@ Solo validan estructura y longitudes; las reglas de negocio viven en el
 dominio y en los casos de uso (B8).
 """
 from core.domain.limites_texto import MOTIVO_MIN, MOTIVO_MAX, mensajes_texto
+from core.domain.validacion_texto import validar_texto_motivo
 from rest_framework import serializers
 
 from apps.identidad.infrastructure.serializers.cuenta_lectura_serializers import (
     UsuarioDetalleSerializer,
 )
 
-MOTIVO_MINIMO = 10
-
 
 def _validar_motivo(valor: str) -> str:
-    limpio = (valor or '').strip()
-    if len(limpio) < MOTIVO_MINIMO:
-        raise serializers.ValidationError(
-            f'El motivo es obligatorio y debe tener al menos {MOTIVO_MINIMO} caracteres.'
-        )
-    return limpio
+    try:
+        return validar_texto_motivo(valor, min_len=MOTIVO_MIN, max_len=MOTIVO_MAX)
+    except ValueError as error:
+        raise serializers.ValidationError(str(error))
 
 
 class GuardarOverridesSerializer(serializers.Serializer):

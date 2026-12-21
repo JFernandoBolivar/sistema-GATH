@@ -5,14 +5,30 @@
  * Formulario + listado + PDF + devolución/anulación + envío por correo.
  */
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { Check, ChevronsUpDown, Download, Mail, Plus, RotateCcw, UserX } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Check,
+  ChevronsUpDown,
+  Download,
+  Mail,
+  Plus,
+  RotateCcw,
+  UserX,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
 import PageLayout from "@/components/layout/page-layout";
+import { limpiarTextoMotivo } from "@/shared/domain/validation/motivo";
 import { Badge } from "@/shared/ui/components/badge";
 import { Button } from "@/shared/ui/components/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/components/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/shared/ui/components/card";
 import {
   Command,
   CommandEmpty,
@@ -24,9 +40,20 @@ import {
 import { Input } from "@/shared/ui/components/input";
 import { Label } from "@/shared/ui/components/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/components/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/components/select";
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/components/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@/shared/ui/components/table";
 
 import type { EmployeeCarnet, TipoCredencial } from "../../domain/entities/carnet";
@@ -39,7 +66,10 @@ import {
   enviarCredencialExternaAction,
   getCredencialesExternasAction,
 } from "../../infrastructure/actions/credenciales-externas-actions";
-import { buscarPersonalCarnetAction, getTiposCredencialAction } from "../../infrastructure/actions/carnetizacion-actions";
+import {
+  buscarPersonalCarnetAction,
+  getTiposCredencialAction,
+} from "../../infrastructure/actions/carnetizacion-actions";
 
 interface Props {
   grupo: "externo" | "temporal";
@@ -96,24 +126,39 @@ function AvatarTrabajador({ cedula, nombre }: { cedula: string; nombre: string }
   );
 }
 
-/** Resumen del trabajador elegido; en móvil se apila. */
-function TarjetaTrabajador({ emp, onCambiar }: { emp: EmployeeCarnet; onCambiar: () => void }) {
+/** Resumen de la persona elegida; mismo diseño que el selector de trabajador. */
+function TarjetaTrabajador({
+  emp,
+  onCambiar,
+  etiqueta = "Trabajador seleccionado",
+}: {
+  emp: EmployeeCarnet;
+  onCambiar: () => void;
+  etiqueta?: string;
+}) {
   return (
-    <div
-      data-testid="tarjeta-trabajador"
-      className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center"
-    >
-      <AvatarTrabajador cedula={emp.cedula} nombre={emp.nombre_completo} />
-      <div className="min-w-0 flex-1 space-y-0.5">
-        <p className="break-words text-base font-bold text-foreground">{emp.nombre_completo}</p>
-        <p className="text-sm text-muted-foreground">C.I. {emp.cedula}</p>
-        <p className="text-sm text-foreground">{emp.cargo || "Sin cargo registrado"}</p>
-        <p className="text-sm text-muted-foreground">{emp.departamento || "Sin oficina registrada"}</p>
-        <p className="break-all text-sm text-muted-foreground">{emp.correo || "Sin correo registrado"}</p>
-      </div>
-      <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
-        <Badge variant="secondary">ACTIVO</Badge>
-        <Button type="button" variant="outline" onClick={onCambiar} className="min-h-11">
+    <div data-testid="tarjeta-trabajador" className="rounded-xl border bg-muted/30 p-4 sm:p-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <AvatarTrabajador cedula={emp.cedula} nombre={emp.nombre_completo} />
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            {etiqueta}
+          </p>
+          <p className="break-words text-lg font-semibold leading-tight">{emp.nombre_completo}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+            <span>
+              C.I. <span className="font-medium text-foreground">{emp.cedula}</span>
+            </span>
+            <Badge variant="secondary">ACTIVO</Badge>
+          </div>
+          <div className="mt-2 flex flex-col gap-0.5 text-sm text-muted-foreground">
+            <span className="text-foreground">{emp.cargo || "Sin cargo registrado"}</span>
+            <span>{emp.departamento || "Sin oficina registrada"}</span>
+            <span className="break-all">{emp.correo || "Sin correo registrado"}</span>
+          </div>
+        </div>
+        <Button type="button" variant="outline" onClick={onCambiar} className="w-full sm:w-auto">
+          <ArrowLeftRight className="size-4" aria-hidden="true" />
           Cambiar
         </Button>
       </div>
@@ -155,10 +200,7 @@ export default function CredencialesExternasView({ grupo }: Props) {
   const [ultimaBusquedaPersona, setUltimaBusquedaPersona] = useState<string | null>(null);
   const [personaAbierta, setPersonaAbierta] = useState(false);
 
-  const etiquetas = useMemo(
-    () => new Map(tipos.map((t) => [t.codigo, t.nombre])),
-    [tipos],
-  );
+  const etiquetas = useMemo(() => new Map(tipos.map((t) => [t.codigo, t.nombre])), [tipos]);
 
   const cargar = (estado = estadoFiltro) => {
     startTransition(async () => {
@@ -275,7 +317,17 @@ export default function CredencialesExternasView({ grupo }: Props) {
         return;
       }
       toast.success(temporal ? "Credencial temporal emitida." : "Credencial emitida.");
-      setForm((f) => ({ ...f, nombre: "", documento: "", correo: "", empresa: "", contrato: "", persona: "", motivo: "", observaciones: "" }));
+      setForm((f) => ({
+        ...f,
+        nombre: "",
+        documento: "",
+        correo: "",
+        empresa: "",
+        contrato: "",
+        persona: "",
+        motivo: "",
+        observaciones: "",
+      }));
       setEmpleado(null);
       setPersonaEmpleado(null);
       setBusquedaPersona("");
@@ -285,7 +337,10 @@ export default function CredencialesExternasView({ grupo }: Props) {
     });
   };
 
-  const accion = (fn: () => Promise<CredencialExternaApiItem | { error: string }>, mensaje: string) => {
+  const accion = (
+    fn: () => Promise<CredencialExternaApiItem | { error: string }>,
+    mensaje: string,
+  ) => {
     startTransition(async () => {
       const resultado = await fn();
       if (resultado && typeof resultado === "object" && "error" in resultado) {
@@ -332,72 +387,62 @@ export default function CredencialesExternasView({ grupo }: Props) {
     onSelect: (emp: EmployeeCarnet) => void;
     etiqueta: string | null;
   }) => (
-                      <Popover open={personaAbierta} onOpenChange={setPersonaAbierta}>
-                        <PopoverTrigger asChild>
-                          <Button
-                            id={id}
-                            type="button"
-                            variant="outline"
-                            role="combobox"
-                            aria-expanded={personaAbierta}
-                            className="h-11 w-full justify-between gap-2 text-sm font-normal"
-                          >
-                            <span
-                              className={cn(
-                                "truncate text-left",
-                                !etiqueta && "text-muted-foreground",
-                              )}
-                            >
-                              {etiqueta ?? "Buscar trabajador por nombre o cédula…"}
-                            </span>
-                            <ChevronsUpDown className="size-4 shrink-0 opacity-50" aria-hidden />
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent
-                          className="w-(--radix-popover-trigger-width) min-w-[320px] p-0"
-                          align="start"
-                        >
-                          <Command shouldFilter={false}>
-                            <CommandInput
-                              placeholder="Buscar trabajador…"
-                              value={busquedaPersona}
-                              onValueChange={setBusquedaPersona}
-                            />
-                            <CommandList className="max-h-64 overflow-y-auto">
-                              <CommandEmpty>
-                                {busquedaPersona.trim().length < 2
-                                  ? "Escriba al menos 2 caracteres del nombre o la cédula"
-                                  : buscandoPersona || ultimaBusquedaPersona !== busquedaPersona.trim()
-                                    ? "Buscando…"
-                                    : "No se encontraron trabajadores."}
-                              </CommandEmpty>
-                              <CommandGroup>
-                                {resultadosPersona.map((emp) => (
-                                  <CommandItem
-                                    key={emp.cedula}
-                                    value={emp.cedula}
-                                    onSelect={() => onSelect(emp)}
-                                    className="cursor-pointer"
-                                  >
-                                    <div className="min-w-0 flex-1">
-                                      <p className="truncate text-sm font-medium">
-                                        {emp.nombre_completo}
-                                      </p>
-                                      <p className="text-xs text-muted-foreground">
-                                        C.I. {emp.cedula}
-                                        {emp.cargo ? ` · ${emp.cargo}` : ""}
-                                      </p>
-                                    </div>
-                                    {seleccionado?.cedula === emp.cedula && (
-                                      <Check className="size-4 shrink-0 text-primary" aria-hidden />
-                                    )}
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            </CommandList>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
+    <Popover open={personaAbierta} onOpenChange={setPersonaAbierta}>
+      <PopoverTrigger asChild>
+        <Button
+          id={id}
+          type="button"
+          variant="outline"
+          role="combobox"
+          aria-expanded={personaAbierta}
+          className="h-11 w-full justify-between gap-2 text-sm font-normal"
+        >
+          <span className={cn("truncate text-left", !etiqueta && "text-muted-foreground")}>
+            {etiqueta ?? "Buscar trabajador por nombre o cédula…"}
+          </span>
+          <ChevronsUpDown className="size-4 shrink-0 opacity-50" aria-hidden />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-(--radix-popover-trigger-width) min-w-[320px] p-0" align="start">
+        <Command shouldFilter={false}>
+          <CommandInput
+            placeholder="Buscar trabajador…"
+            value={busquedaPersona}
+            onValueChange={setBusquedaPersona}
+          />
+          <CommandList className="max-h-64 overflow-y-auto">
+            <CommandEmpty>
+              {busquedaPersona.trim().length < 2
+                ? "Escriba al menos 2 caracteres del nombre o la cédula"
+                : buscandoPersona || ultimaBusquedaPersona !== busquedaPersona.trim()
+                  ? "Buscando…"
+                  : "No se encontraron trabajadores."}
+            </CommandEmpty>
+            <CommandGroup>
+              {resultadosPersona.map((emp) => (
+                <CommandItem
+                  key={emp.cedula}
+                  value={emp.cedula}
+                  onSelect={() => onSelect(emp)}
+                  className="cursor-pointer"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{emp.nombre_completo}</p>
+                    <p className="text-xs text-muted-foreground">
+                      C.I. {emp.cedula}
+                      {emp.cargo ? ` · ${emp.cargo}` : ""}
+                    </p>
+                  </div>
+                  {seleccionado?.cedula === emp.cedula && (
+                    <Check className="size-4 shrink-0 text-primary" aria-hidden />
+                  )}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   );
 
   const titulo = temporal ? "Credencial temporal" : "Visitantes y contratistas";
@@ -455,7 +500,10 @@ export default function CredencialesExternasView({ grupo }: Props) {
                     <Input
                       id="cred-motivo"
                       value={form.motivo}
-                      onChange={(e) => setForm({ ...form, motivo: e.target.value })}
+                      maxLength={200}
+                      onChange={(e) =>
+                        setForm({ ...form, motivo: limpiarTextoMotivo(e.target.value) })
+                      }
                       placeholder="Ej.: reunión, mantenimiento, entrevista"
                       className="h-11"
                     />
@@ -469,13 +517,25 @@ export default function CredencialesExternasView({ grupo }: Props) {
                 <h3 className="text-sm font-semibold text-foreground">Trabajador</h3>
                 <div className="grid gap-4 md:grid-cols-3">
                   <div className="space-y-1.5 md:col-span-2">
-                    <Label htmlFor="cred-trabajador">Trabajador</Label>
-                    {selectorTrabajador({
-                      id: "cred-trabajador",
-                      seleccionado: empleado,
-                      onSelect: seleccionarTrabajador,
-                      etiqueta: empleado ? `${empleado.nombre_completo} · V-${empleado.cedula}` : null,
-                    })}
+                    {empleado ? (
+                      <TarjetaTrabajador
+                        emp={empleado}
+                        onCambiar={() => {
+                          setEmpleado(null);
+                          setPersonaAbierta(true);
+                        }}
+                      />
+                    ) : (
+                      <>
+                        <Label htmlFor="cred-trabajador">Trabajador</Label>
+                        {selectorTrabajador({
+                          id: "cred-trabajador",
+                          seleccionado: null,
+                          onSelect: seleccionarTrabajador,
+                          etiqueta: null,
+                        })}
+                      </>
+                    )}
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="cred-horas">Vigencia (horas)</Label>
@@ -490,15 +550,6 @@ export default function CredencialesExternasView({ grupo }: Props) {
                     />
                   </div>
                 </div>
-                {empleado ? (
-                  <TarjetaTrabajador
-                    emp={empleado}
-                    onCambiar={() => {
-                      setEmpleado(null);
-                      setPersonaAbierta(true);
-                    }}
-                  />
-                ) : null}
               </section>
             ) : (
               <>
@@ -566,18 +617,30 @@ export default function CredencialesExternasView({ grupo }: Props) {
                   <h3 className="text-sm font-semibold text-foreground">Detalle de la visita</h3>
                   <div className="grid gap-4 md:grid-cols-3">
                     <div className="space-y-1.5">
-                      <Label htmlFor="cred-persona">Persona visitada</Label>
-                      {selectorTrabajador({
-                        id: "cred-persona",
-                        seleccionado: personaEmpleado,
-                        onSelect: seleccionarPersona,
-                        etiqueta: personaEmpleado
-                          ? `${personaEmpleado.nombre_completo} · V-${personaEmpleado.cedula}`
-                          : null,
-                      })}
-                      <p className="text-xs text-muted-foreground">
-                        Solo se aceptan trabajadores registrados en el sistema.
-                      </p>
+                      {personaEmpleado ? (
+                        <TarjetaTrabajador
+                          emp={personaEmpleado}
+                          etiqueta="Persona visitada"
+                          onCambiar={() => {
+                            setPersonaEmpleado(null);
+                            setForm((f) => ({ ...f, persona: "" }));
+                            setPersonaAbierta(true);
+                          }}
+                        />
+                      ) : (
+                        <>
+                          <Label htmlFor="cred-persona">Persona visitada</Label>
+                          {selectorTrabajador({
+                            id: "cred-persona",
+                            seleccionado: null,
+                            onSelect: seleccionarPersona,
+                            etiqueta: null,
+                          })}
+                          <p className="text-xs text-muted-foreground">
+                            Solo se aceptan trabajadores registrados en el sistema.
+                          </p>
+                        </>
+                      )}
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="cred-desde">Desde</Label>
@@ -613,7 +676,10 @@ export default function CredencialesExternasView({ grupo }: Props) {
                     <Input
                       id="cred-motivo-temporal"
                       value={form.motivo}
-                      onChange={(e) => setForm({ ...form, motivo: e.target.value })}
+                      maxLength={200}
+                      onChange={(e) =>
+                        setForm({ ...form, motivo: limpiarTextoMotivo(e.target.value) })
+                      }
                       placeholder="Motivo de la emisión temporal"
                       className="h-11"
                     />
@@ -639,11 +705,23 @@ export default function CredencialesExternasView({ grupo }: Props) {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2">
             <CardTitle>Credenciales emitidas</CardTitle>
-            <Select value={estadoFiltro} onValueChange={(v) => { setEstadoFiltro(v); cargar(v); }}>
-              <SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger>
+            <Select
+              value={estadoFiltro}
+              onValueChange={(v) => {
+                setEstadoFiltro(v);
+                cargar(v);
+              }}
+            >
+              <SelectTrigger className="w-[180px]">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="TODOS">Todos los estados</SelectItem>
-                {ESTADOS.map((e) => <SelectItem key={e} value={e}>{e}</SelectItem>)}
+                {ESTADOS.map((e) => (
+                  <SelectItem key={e} value={e}>
+                    {e}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </CardHeader>
@@ -665,31 +743,81 @@ export default function CredencialesExternasView({ grupo }: Props) {
                 </TableHeader>
                 <TableBody>
                   {filas.length === 0 ? (
-                    <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground">Sin credenciales.</TableCell></TableRow>
-                  ) : filas.map((fila) => (
-                    <TableRow key={fila.id}>
-                      <TableCell className="font-medium">{fila.nombre}</TableCell>
-                      <TableCell>{fila.documento}</TableCell>
-                      <TableCell>{etiquetas.get(fila.tipo_credencial) ?? fila.tipo_credencial}</TableCell>
-                      <TableCell className="max-w-[220px] truncate">{fila.motivo}</TableCell>
-                      <TableCell>{new Date(fila.vigencia_hasta).toLocaleString("es-VE")}</TableCell>
-                      <TableCell>
-                        <Badge variant={fila.estado === "ACTIVA" ? "default" : "secondary"}>{fila.estado}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex justify-end gap-1">
-                          <Button size="icon" variant="ghost" title="PDF" onClick={() => descargar(fila.id)}><Download className="size-4" /></Button>
-                          <Button size="icon" variant="ghost" title="Enviar por correo" onClick={() => enviar(fila)}><Mail className="size-4" /></Button>
-                          {!temporal && fila.estado === "ACTIVA" && (
-                            <Button size="icon" variant="ghost" title="Devolver" onClick={() => accion(() => devolverCredencialExternaAction(fila.id), "Devolución registrada.")}><RotateCcw className="size-4" /></Button>
-                          )}
-                          {fila.estado === "ACTIVA" && (
-                            <Button size="icon" variant="ghost" title="Anular" onClick={() => accion(() => anularCredencialExternaAction(fila.id), "Credencial anulada.")}><UserX className="size-4" /></Button>
-                          )}
-                        </div>
+                    <TableRow>
+                      <TableCell colSpan={7} className="text-center text-muted-foreground">
+                        Sin credenciales.
                       </TableCell>
                     </TableRow>
-                  ))}
+                  ) : (
+                    filas.map((fila) => (
+                      <TableRow key={fila.id}>
+                        <TableCell className="font-medium">{fila.nombre}</TableCell>
+                        <TableCell>{fila.documento}</TableCell>
+                        <TableCell>
+                          {etiquetas.get(fila.tipo_credencial) ?? fila.tipo_credencial}
+                        </TableCell>
+                        <TableCell className="max-w-[220px] truncate">{fila.motivo}</TableCell>
+                        <TableCell>
+                          {new Date(fila.vigencia_hasta).toLocaleString("es-VE")}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={fila.estado === "ACTIVA" ? "default" : "secondary"}>
+                            {fila.estado}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex justify-end gap-1">
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              title="PDF"
+                              onClick={() => descargar(fila.id)}
+                            >
+                              <Download className="size-4" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              title="Enviar por correo"
+                              onClick={() => enviar(fila)}
+                            >
+                              <Mail className="size-4" />
+                            </Button>
+                            {!temporal && fila.estado === "ACTIVA" && (
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                title="Devolver"
+                                onClick={() =>
+                                  accion(
+                                    () => devolverCredencialExternaAction(fila.id),
+                                    "Devolución registrada.",
+                                  )
+                                }
+                              >
+                                <RotateCcw className="size-4" />
+                              </Button>
+                            )}
+                            {fila.estado === "ACTIVA" && (
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                title="Anular"
+                                onClick={() =>
+                                  accion(
+                                    () => anularCredencialExternaAction(fila.id),
+                                    "Credencial anulada.",
+                                  )
+                                }
+                              >
+                                <UserX className="size-4" />
+                              </Button>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
                 </TableBody>
               </Table>
             )}

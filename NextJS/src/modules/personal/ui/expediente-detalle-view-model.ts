@@ -354,7 +354,7 @@ export function construirDetalleExpediente(
             catalogos?.politicas,
             empleado.contratoActual.politicaId,
           ),
-          esFijo: empleado.contratoActual.esFijo ? "Fijo" : "Suplente/Contratado",
+          esFijo: empleado.contratoActual.esFijo ? "Fijo" : "No fijo",
         }
       : null,
     encargadurias: (empleado.encargadurias ?? []).map((enc) => {

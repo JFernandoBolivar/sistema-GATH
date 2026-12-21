@@ -53,6 +53,7 @@ import {
 import { StatusBadge } from "@/shared/ui/components/status-badge";
 import { TablaDesplegable } from "@/shared/ui/components/tabla-desplegable";
 import { Textarea } from "@/shared/ui/components/textarea";
+import { limpiarTextoMotivo, validarTextoMotivo } from "@/shared/domain/validation/motivo";
 import { VistaCargando, VistaError, VistaVacia } from "@/shared/ui/components/vista-estados";
 import { useDebouncedValor } from "@/shared/hooks/use-debounced-valor";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
@@ -586,7 +587,7 @@ export default function ProcesosPage() {
             <Textarea
               id="motivo-anulacion"
               value={motivoAnulacion}
-              onChange={(e) => setMotivoAnulacion(e.target.value)}
+              onChange={(e) => setMotivoAnulacion(limpiarTextoMotivo(e.target.value))}
               rows={3}
               maxLength={500}
               placeholder="Explique por qué se anula el proceso"
@@ -603,11 +604,12 @@ export default function ProcesosPage() {
               <Button
                 type="button"
                 variant="destructive"
-                disabled={pendiente || motivoAnulacion.trim().length < 5}
+                disabled={pendiente || Boolean(validarTextoMotivo(motivoAnulacion, { min: 5 }))}
                 onClick={() => {
                   const motivo = motivoAnulacion.trim();
-                  if (motivo.length < 5) {
-                    toast.error("Indique un motivo de al menos 5 caracteres.");
+                  const errorMotivo = validarTextoMotivo(motivo, { min: 5 });
+                  if (errorMotivo) {
+                    toast.error(errorMotivo);
                     return;
                   }
                   ejecutar(() => anularProcesoAction(dialogo.proceso.id, motivo));

@@ -1,4 +1,4 @@
-import { LIMITES_TEXTO, textoLibreRequerido } from "@/shared/validation/limites-texto";
+import { motivoRequerido } from "@/shared/validation/limites-texto";
 import { z } from "zod";
 import { EMAIL, EMAIL_MSG, NO_HTML, NO_HTML_MSG } from "@/shared/validation";
 import { telefonoZod } from "@/shared/domain/validation/telefono";
@@ -8,20 +8,28 @@ import { MAX_LONGITUD_MOTIVO } from "../../domain/value-objects/estados";
 /** Teléfonos con código de país (D-13): el celular es obligatorio y móvil; la habitación es opcional y puede ser fija. */
 const MENSAJE_CELULAR_OBLIGATORIO = "El teléfono celular es obligatorio";
 const telefonoMovilObligatorio = z
-  .string({ required_error: MENSAJE_CELULAR_OBLIGATORIO, invalid_type_error: MENSAJE_CELULAR_OBLIGATORIO })
+  .string({
+    required_error: MENSAJE_CELULAR_OBLIGATORIO,
+    invalid_type_error: MENSAJE_CELULAR_OBLIGATORIO,
+  })
   .trim()
   .min(1, MENSAJE_CELULAR_OBLIGATORIO)
   .pipe(telefonoZod({ tipo: "movil" }))
   .transform((v) => v ?? "");
 const telefonoHabitacionOpcional = telefonoZod({ tipo: "cualquiera" }).transform((v) => v ?? "");
 
-const motivo = (nombre: string) => textoLibreRequerido(nombre, LIMITES_TEXTO.motivo);
+const motivo = (nombre: string) => motivoRequerido(nombre);
 
 // ── Pasivo: datos de contacto del acta ──
 export const datosContactoSchema = z.object({
   telefonoMovil: telefonoMovilObligatorio,
   telefonoHabitacion: telefonoHabitacionOpcional,
-  correoAlternativo: z.string().trim().max(254, "El correo no puede superar 254 caracteres").regex(EMAIL, EMAIL_MSG).or(z.literal("")),
+  correoAlternativo: z
+    .string()
+    .trim()
+    .max(254, "El correo no puede superar 254 caracteres")
+    .regex(EMAIL, EMAIL_MSG)
+    .or(z.literal("")),
   tieneHijos: z.enum(["si", "no"], {
     errorMap: () => ({ message: "Indique si tiene hijos" }),
   }),
@@ -129,9 +137,17 @@ const prorrogaBaseSchema = z.object({
   /** General = todo el proceso; específicos = una prórroga individual por cada cédula. */
   modo: z.enum(["general", "especificos"]),
   cedulas: z
-    .array(z.string().trim().regex(/^\d{5,10}$/, "La cédula debe tener entre 5 y 10 dígitos, sin puntos"))
+    .array(
+      z
+        .string()
+        .trim()
+        .regex(/^\d{5,10}$/, "La cédula debe tener entre 5 y 10 dígitos, sin puntos"),
+    )
     .max(200, "Máximo 200 pasivos por prórroga"),
-  nuevaFechaLimite: z.string().min(1, "La nueva fecha límite es obligatoria").max(35, "Máximo 35 caracteres"),
+  nuevaFechaLimite: z
+    .string()
+    .min(1, "La nueva fecha límite es obligatoria")
+    .max(35, "Máximo 35 caracteres"),
   motivo: motivo("El motivo"),
 });
 

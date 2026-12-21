@@ -67,30 +67,41 @@ def construir_pdf_historial_movimientos(
 
     story = [
         Paragraph(escape(texto_generacion), styles['CenterSmall']),
-        Spacer(1, 6),
-        Paragraph('<b>Filtros aplicados</b>', styles['TableCell']),
+        Spacer(1, 3 * mm),
+        Paragraph('<b>Filtros aplicados</b>', styles['SectionTitle']),
     ]
     if filtros:
         for etiqueta, valor in filtros:
             story.append(Paragraph(
-                f"<b>{escape(etiqueta)}:</b> {escape(valor)}", styles['TableCell'],
+                f"<b>{escape(etiqueta)}:</b> {escape(valor)}", styles['Body'],
             ))
     else:
-        story.append(Paragraph('Sin filtros: historial general de movimientos.', styles['TableCell']))
-    story.append(Spacer(1, 6))
+        story.append(Paragraph('Sin filtros: historial general de movimientos.', styles['Body']))
+    story.append(Spacer(1, 3 * mm))
 
     if truncado:
         story.append(Paragraph(
             f"<b>Aviso:</b> el reporte llegó al tope de {limite} filas e incluye "
             f"{len(movimientos)} de {total_encontrados or len(movimientos)} movimientos. "
             "Aplique más filtros para ver el resto.",
-            styles['TableCell'],
+            styles['Body'],
         ))
-        story.append(Spacer(1, 6))
+        story.append(Spacer(1, 2 * mm))
 
     if movimientos:
         columnas = ['#', 'Código', 'Fecha', 'Tipo Movimiento', 'Denominación', 'Cargo Específico', 'Grado', 'Estatus', 'Modificado Por']
         col_widths = [10 * mm, 22 * mm, 22 * mm, 30 * mm, 40 * mm, 40 * mm, 20 * mm, 25 * mm, 40 * mm]
+        definiciones = [
+            {'clave': '#', 'etiqueta': '#', 'alineacion': 'center'},
+            {'clave': 'Código', 'etiqueta': 'Código', 'alineacion': 'left'},
+            {'clave': 'Fecha', 'etiqueta': 'Fecha', 'alineacion': 'center'},
+            {'clave': 'Tipo Movimiento', 'etiqueta': 'Tipo de movimiento', 'alineacion': 'left'},
+            {'clave': 'Denominación', 'etiqueta': 'Denominación', 'alineacion': 'left'},
+            {'clave': 'Cargo Específico', 'etiqueta': 'Cargo específico', 'alineacion': 'left'},
+            {'clave': 'Grado', 'etiqueta': 'Grado', 'alineacion': 'center'},
+            {'clave': 'Estatus', 'etiqueta': 'Estatus', 'alineacion': 'center'},
+            {'clave': 'Modificado Por', 'etiqueta': 'Modificado por', 'alineacion': 'left'},
+        ]
         filas = [
             {
                 '#': idx + 1,
@@ -105,9 +116,9 @@ def construir_pdf_historial_movimientos(
             }
             for idx, m in enumerate(movimientos)
         ]
-        story.append(create_data_table(columnas, filas, col_widths=col_widths))
+        story.append(create_data_table(columnas, filas, col_widths=col_widths, definiciones=definiciones))
     else:
-        story.append(Paragraph('Sin movimientos registrados', styles['TableCell']))
+        story.append(Paragraph('Sin movimientos registrados', styles['Body']))
 
     config_pdf = construir_config_pdf()
 
@@ -115,7 +126,7 @@ def construir_pdf_historial_movimientos(
         canvas.saveState()
         for el in create_header('Historial de movimientos del trabajador', width=doc_.width, config=config_pdf):
             el.wrap(doc_.width, doc_.topMargin)
-            el.drawOn(canvas, doc_.leftMargin, doc_.pagesize[1] - page_config['topMargin'] + 10)
+            el.drawOn(canvas, doc_.leftMargin, doc_.pagesize[1] - 26 * mm)
         canvas.restoreState()
         draw_footer(canvas, doc_, doc_.page, 0, f"Generado: {generado_en.strftime('%d/%m/%Y %H:%M')}", config=config_pdf)
 

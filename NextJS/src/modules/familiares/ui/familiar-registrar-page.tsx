@@ -3,7 +3,7 @@
 /**
  * Página "Agregar Familiar" (/familiares/registrar):
  * Réplica exacta de UI y efectos de crear-familiar.tsx del legado:
- * 1. Búsqueda previa de empleado (EmployeeSearchForm + EmployeeInfoBanner).
+ * 1. Búsqueda previa de empleado (SelectorPersonaCedula).
  * 2. Solo al encontrar al trabajador, despliega el formulario para agregar familiar.
  * 3. Secciones en fieldsets coloreados con leyendas e iconos:
  *    - Datos Personales (border-green-600, Database, switch menor de 9 años, Popover fecha)
@@ -23,11 +23,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useSearchParams } from "next/navigation";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import {
-  CalendarIcon,
-  Contact,
-  Database,
-} from "lucide-react";
+import { CalendarIcon, Contact, Database } from "lucide-react";
 
 import PageLayout from "@/components/layout/page-layout";
 import { CEDULA_FAMILIAR_MAX, maxOrdenHijo } from "../domain/value-objects/cedula-familiar-vo";
@@ -48,8 +44,7 @@ import {
 } from "@/shared/ui/components/select";
 import { Switch } from "@/shared/ui/components/switch";
 import { Textarea } from "@/shared/ui/components/textarea";
-import { EmployeeSearchForm } from "@/shared/components/employee-search-form";
-import { EmployeeInfoBanner } from "@/shared/components/employee-info-banner";
+import { SelectorPersonaCedula } from "@/shared/components/selector-persona-cedula";
 import { getEmpleadoPorCedulaAction } from "@/shared/infrastructure/actions/employee-actions";
 
 import {
@@ -70,7 +65,10 @@ import { FamiliarPerfilSalud } from "./familiar-perfil-salud";
 import { FamiliarPerfilFisico } from "./familiar-perfil-fisico";
 import { FamiliarDocumentos } from "./familiar-documentos";
 import { ID_OTRA_FAMILIAR } from "./catalogo-otra-familiar";
-import { resolverPendientesOtraFamiliar, type PendienteOtraFamiliar } from "./resolver-otra-familiar";
+import {
+  resolverPendientesOtraFamiliar,
+  type PendienteOtraFamiliar,
+} from "./resolver-otra-familiar";
 import { getPasivoResumenAction } from "../infrastructure/actions/pasivos-familiares-actions";
 
 interface EmployeeSummary {
@@ -112,7 +110,7 @@ export default function FamiliarRegistrarPage() {
   // Búsqueda del empleado
   const [employee, setEmployee] = useState<EmployeeSummary | null>(null);
   const [isLoadingSearch, setIsLoadingSearch] = useState(false);
-  const [hasSearched, setHasSearched] = useState(false);
+  const [employeeError, setEmployeeError] = useState<string | null>(null);
 
   // Switch menor de 9 años
   const [down, setDown] = useState(false);
@@ -135,7 +133,7 @@ export default function FamiliarRegistrarPage() {
   const handleSearch = async (cedula: string) => {
     if (!cedula.trim()) return;
     setIsLoadingSearch(true);
-    setHasSearched(true);
+    setEmployeeError(null);
     try {
       const cedulaLimpia = cedula.trim();
       const res = modoPasivo
@@ -150,9 +148,12 @@ export default function FamiliarRegistrarPage() {
         form.setValue("empleadoCedula", res.cedula, { shouldValidate: true });
       } else {
         setEmployee(null);
+        const err = res && "error" in res ? res.error : "No se encontró el trabajador";
+        setEmployeeError(err);
       }
     } catch {
       setEmployee(null);
+      setEmployeeError("Error al consultar el trabajador");
     } finally {
       setIsLoadingSearch(false);
     }
@@ -160,7 +161,7 @@ export default function FamiliarRegistrarPage() {
 
   const clearEmployee = () => {
     setEmployee(null);
-    setHasSearched(false);
+    setEmployeeError(null);
     form.setValue("empleadoCedula", "", { shouldValidate: false });
   };
 
@@ -210,9 +211,10 @@ export default function FamiliarRegistrarPage() {
     setAvisoGeneral(null);
     startTransition(async () => {
       const nacimiento = data.fechaNacimiento ? new Date(data.fechaNacimiento) : null;
-      const edad = nacimiento && !Number.isNaN(nacimiento.getTime())
-        ? Math.floor((Date.now() - nacimiento.getTime()) / (365.25 * 24 * 60 * 60 * 1000))
-        : null;
+      const edad =
+        nacimiento && !Number.isNaN(nacimiento.getTime())
+          ? Math.floor((Date.now() - nacimiento.getTime()) / (365.25 * 24 * 60 * 60 * 1000))
+          : null;
       const requiereOrden = esHijo && edad !== null && edad < 9 && !data.cedulaFamiliar;
       if (requiereOrden && (!data.ordenHijo || data.ordenHijo > maxOrden)) {
         form.setError("ordenHijo", {
@@ -231,14 +233,22 @@ export default function FamiliarRegistrarPage() {
       if (fa) {
         if (fa.carreraId === ID_OTRA_FAMILIAR) {
           pendientes.push({
-            solicitud: { tipo: "carreras", nombre: fa.nuevaCarreraNombre ?? "", padreId: fa.nivelAcademicoId },
+            solicitud: {
+              tipo: "carreras",
+              nombre: fa.nuevaCarreraNombre ?? "",
+              padreId: fa.nivelAcademicoId,
+            },
             faltaNombre: "Debe escribir el nombre de la nueva carrera",
             asignar: (id) => (fa.carreraId = id),
           });
         }
         if (fa.mencionId === ID_OTRA_FAMILIAR) {
           pendientes.push({
-            solicitud: { tipo: "menciones", nombre: fa.nuevaMencionNombre ?? "", padreId: fa.carreraId ?? undefined },
+            solicitud: {
+              tipo: "menciones",
+              nombre: fa.nuevaMencionNombre ?? "",
+              padreId: fa.carreraId ?? undefined,
+            },
             faltaNombre: "Debe escribir el nombre de la nueva mención",
             asignar: (id) => (fa.mencionId = id),
           });
@@ -263,7 +273,7 @@ export default function FamiliarRegistrarPage() {
       const payload: GuardarFamiliarInputDTO = {
         ...(data as GuardarFamiliarInputDTO),
         empleadoCedula: employee?.cedulaidentidad ?? data.empleadoCedula,
-        cedulaFamiliar: down ? null : (data.cedulaFamiliar || null),
+        cedulaFamiliar: down ? null : data.cedulaFamiliar || null,
         formacionAcademica: fa?.nivelAcademicoId
           ? {
               nivelAcademicoId: fa.nivelAcademicoId,
@@ -296,7 +306,8 @@ export default function FamiliarRegistrarPage() {
         const fallo = resultado as { error: string; errores?: Record<string, string[]> };
         // El campo culpable queda en rojo con su mensaje; lo que no tiene campo va al aviso.
         const sinUbicar = aplicarErroresServidor(form, fallo.errores, MAPA_ERRORES_FAMILIAR);
-        const hayCamposMarcados = Object.keys(fallo.errores ?? {}).length > 0 && sinUbicar.length === 0;
+        const hayCamposMarcados =
+          Object.keys(fallo.errores ?? {}).length > 0 && sinUbicar.length === 0;
         const mensaje = sinUbicar.length
           ? sinUbicar.join(" ")
           : hayCamposMarcados
@@ -319,7 +330,11 @@ export default function FamiliarRegistrarPage() {
             }
           }
           if (archivoPartida && esHijo) {
-            const r = await subirDocumentoFamiliarAction(familiarId, "partida_nacimiento", archivoPartida);
+            const r = await subirDocumentoFamiliarAction(
+              familiarId,
+              "partida_nacimiento",
+              archivoPartida,
+            );
             if (r && typeof r === "object" && "error" in r) {
               toast.error(`Error al subir partida de nacimiento: ${r.error}`);
             }
@@ -347,37 +362,44 @@ export default function FamiliarRegistrarPage() {
     <PageLayout title="Agregar Familiar" description="Registre los familiares del empleado">
       <Card className="bg-card">
         <CardContent className="gap-5 bg-card p-6">
-          <div className="flex flex-col gap-4">
-            <EmployeeSearchForm
-              onSearch={handleSearch}
-              compacto
-              titulo={modoPasivo ? "Buscar jubilado o pensionado" : "Buscar trabajador"}
-              ayuda={
-                modoPasivo
-                  ? "Escriba la cédula del pasivo para cargar sus datos y agregar al familiar."
-                  : "Escriba la cédula del trabajador para cargar sus datos y agregar al familiar."
-              }
-              cargando={isLoadingSearch}
-              disabled={isPending}
-            />
-
-            <EmployeeInfoBanner
-              employee={employee}
-              hasSearched={hasSearched}
-              isLoading={isLoadingSearch}
-              onCambiar={clearEmployee}
-              etiqueta={modoPasivo ? "Pasivo seleccionado" : "Trabajador seleccionado"}
-            />
-          </div>
+          <SelectorPersonaCedula
+            persona={
+              employee
+                ? {
+                    nombreCompleto: `${employee.nombres} ${employee.apellidos ?? ""}`.trim(),
+                    cedula: employee.cedulaidentidad,
+                  }
+                : null
+            }
+            buscando={isLoadingSearch}
+            error={employeeError}
+            onBuscar={handleSearch}
+            onCambiar={clearEmployee}
+            disabled={isPending}
+            titulo={modoPasivo ? "Buscar jubilado o pensionado" : "Buscar trabajador"}
+            ayuda={
+              modoPasivo
+                ? "Escriba la cédula del pasivo para cargar sus datos y agregar al familiar."
+                : "Escriba la cédula del trabajador para cargar sus datos y agregar al familiar."
+            }
+            etiquetaSeleccionado={modoPasivo ? "Pasivo seleccionado" : "Trabajador seleccionado"}
+          />
 
           {employee && (
             <div className="mt-6">
               {isPending ? (
                 <Loading promiseMessage="Agregando Familiar" />
               ) : (
-                <form onSubmit={form.handleSubmit(onGuardar, onInvalid)} className="space-y-6" noValidate>
+                <form
+                  onSubmit={form.handleSubmit(onGuardar, onInvalid)}
+                  className="space-y-6"
+                  noValidate
+                >
                   {avisoGeneral && (
-                    <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+                    <p
+                      role="alert"
+                      className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+                    >
                       {avisoGeneral}
                     </p>
                   )}
@@ -407,7 +429,10 @@ export default function FamiliarRegistrarPage() {
                           {...form.register("cedulaFamiliar")}
                         />
                         <div className="flex justify-end items-center gap-2 pt-1">
-                          <Label htmlFor="switch-menor-9" className="text-xs text-muted-foreground cursor-pointer">
+                          <Label
+                            htmlFor="switch-menor-9"
+                            className="text-xs text-muted-foreground cursor-pointer"
+                          >
                             ¿El Familiar Es Menor De 9 años?
                           </Label>
                           <Switch
@@ -508,9 +533,15 @@ export default function FamiliarRegistrarPage() {
                         <Label className="cursor-pointer">Sexo *</Label>
                         <Select
                           value={form.watch("sexoId") ? String(form.watch("sexoId")) : ""}
-                          onValueChange={(val) => form.setValue("sexoId", Number(val), { shouldValidate: true })}
+                          onValueChange={(val) =>
+                            form.setValue("sexoId", Number(val), { shouldValidate: true })
+                          }
                         >
-                          <SelectTrigger id="sexoId" className="w-full truncate" aria-invalid={!!form.formState.errors.sexoId}>
+                          <SelectTrigger
+                            id="sexoId"
+                            className="w-full truncate"
+                            aria-invalid={!!form.formState.errors.sexoId}
+                          >
                             <SelectValue placeholder="Seleccione un Genero" />
                           </SelectTrigger>
                           <SelectContent>
@@ -529,7 +560,10 @@ export default function FamiliarRegistrarPage() {
                       </Field>
 
                       {/* Fecha de Nacimiento */}
-                      <Field data-invalid={!!form.formState.errors.fechaNacimiento} className="flex flex-col grow shrink basis-40">
+                      <Field
+                        data-invalid={!!form.formState.errors.fechaNacimiento}
+                        className="flex flex-col grow shrink basis-40"
+                      >
                         <Label className="cursor-pointer">Fecha de Nacimiento *</Label>
                         <Popover>
                           <PopoverTrigger asChild>
@@ -555,7 +589,9 @@ export default function FamiliarRegistrarPage() {
                                   const yyyy = date.getFullYear();
                                   const mm = String(date.getMonth() + 1).padStart(2, "0");
                                   const dd = String(date.getDate()).padStart(2, "0");
-                                  form.setValue("fechaNacimiento", `${yyyy}-${mm}-${dd}`, { shouldValidate: true });
+                                  form.setValue("fechaNacimiento", `${yyyy}-${mm}-${dd}`, {
+                                    shouldValidate: true,
+                                  });
                                 }
                               }}
                               disabled={(date: Date) =>
@@ -579,13 +615,24 @@ export default function FamiliarRegistrarPage() {
                         Relación Y Parentesco <Contact className="size-5" />
                       </legend>
 
-                      <Field data-invalid={!!form.formState.errors.parentescoId} className={esHijo ? "" : "md:col-span-2"}>
+                      <Field
+                        data-invalid={!!form.formState.errors.parentescoId}
+                        className={esHijo ? "" : "md:col-span-2"}
+                      >
                         <Label className="cursor-pointer">Parentesco *</Label>
                         <Select
-                          value={form.watch("parentescoId") ? String(form.watch("parentescoId")) : ""}
-                          onValueChange={(val) => form.setValue("parentescoId", Number(val), { shouldValidate: true })}
+                          value={
+                            form.watch("parentescoId") ? String(form.watch("parentescoId")) : ""
+                          }
+                          onValueChange={(val) =>
+                            form.setValue("parentescoId", Number(val), { shouldValidate: true })
+                          }
                         >
-                          <SelectTrigger id="parentescoId" className="w-full truncate" aria-invalid={!!form.formState.errors.parentescoId}>
+                          <SelectTrigger
+                            id="parentescoId"
+                            className="w-full truncate"
+                            aria-invalid={!!form.formState.errors.parentescoId}
+                          >
                             <SelectValue placeholder="Seleccione un Parentesco" />
                           </SelectTrigger>
                           <SelectContent>
@@ -604,7 +651,10 @@ export default function FamiliarRegistrarPage() {
                       </Field>
 
                       {esHijo && (
-                        <Field className="col-span-1" data-invalid={!!form.formState.errors.ordenHijo}>
+                        <Field
+                          className="col-span-1"
+                          data-invalid={!!form.formState.errors.ordenHijo}
+                        >
                           <Label className="cursor-pointer">Orden de nacimiento *</Label>
                           <Select
                             disabled={maxOrden === 0}
@@ -629,8 +679,8 @@ export default function FamiliarRegistrarPage() {
                           </Select>
                           {maxOrden === 0 && !form.formState.errors.ordenHijo && (
                             <p className="text-xs text-muted-foreground">
-                              La cédula del titular es demasiado larga para generar la cédula del hijo
-                              menor; registre al hijo con su propia cédula.
+                              La cédula del titular es demasiado larga para generar la cédula del
+                              hijo menor; registre al hijo con su propia cédula.
                             </p>
                           )}
                           {form.formState.errors.ordenHijo && (
@@ -689,7 +739,11 @@ export default function FamiliarRegistrarPage() {
                         className="mt-1 resize-none"
                         {...form.register("observaciones")}
                       />
-                      <ContadorCampo control={form.control} name="observaciones" max={LIMITES_TEXTO.observacion.max} />
+                      <ContadorCampo
+                        control={form.control}
+                        name="observaciones"
+                        max={LIMITES_TEXTO.observacion.max}
+                      />
                     </div>
 
                     {/* FIELDSET 6: DOCUMENTOS */}

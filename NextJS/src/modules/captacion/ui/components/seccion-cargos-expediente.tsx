@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from "@/shared/ui/components/select";
 import { StatusBadge } from "@/shared/ui/components/status-badge";
+import { limpiarTextoMotivo, validarTextoMotivo } from "@/shared/domain/validation/motivo";
 import { VistaCargando, VistaError, VistaVacia } from "@/shared/ui/components/vista-estados";
 import { tienePermiso } from "@/shared/lib/evaluador-iam";
 import {
@@ -386,9 +387,13 @@ function DialogoReasignar({
 
   function guardar() {
     if (!puestoId) return setError("Elija el cargo de destino.");
-    if (!motivo.trim()) return setError("Indique el motivo.");
+    const errorMotivo = validarTextoMotivo(motivo, { min: 1 });
+    if (errorMotivo) return setError(errorMotivo);
     iniciar(async () => {
-      const r = await reasignarPostulacionAction(postulacion.id, { puestoId, motivo });
+      const r = await reasignarPostulacionAction(postulacion.id, {
+        puestoId,
+        motivo: motivo.trim(),
+      });
       if (!r.ok) return setError(r.error);
       toast.success("Cargo reasignado.");
       onGuardado();
@@ -424,7 +429,7 @@ function DialogoReasignar({
               value={motivo}
               maxLength={500}
               className="min-h-20"
-              onChange={(e) => setMotivo(e.target.value)}
+              onChange={(e) => setMotivo(limpiarTextoMotivo(e.target.value))}
             />
           </div>
           {error ? (

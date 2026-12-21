@@ -6,6 +6,7 @@
  * Este módulo se mantiene para consumo directo desde la capa de infraestructura
  * (repo-auth-api) cuando se necesite llamar al login sin pasar por NextAuth.
  */
+import { cookies } from "next/headers";
 import { apiClient } from "@/shared/infrastructure/http/fetcher-api";
 import type { ApiResponse } from "@/shared/types/api-response";
 import type { SesionBackendPayload } from "../mappers/mapper-sesion";
@@ -31,16 +32,23 @@ export async function postLogin(credenciales: {
 }
 
 /**
- * POST al endpoint de logout. El backend blacklistea el refresh token leído
- * de la cookie `dj_refresh` de la petición; como esta llamada viaja
- * autenticada por `Authorization: Bearer` (patrón de `apiClient`, igual que
- * el resto de la app) y no reenvía esa cookie, el backend simplemente no
- * blacklistea un token puntual (`cerrar_sesion(None)`, documentado como
- * best-effort) — la sesión igual queda cerrada porque quien llama borra sus
- * propias cookies `dj_access`/`dj_refresh` y hace `signOut()` de inmediato.
+ * POST al endpoint de logout. Envía el refresh token actual en el cuerpo
+ * (además de viajar sin Authorization para no disparar una renovación previa)
+ * y el backend lo blacklistea antes de limpiar sus cookies. Así el logout local
+ * revoca el refresh aunque el access token ya haya expirado.
  */
 export async function postLogout(): Promise<void> {
-  await apiClient.post<ApiResponse<null>>(AUTH_LOGOUT_PATH, {});
+  let refreshToken: string | undefined;
+  try {
+    refreshToken = (await cookies()).get("dj_refresh")?.value;
+  } catch {
+    refreshToken = undefined;
+  }
+  await apiClient.post<ApiResponse<null>>(
+    AUTH_LOGOUT_PATH,
+    refreshToken ? { refresh: refreshToken } : {},
+    { skipAuth: true },
+  );
 }
 
 /** POST al endpoint de cambio de contraseña; devuelve el mensaje del backend. */
@@ -65,9 +73,7 @@ export async function postSolicitarRecuperacion(
   frontendUrl: string,
 ): Promise<string> {
   if (!frontendUrl) {
-    throw new Error(
-      "No se pudo determinar la dirección del sitio para el enlace de recuperación.",
-    );
+    throw new Error("No se pudo determinar la dirección del sitio para el enlace de recuperación.");
   }
 
   const envelope = await apiClient.post<ApiResponse<null>>(

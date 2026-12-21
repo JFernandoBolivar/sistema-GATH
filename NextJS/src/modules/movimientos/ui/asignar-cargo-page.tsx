@@ -18,8 +18,7 @@ import {
 import { aplicarErroresServidor } from "@/shared/ui/forms/aplicar-errores-servidor";
 import { Combobox } from "@/shared/ui/components/combobox";
 import { Loading } from "@/shared/ui/components/loading";
-import { EmployeeSearchForm } from "@/shared/components/employee-search-form";
-import { EmployeeInfoBanner } from "@/shared/components/employee-info-banner";
+import { SelectorPersonaCedula } from "@/shared/components/selector-persona-cedula";
 import { ContratoInlineForm } from "@/shared/components/contrato-inline-form";
 import { CodeFilterForm } from "./components/code-filter-form";
 import { ErrorCard } from "./components/error-card";
@@ -56,7 +55,9 @@ export function AsignarCargoPage() {
 
   // Catalog state
   const [dependencias, setDependencias] = useState<UnidadOrganizativaCargoDTO[]>([]);
-  const [direccionesGenerales, setDireccionesGenerales] = useState<UnidadOrganizativaCargoDTO[]>([]);
+  const [direccionesGenerales, setDireccionesGenerales] = useState<UnidadOrganizativaCargoDTO[]>(
+    [],
+  );
   const [direccionesLinea, setDireccionesLinea] = useState<UnidadOrganizativaCargoDTO[]>([]);
   const [coordinaciones, setCoordinaciones] = useState<UnidadOrganizativaCargoDTO[]>([]);
   const [tiposNomina, setTiposNomina] = useState<CatalogoCargoItemDTO[]>([]);
@@ -96,10 +97,7 @@ export function AsignarCargoPage() {
     let active = true;
     (async () => {
       try {
-        const [deps, noms] = await Promise.all([
-          getDependenciasAction(),
-          getTiposNominaAction(),
-        ]);
+        const [deps, noms] = await Promise.all([getDependenciasAction(), getTiposNominaAction()]);
         if (!active) return;
         setDependencias(deps);
         setTiposNomina(noms);
@@ -112,7 +110,9 @@ export function AsignarCargoPage() {
         }
       }
     })();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Cascading: watchedDependencia -> direccionesGenerales
@@ -133,7 +133,9 @@ export function AsignarCargoPage() {
       .finally(() => {
         if (active) setIsLoadingDirectionGeneral(false);
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [watchedDependencia, form]);
 
   // Cascading: watchedDireccionGeneral -> direccionesLinea
@@ -153,7 +155,9 @@ export function AsignarCargoPage() {
       .finally(() => {
         if (active) setIsLoadingDirectionLine(false);
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [watchedDireccionGeneral, form]);
 
   // Cascading: watchedDireccionLinea -> coordinaciones
@@ -172,11 +176,17 @@ export function AsignarCargoPage() {
       .finally(() => {
         if (active) setIsLoadingCoordination(false);
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [watchedDireccionLinea, form]);
 
   const onSearch = (values: SchemaFilterFormType) => {
-    if (values.dependencia_id && values.dependencia_id > 0 && (!values.direccion_general_id || values.direccion_general_id === 0)) {
+    if (
+      values.dependencia_id &&
+      values.dependencia_id > 0 &&
+      (!values.direccion_general_id || values.direccion_general_id === 0)
+    ) {
       toast.error("Debe seleccionar una Gerencia u Oficina (Dirección General)");
       return;
     }
@@ -186,8 +196,12 @@ export function AsignarCargoPage() {
         const results = await getCargosVacantesAction({
           dependenciaId: values.dependencia_id ? Number(values.dependencia_id) : undefined,
           tipoNominaId: values.tipo_nomina ? Number(values.tipo_nomina) : undefined,
-          direccionGeneralId: values.direccion_general_id ? Number(values.direccion_general_id) : undefined,
-          direccionLineaId: values.direccion_linea_id ? Number(values.direccion_linea_id) : undefined,
+          direccionGeneralId: values.direccion_general_id
+            ? Number(values.direccion_general_id)
+            : undefined,
+          direccionLineaId: values.direccion_linea_id
+            ? Number(values.direccion_linea_id)
+            : undefined,
           coordinacionId: values.coordinacion_id ? Number(values.coordinacion_id) : undefined,
           codigo: values.codigo?.trim() || undefined,
         });
@@ -218,14 +232,12 @@ export function AsignarCargoPage() {
 
   const [employee, setEmployee] = useState<EmpleadoDTO | null>(null);
   const [isLoadingSearch, setIsLoadingSearch] = useState(false);
-  const [hasSearched, setHasSearched] = useState(false);
   const [employeeError, setEmployeeError] = useState<string | null>(null);
 
   const handleSearchEmployee = async (cedula: string) => {
     const term = cedula.trim();
     if (!term) return;
     setIsLoadingSearch(true);
-    setHasSearched(true);
     setEmployeeError(null);
     try {
       const res = await getEmpleadoPorCedulaAction(term);
@@ -257,7 +269,6 @@ export function AsignarCargoPage() {
 
   const clearEmployee = () => {
     setEmployee(null);
-    setHasSearched(false);
     setEmployeeReady(false);
     setEmployeeError(null);
     formAsig.setValue("employee", "");
@@ -280,7 +291,11 @@ export function AsignarCargoPage() {
           cedula: "employee",
           cargo_id: "code",
         });
-        toast.error(response.errores && sinUbicar.length === 0 ? "Revise los campos marcados en rojo." : response.error);
+        toast.error(
+          response.errores && sinUbicar.length === 0
+            ? "Revise los campos marcados en rojo."
+            : response.error,
+        );
       } else {
         toast.success("Código asignado exitosamente");
         clearEmployee();
@@ -299,27 +314,22 @@ export function AsignarCargoPage() {
       ) : (
         <Card className="bg-card">
           <CardContent className="flex flex-col gap-5">
-            <EmployeeSearchForm
-              onSearch={handleSearchEmployee}
-              cargando={isLoadingSearch}
-              error={employeeError}
-            />
-
-            <EmployeeInfoBanner
-              employee={
+            <SelectorPersonaCedula
+              persona={
                 employee
                   ? {
-                      nombres: employee.nombres,
-                      apellidos: employee.apellidos,
-                      cedulaidentidad: employee.cedula,
+                      nombreCompleto: `${employee.nombres} ${employee.apellidos}`.trim(),
                       cedula: employee.cedula,
                     }
                   : null
               }
-              hasSearched={hasSearched}
-              isLoading={isLoadingSearch}
+              buscando={isLoadingSearch}
+              error={employeeError}
+              onBuscar={handleSearchEmployee}
               onCambiar={clearEmployee}
-              errorMessage={employeeError ?? undefined}
+              titulo="Trabajador a asignar código"
+              ayuda="Escriba la cédula del trabajador para cargar su expediente y asignar el código."
+              etiquetaSeleccionado="Trabajador seleccionado"
             />
 
             <ContratoInlineForm
@@ -363,9 +373,7 @@ export function AsignarCargoPage() {
                             name="code"
                             render={({ field }) => (
                               <FormItem>
-                                <FormLabel>
-                                  Listado De Codigos Disponibles *
-                                </FormLabel>
+                                <FormLabel>Listado De Codigos Disponibles *</FormLabel>
                                 <FormControl>
                                   <Combobox
                                     options={codeList.map((codes) => ({
@@ -388,42 +396,18 @@ export function AsignarCargoPage() {
 
                           {selectedCode && (
                             <div className="rounded-sm border-2 border-success/40 bg-success-soft p-4 mt-4 space-y-1 text-sm break-words">
-                              <p>
-                                D / G / O:{" "}
-                                {selectedCode.direccionGeneralNombre ?? "N/A"}
-                              </p>
+                              <p>D / G / O: {selectedCode.direccionGeneralNombre ?? "N/A"}</p>
                               <p>
                                 División / Coordinación:{" "}
                                 {selectedCode.direccionLineaNombre ?? "N/A"}
                               </p>
-                              <p>
-                                Coordinación:{" "}
-                                {selectedCode.coordinacionNombre ?? "N/A"}
-                              </p>
-                              <p>
-                                Organismo Adscrito:{" "}
-                                {selectedCode.organismoNombre ?? "N/A"}
-                              </p>
-                              <p>
-                                Grado:{" "}
-                                {selectedCode.gradoNombre ?? "N/A"}
-                              </p>
-                              <p>
-                                Cargo:{" "}
-                                {selectedCode.denominacionNombre}
-                              </p>
-                              <p>
-                                Cargo Específico:{" "}
-                                {selectedCode.especificaNombre}
-                              </p>
-                              <p>
-                                Estatus:{" "}
-                                {selectedCode.estatusNombre}
-                              </p>
-                              <p>
-                                Tipo De Nomina:{" "}
-                                {selectedCode.tipoNominaNombre}
-                              </p>
+                              <p>Coordinación: {selectedCode.coordinacionNombre ?? "N/A"}</p>
+                              <p>Organismo Adscrito: {selectedCode.organismoNombre ?? "N/A"}</p>
+                              <p>Grado: {selectedCode.gradoNombre ?? "N/A"}</p>
+                              <p>Cargo: {selectedCode.denominacionNombre}</p>
+                              <p>Cargo Específico: {selectedCode.especificaNombre}</p>
+                              <p>Estatus: {selectedCode.estatusNombre}</p>
+                              <p>Tipo De Nomina: {selectedCode.tipoNominaNombre}</p>
                             </div>
                           )}
 

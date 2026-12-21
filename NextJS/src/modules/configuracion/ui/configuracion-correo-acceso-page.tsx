@@ -28,16 +28,11 @@ import {
 } from "lucide-react";
 
 import PageLayout from "@/components/layout/page-layout";
+import { limpiarTextoMotivo, validarTextoMotivo } from "@/shared/domain/validation/motivo";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -48,11 +43,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -242,8 +233,9 @@ export function ConfiguracionCorreoAccesoPage() {
 
   const handleAplicarLote = async () => {
     const motivoLimpio = motivoAplicacion.trim();
-    if (motivoLimpio.length < 5) {
-      setErrorMotivo("El motivo es obligatorio y debe tener al menos 5 caracteres.");
+    const errorMotivoAplicacion = validarTextoMotivo(motivoLimpio, { min: 5 });
+    if (errorMotivoAplicacion) {
+      setErrorMotivo(errorMotivoAplicacion);
       return;
     }
     setErrorMotivo(null);
@@ -352,7 +344,8 @@ export function ConfiguracionCorreoAccesoPage() {
                       </button>
                     </PopoverTrigger>
                     <PopoverContent side="top" className="max-w-xs text-xs">
-                      El correo institucional es la fuente recomendada. Si no posee correo institucional, se puede configurar correo alternativo o el de la ficha.
+                      El correo institucional es la fuente recomendada. Si no posee correo
+                      institucional, se puede configurar correo alternativo o el de la ficha.
                     </PopoverContent>
                   </Popover>
                 </div>
@@ -375,7 +368,8 @@ export function ConfiguracionCorreoAccesoPage() {
               </div>
 
               <div className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
-                Aplica a la asignación de cuentas durante la sincronización diaria y al registrar correos nuevos.
+                Aplica a la asignación de cuentas durante la sincronización diaria y al registrar
+                correos nuevos.
               </div>
             </CardContent>
           </Card>
@@ -415,7 +409,8 @@ export function ConfiguracionCorreoAccesoPage() {
                       </button>
                     </PopoverTrigger>
                     <PopoverContent side="top" className="max-w-xs text-xs">
-                      El correo principal es el que inicia sesión. El alternativo se utiliza para contacto y notificación de constancias de fe de vida.
+                      El correo principal es el que inicia sesión. El alternativo se utiliza para
+                      contacto y notificación de constancias de fe de vida.
                     </PopoverContent>
                   </Popover>
                 </div>
@@ -441,7 +436,8 @@ export function ConfiguracionCorreoAccesoPage() {
               </div>
 
               <div className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
-                La validación de la fe de vida no altera las credenciales a menos que se aplique una política en lote.
+                La validación de la fe de vida no altera las credenciales a menos que se aplique una
+                política en lote.
               </div>
             </CardContent>
           </Card>
@@ -473,7 +469,8 @@ export function ConfiguracionCorreoAccesoPage() {
                       </button>
                     </PopoverTrigger>
                     <PopoverContent side="top" className="max-w-xs text-xs">
-                      Si se selecciona dejar sin cuenta, el trabajador aparecerá en la lista de sincronización pendiente hasta que RRHH cargue su dirección.
+                      Si se selecciona dejar sin cuenta, el trabajador aparecerá en la lista de
+                      sincronización pendiente hasta que RRHH cargue su dirección.
                     </PopoverContent>
                   </Popover>
                 </div>
@@ -502,7 +499,8 @@ export function ConfiguracionCorreoAccesoPage() {
                     Notificar al aplicar masivo
                   </Label>
                   <p className="text-[11px] text-muted-foreground">
-                    Envía notificación de bienvenida o cambio al correo asignado durante lotes masivos.
+                    Envía notificación de bienvenida o cambio al correo asignado durante lotes
+                    masivos.
                   </p>
                 </div>
                 <Switch
@@ -541,7 +539,8 @@ export function ConfiguracionCorreoAccesoPage() {
                 Aplicación en lote guiada
               </CardTitle>
               <CardDescription className="text-xs">
-                Aplica la política de acceso de forma masiva a un grupo de trabajadores en 3 pasos auditados.
+                Aplica la política de acceso de forma masiva a un grupo de trabajadores en 3 pasos
+                auditados.
               </CardDescription>
             </div>
             {puedeEditar && (
@@ -577,7 +576,8 @@ export function ConfiguracionCorreoAccesoPage() {
                   Elegir grupo
                 </div>
                 <p className="text-muted-foreground text-[11px]">
-                  Selecciona Activos o Pasivos e indica si deseas respetar o sobrescribir excepciones.
+                  Selecciona Activos o Pasivos e indica si deseas respetar o sobrescribir
+                  excepciones.
                 </p>
               </div>
               <div className="rounded-lg border bg-background p-3 space-y-1">
@@ -588,7 +588,8 @@ export function ConfiguracionCorreoAccesoPage() {
                   Vista previa y Excel
                 </div>
                 <p className="text-muted-foreground text-[11px]">
-                  Revisa el impacto en pantalla y descarga el informe Excel oficial generado por el servidor.
+                  Revisa el impacto en pantalla y descarga el informe Excel oficial generado por el
+                  servidor.
                 </p>
               </div>
               <div className="rounded-lg border bg-background p-3 space-y-1">
@@ -599,7 +600,8 @@ export function ConfiguracionCorreoAccesoPage() {
                   Confirmación auditada
                 </div>
                 <p className="text-muted-foreground text-[11px]">
-                  Ingresa el motivo justificado y confirma la actualización general con registro en bitácora.
+                  Ingresa el motivo justificado y confirma la actualización general con registro en
+                  bitácora.
                 </p>
               </div>
             </div>
@@ -613,7 +615,8 @@ export function ConfiguracionCorreoAccesoPage() {
           <DialogHeader>
             <div className="flex items-center justify-between pr-6">
               <DialogTitle className="text-base font-semibold">
-                Aplicación en lote: {grupoSeleccionado === "pasivos" ? "Personal Pasivo" : "Personal Activo"}
+                Aplicación en lote:{" "}
+                {grupoSeleccionado === "pasivos" ? "Personal Pasivo" : "Personal Activo"}
               </DialogTitle>
               {/* Stepper visual 1-2-3 */}
               <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -649,9 +652,11 @@ export function ConfiguracionCorreoAccesoPage() {
               </div>
             </div>
             <DialogDescription className="text-xs">
-              {pasoLote === 1 && "Paso 1: Selecciona la población objetivo y las reglas de excepción manual."}
+              {pasoLote === 1 &&
+                "Paso 1: Selecciona la población objetivo y las reglas de excepción manual."}
               {pasoLote === 2 && "Paso 2: Inspecciona el resumen de cambios e impactos calculados."}
-              {pasoLote === 3 && "Paso 3: Justifica la operación y aplica las modificaciones de manera irreversible."}
+              {pasoLote === 3 &&
+                "Paso 3: Justifica la operación y aplica las modificaciones de manera irreversible."}
             </DialogDescription>
           </DialogHeader>
 
@@ -670,7 +675,9 @@ export function ConfiguracionCorreoAccesoPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="pasivos">Personal Pasivo (Jubilados / Pensionados)</SelectItem>
+                    <SelectItem value="pasivos">
+                      Personal Pasivo (Jubilados / Pensionados)
+                    </SelectItem>
                     <SelectItem value="activos">Personal Activo</SelectItem>
                   </SelectContent>
                 </Select>
@@ -682,7 +689,8 @@ export function ConfiguracionCorreoAccesoPage() {
                     Incluir excepciones manuales
                   </Label>
                   <p className="text-[11px] text-muted-foreground">
-                    Si se activa, sobrescribe las cuentas configuradas individualmente desde Gestión del Sistema.
+                    Si se activa, sobrescribe las cuentas configuradas individualmente desde Gestión
+                    del Sistema.
                   </p>
                 </div>
                 <Switch
@@ -702,7 +710,8 @@ export function ConfiguracionCorreoAccesoPage() {
                       ? politica.politica_pasivos
                       : politica.politica_activos}
                   </strong>
-                  . En el siguiente paso podrás revisar cada cuenta antes de alterar registros en base de datos.
+                  . En el siguiente paso podrás revisar cada cuenta antes de alterar registros en
+                  base de datos.
                 </AlertDescription>
               </Alert>
             </div>
@@ -714,7 +723,9 @@ export function ConfiguracionCorreoAccesoPage() {
               {cargandoVistaPrevia ? (
                 <div className="flex h-56 flex-col items-center justify-center gap-2">
                   <RefreshCw className="size-7 animate-spin text-primary" />
-                  <span className="text-xs text-muted-foreground">Calculando vista previa oficial...</span>
+                  <span className="text-xs text-muted-foreground">
+                    Calculando vista previa oficial...
+                  </span>
                 </div>
               ) : vistaPrevia ? (
                 <>
@@ -751,7 +762,8 @@ export function ConfiguracionCorreoAccesoPage() {
                   {/* Barra de acción: Descarga Excel oficial */}
                   <div className="flex items-center justify-between border-y py-2">
                     <span className="text-xs text-muted-foreground">
-                      Mostrando muestra representativa ({vistaPrevia.items.slice(0, 50).length} de {vistaPrevia.items.length})
+                      Mostrando muestra representativa ({vistaPrevia.items.slice(0, 50).length} de{" "}
+                      {vistaPrevia.items.length})
                     </span>
                     <Button
                       variant="outline"
@@ -826,7 +838,8 @@ export function ConfiguracionCorreoAccesoPage() {
                 </AlertTitle>
                 <AlertDescription className="text-[11px] text-amber-800 dark:text-amber-300">
                   Se actualizarán <strong>{vistaPrevia?.cambian ?? 0} cuentas</strong> de{" "}
-                  {grupoSeleccionado === "pasivos" ? "personal pasivo" : "personal activo"}. Esta operación queda registrada en la bitácora del sistema con tu usuario.
+                  {grupoSeleccionado === "pasivos" ? "personal pasivo" : "personal activo"}. Esta
+                  operación queda registrada en la bitácora del sistema con tu usuario.
                 </AlertDescription>
               </Alert>
 
@@ -838,16 +851,14 @@ export function ConfiguracionCorreoAccesoPage() {
                   id="motivo-aplicacion"
                   value={motivoAplicacion}
                   onChange={(e) => {
-                    setMotivoAplicacion(e.target.value);
+                    setMotivoAplicacion(limpiarTextoMotivo(e.target.value));
                     if (errorMotivo) setErrorMotivo(null);
                   }}
                   placeholder="Ej.: Actualización según resolución institucional RRHH-2026 (mín. 5 car.)"
                   maxLength={250}
                   className={`text-xs ${errorMotivo ? "border-destructive" : ""}`}
                 />
-                {errorMotivo && (
-                  <p className="text-xs text-destructive">{errorMotivo}</p>
-                )}
+                {errorMotivo && <p className="text-xs text-destructive">{errorMotivo}</p>}
               </div>
             </div>
           )}
@@ -888,11 +899,7 @@ export function ConfiguracionCorreoAccesoPage() {
                 <Button
                   size="sm"
                   onClick={irAPaso3Confirmacion}
-                  disabled={
-                    cargandoVistaPrevia ||
-                    !vistaPrevia ||
-                    vistaPrevia.cambian === 0
-                  }
+                  disabled={cargandoVistaPrevia || !vistaPrevia || vistaPrevia.cambian === 0}
                 >
                   Siguiente: Confirmar
                   <ArrowRight className="ml-1.5 size-3.5" />
@@ -903,7 +910,9 @@ export function ConfiguracionCorreoAccesoPage() {
                 <Button
                   size="sm"
                   onClick={handleAplicarLote}
-                  disabled={aplicandoLote || motivoAplicacion.trim().length < 5}
+                  disabled={
+                    aplicandoLote || Boolean(validarTextoMotivo(motivoAplicacion, { min: 5 }))
+                  }
                 >
                   {aplicandoLote ? (
                     <>

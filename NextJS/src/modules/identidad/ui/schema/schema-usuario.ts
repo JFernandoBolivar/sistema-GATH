@@ -2,7 +2,12 @@
  * Schemas Zod del módulo identidad (Regla R7). Mensajes y formatos
  * centralizados en `@/shared/domain/validation` — cero regex inline.
  */
-import { LIMITES_TEXTO, textoLibreOpcional, textoLibreRequerido } from "@/shared/validation/limites-texto";
+import {
+  LIMITES_TEXTO,
+  motivoOpcional,
+  motivoRequerido,
+  textoLibreOpcional,
+} from "@/shared/validation/limites-texto";
 import { z } from "zod";
 import { ERROR, REGEX } from "@/shared/domain/validation";
 
@@ -55,32 +60,32 @@ export const registrarUsuarioSchema = z.object({
 /** Edición de rol (D4/M2: la contraseña no se cambia por este endpoint). */
 export const editarUsuarioSchema = z.object({
   rolId: z.number().int().positive().optional().nullable(),
-  motivo: textoLibreOpcional("El motivo", LIMITES_TEXTO.motivo).optional(),
+  motivo: motivoOpcional("El motivo"),
 });
 
 /** Cambio de estado (D4: motivo obligatorio). */
 export const cambiarEstadoUsuarioSchema = z.object({
   isActive: z.boolean(),
-  motivo: textoLibreRequerido("El motivo", LIMITES_TEXTO.motivo),
+  motivo: motivoRequerido("El motivo"),
 });
 
 /** Overrides individuales (D4: motivo obligatorio). */
 export const guardarOverridesSchema = z.object({
   allow: z.array(z.string().trim().min(1).max(100)).max(500),
   deny: z.array(z.string().trim().min(1).max(100)).max(500),
-  motivo: textoLibreRequerido("El motivo", LIMITES_TEXTO.motivo),
+  motivo: motivoRequerido("El motivo"),
 });
 
 /** Matriz de permisos (D4: confirmación y motivo). */
 export const guardarMatrizSchema = z.object({
   rolId: z.number().int().positive({ message: "Rol inválido" }),
   permisos: z.array(z.string().trim().min(1).max(100)).max(500),
-  motivo: textoLibreRequerido("El motivo", LIMITES_TEXTO.motivo),
+  motivo: motivoRequerido("El motivo"),
 });
 
 /** «Restablecer acceso» (A1): motivo obligatorio para la auditoría. */
 export const restablecerAccesoSchema = z.object({
-  motivo: textoLibreRequerido("El motivo", LIMITES_TEXTO.motivo),
+  motivo: motivoRequerido("El motivo"),
 });
 
 /** Correo de acceso (D8/A2). */
@@ -94,7 +99,7 @@ export const cambiarCorreoAccesoSchema = z
       .max(254, ERROR.MAX_LENGTH(254))
       .optional()
       .or(z.literal("")),
-    motivo: textoLibreRequerido("El motivo", LIMITES_TEXTO.motivo),
+    motivo: motivoRequerido("El motivo"),
   })
   .refine((v) => v.fuente !== "OTRO" || !!v.correo, {
     message: "Indique el correo cuando la fuente es OTRO",
@@ -122,12 +127,10 @@ export const usuarioIdSchema = z.object({
 
 /** Alta/edición de rol del catálogo (zero-trust R7). */
 export const rolSchema = z.object({
-  nombreVisible: z
-    .string()
-    .trim()
-    .min(2, ERROR.MIN_LENGTH(2))
-    .max(100, ERROR.MAX_LENGTH(100)),
-  descripcionRol: textoLibreOpcional("La descripción", LIMITES_TEXTO.observacion).optional().nullable(),
+  nombreVisible: z.string().trim().min(2, ERROR.MIN_LENGTH(2)).max(100, ERROR.MAX_LENGTH(100)),
+  descripcionRol: textoLibreOpcional("La descripción", LIMITES_TEXTO.observacion)
+    .optional()
+    .nullable(),
 });
 
 /** Identificador de rol (zero-trust R7). */

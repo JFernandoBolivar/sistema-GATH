@@ -13,6 +13,7 @@ import { Button } from "@/shared/ui/components/button";
 import { Card, CardContent } from "@/shared/ui/components/card";
 import { Input } from "@/shared/ui/components/input";
 import { Label } from "@/shared/ui/components/label";
+import { limpiarTextoMotivo, validarTextoMotivo } from "@/shared/domain/validation/motivo";
 import { getEmpleadoPorCedulaAction } from "@/modules/personal/infrastructure/actions/personal-actions";
 import { getPasivoPorCedulaAction } from "@/modules/pasivos/infrastructure/actions/pasivos-actions";
 import { cambiarCorreoAccesoAction } from "../infrastructure/actions/usuario-actions";
@@ -60,7 +61,8 @@ export function CuentaInexistente({ cedula, puedeCrear, onCreada }: Props) {
           };
           const tieneAsignacionPasiva = Boolean(
             e.asignaciones?.some((a) => {
-              const str = `${a.tipoPersonalNombre ?? ""} ${a.tipoNomina ?? ""} ${a.denominacionCargo ?? ""} ${a.estatus ?? ""}`.toUpperCase();
+              const str =
+                `${a.tipoPersonalNombre ?? ""} ${a.tipoNomina ?? ""} ${a.denominacionCargo ?? ""} ${a.estatus ?? ""}`.toUpperCase();
               return (
                 str.includes("PASIVO") ||
                 str.includes("JUBILAD") ||
@@ -70,7 +72,8 @@ export function CuentaInexistente({ cedula, puedeCrear, onCreada }: Props) {
             }),
           );
           const esPasivo = Boolean(
-            (rPasivo && typeof rPasivo === "object" && !("error" in rPasivo)) || tieneAsignacionPasiva,
+            (rPasivo && typeof rPasivo === "object" && !("error" in rPasivo)) ||
+            tieneAsignacionPasiva,
           );
           setTrabajador({
             nombres: e.nombres ?? "",
@@ -103,7 +106,7 @@ export function CuentaInexistente({ cedula, puedeCrear, onCreada }: Props) {
   }
 
   const nombre = `${trabajador.nombres} ${trabajador.apellidos}`.trim();
-  const motivoValido = motivo.trim().length >= 10;
+  const motivoValido = !validarTextoMotivo(motivo);
 
   // El correo alternativo no da acceso: solo el principal (`Employee.correo`) habilita la cuenta.
   const correoUtilizable = trabajador.correo
@@ -170,14 +173,16 @@ export function CuentaInexistente({ cedula, puedeCrear, onCreada }: Props) {
                 maxLength={500}
                 value={motivo}
                 onChange={(e) => {
-                  setMotivo(e.target.value);
+                  setMotivo(limpiarTextoMotivo(e.target.value));
                   setErrorMotivo(null);
                 }}
                 disabled={creando}
                 aria-invalid={!!errorMotivo}
               />
               {errorMotivo && (
-                <p role="alert" className="text-sm text-destructive">{errorMotivo}</p>
+                <p role="alert" className="text-sm text-destructive">
+                  {errorMotivo}
+                </p>
               )}
             </div>
             <Button type="button" onClick={crear} disabled={!motivoValido || creando}>

@@ -144,7 +144,10 @@ def create_header(titulo: str, width, config: dict | None = None, mostrar_instit
 
     if es_generico:
         logo_izq = logo_der = None
-        header_text = f"<font size='11'><b>{TITULO_GENERICO}</b></font><br/><font size='11'><b><br/>{titulo.upper()}</b></font>"
+        header_text = (
+            f"<font size='11'><b>{TITULO_GENERICO}</b></font><br/>"
+            f"<font size='14'><b><br/>{titulo.upper()}</b></font>"
+        )
     else:
         logo_izq = _imagen_o_asset(config.get('logo_principal_bytes') if config else None, 'logo01.png')
         logo_der = _imagen_o_asset(config.get('logo_secundario_bytes') if config else None, 'logo02.png')
@@ -161,9 +164,10 @@ def create_header(titulo: str, width, config: dict | None = None, mostrar_instit
             corte = linea_empresa.rfind('(')
             linea_empresa = f"{linea_empresa[:corte].rstrip()} <br/> {linea_empresa[corte:]}"
         header_text = (
-            f"<font size='9'><b>{linea_empresa}</b></font><br/><font size='11'><b>{titulo.upper()}</b></font>"
+            f"<font size='9'><b>{linea_empresa}</b></font><br/>"
+            f"<font size='14'><b>{titulo.upper()}</b></font>"
             if mostrar_institucion
-            else f"<font size='11'><b>{titulo.upper()}</b></font>"
+            else f"<font size='14'><b>{titulo.upper()}</b></font>"
         )
 
     fila = []
@@ -224,8 +228,10 @@ def create_stats_box(stats: dict, width=None) -> Table | Spacer:
     styles = get_paragraph_styles()
     cells = []
     for label, value in stats.items():
-        cell_content = f"<b>{label}</b><br/><font size='10'>{value}</font>"
-        cells.append(Paragraph(cell_content, styles['CenterSmall']))
+        cells.append([
+            Paragraph(f"<b>{escape(str(label))}</b>", styles['StatsLabel']),
+            Paragraph(escape(str(value)), styles['StatsValue']),
+        ])
 
     if not cells:
         return Spacer(1, 0)
@@ -243,8 +249,8 @@ def create_stats_box(stats: dict, width=None) -> Table | Spacer:
         ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
         ('LEFTPADDING', (0, 0), (-1, -1), 10),
         ('RIGHTPADDING', (0, 0), (-1, -1), 10),
-        ('TOPPADDING', (0, 0), (-1, -1), 6),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+        ('TOPPADDING', (0, 0), (-1, -1), 8),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
         ('BOX', (0, 0), (-1, -1), 0.5, COLORS['border']),
     ]))
     return table
@@ -282,6 +288,19 @@ _ESTILOS_POR_ALINEACION = {
     'center': 'TableCellCenter',
     'right': 'TableCellRight',
 }
+
+
+class TablaReporte(Table):
+    """Tabla que nunca deja sólo el encabezado al pie de una página."""
+
+    def split(self, availWidth, availHeight):
+        partes = super().split(availWidth, availHeight)
+        if len(partes) == 2:
+            primera, resto = partes
+            filas_primera = getattr(primera, '_cellvalues', [])
+            if len(filas_primera) <= getattr(self, 'repeatRows', 0):
+                return [resto]
+        return partes
 
 
 def create_data_table(
@@ -331,8 +350,8 @@ def create_data_table(
         filas_datos.append(celdas)
 
     datos_tabla = [fila_encabezado] + filas_datos
-    tabla = Table(
-        datos_tabla, colWidths=col_widths, repeatRows=1, splitByRow=1, splitInRow=1,
+    tabla = TablaReporte(
+        datos_tabla, colWidths=col_widths, repeatRows=1, splitByRow=1, splitInRow=0,
     )
     estilo = get_table_style()
     for i in range(1, len(datos_tabla)):

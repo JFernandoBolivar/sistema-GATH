@@ -6,6 +6,7 @@ import useSWR from "swr";
 import { toast } from "sonner";
 import {
   AlertCircle,
+  ArrowLeftRight,
   ArrowRight,
   Award,
   Eye,
@@ -16,6 +17,7 @@ import {
   RotateCw,
   Search,
   User,
+  UserSearch,
   X,
 } from "lucide-react";
 
@@ -29,6 +31,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { limpiarTextoMotivo, validarTextoMotivo } from "@/shared/domain/validation/motivo";
 import { formatearFecha } from "@/shared/lib/formato-fecha";
 import {
   Select,
@@ -46,7 +49,11 @@ import {
   getPlantillasCarnetAction,
 } from "../../infrastructure/actions/carnetizacion-actions";
 import type { EmployeeCarnet, MotivoOption, PlantillaCarnet } from "../../domain/entities/carnet";
-import { etiquetaCondicion, etiquetaEstadoFisico, puedeEmitirCarnet } from "../../domain/entities/carnet";
+import {
+  etiquetaCondicion,
+  etiquetaEstadoFisico,
+  puedeEmitirCarnet,
+} from "../../domain/entities/carnet";
 import { CicloCarnetAcciones } from "../components/ciclo-carnet-acciones";
 
 function truncarNombre(nombreCompleto: string): string {
@@ -55,6 +62,12 @@ function truncarNombre(nombreCompleto: string): string {
   const nombres = partes.slice(0, 2);
   const apellidos = partes.slice(-2);
   return [...nombres, ...apellidos].join(" ");
+}
+
+function inicialesPersona(nombreCompleto: string): string {
+  const partes = nombreCompleto.trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return "?";
+  return (partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : "")).toUpperCase();
 }
 
 function downloadPdfBase64(base64: string, filename: string) {
@@ -165,11 +178,11 @@ export function ConsolaEmisionView() {
   // T2: si la persona ya tiene un carnet vigente hay que indicar el motivo.
   const tieneCarnetVigente = Boolean(trabajadorSeleccionado?.tiene_carnet);
   const requiereDetalleReemision = motivoReemision === "OTRO";
+  const errorDetalleReemision = requiereDetalleReemision
+    ? validarTextoMotivo(detalleReemision, { etiqueta: "El detalle" })
+    : null;
   const reemisionCompleta =
-    !tieneCarnetVigente ||
-    (Boolean(motivoReemision) &&
-      (!requiereDetalleReemision ||
-        detalleReemision.trim().length >= DETALLE_REEMISION_MIN));
+    !tieneCarnetVigente || (Boolean(motivoReemision) && !errorDetalleReemision);
   const fechaCarnetVigente = trabajadorSeleccionado?.carnet_activo_emitido_en
     ? formatearFecha(trabajadorSeleccionado.carnet_activo_emitido_en)
     : null;
@@ -180,7 +193,9 @@ export function ConsolaEmisionView() {
     if (cedulaParam && (!trabajadorSeleccionado || trabajadorSeleccionado.cedula !== cedulaParam)) {
       buscarPersonalCarnetAction(cedulaParam).then((lista) => {
         if (activo && Array.isArray(lista) && lista.length > 0) {
-          const match = (lista as EmployeeCarnet[]).find((e) => e.cedula === cedulaParam) || (lista[0] as EmployeeCarnet);
+          const match =
+            (lista as EmployeeCarnet[]).find((e) => e.cedula === cedulaParam) ||
+            (lista[0] as EmployeeCarnet);
           setTrabajadorSeleccionado(match);
         }
       });
@@ -195,7 +210,9 @@ export function ConsolaEmisionView() {
     const lista = await buscarPersonalCarnetAction(cedula);
     const actualizado = Array.isArray(lista) ? lista.find((e) => e.cedula === cedula) : undefined;
     if (actualizado) {
-      setTrabajadorSeleccionado((prev) => (prev && prev.cedula === cedula ? { ...prev, ...actualizado } : prev));
+      setTrabajadorSeleccionado((prev) =>
+        prev && prev.cedula === cedula ? { ...prev, ...actualizado } : prev,
+      );
     }
   }, []);
 
@@ -233,7 +250,10 @@ export function ConsolaEmisionView() {
       setVistaPreviaReversoRaster("");
       return;
     }
-    void solicitarVistaPrevia(trabajadorSeleccionado.cedula, trabajadorSeleccionado.nombre_completo);
+    void solicitarVistaPrevia(
+      trabajadorSeleccionado.cedula,
+      trabajadorSeleccionado.nombre_completo,
+    );
   }, [trabajadorSeleccionado, solicitarVistaPrevia]);
 
   // Filtrado rápido sobre los resultados
@@ -245,12 +265,16 @@ export function ConsolaEmisionView() {
     }
     if (filtroRapido === "activos") {
       return list.filter(
-        (e) => !e.cargo?.toLowerCase().includes("jubilad") && !e.departamento?.toLowerCase().includes("pasiv"),
+        (e) =>
+          !e.cargo?.toLowerCase().includes("jubilad") &&
+          !e.departamento?.toLowerCase().includes("pasiv"),
       );
     }
     if (filtroRapido === "pasivos") {
       return list.filter(
-        (e) => e.cargo?.toLowerCase().includes("jubilad") || e.departamento?.toLowerCase().includes("pasiv"),
+        (e) =>
+          e.cargo?.toLowerCase().includes("jubilad") ||
+          e.departamento?.toLowerCase().includes("pasiv"),
       );
     }
     return list;
@@ -318,9 +342,7 @@ export function ConsolaEmisionView() {
           {
             motivoReemision: tieneCarnetVigente ? motivoReemision : undefined,
             detalle:
-              tieneCarnetVigente && requiereDetalleReemision
-                ? detalleReemision.trim()
-                : undefined,
+              tieneCarnetVigente && requiereDetalleReemision ? detalleReemision.trim() : undefined,
             observaciones: observaciones.trim() || undefined,
             formato: formatoImprenta ? "imprenta" : undefined,
           },
@@ -379,36 +401,113 @@ export function ConsolaEmisionView() {
           </div>
         </div>
 
-        {/* 1. Barra de Búsqueda Viva Universal */}
-        <Card className="border-border/60 shadow-sm bg-card">
-          <CardContent className="p-4 space-y-3">
-            <div className="relative">
-              <Search
-                className="size-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+        {/* 1. Buscador de trabajador o titular seleccionado */}
+        {trabajadorSeleccionado ? (
+          <section
+            aria-label="Trabajador seleccionado"
+            className="rounded-xl border bg-muted/30 p-4 sm:p-5"
+          >
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <div
                 aria-hidden="true"
-              />
-              <Input
-                type="search"
-                value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value.slice(0, 60))}
-                placeholder="Buscar por cédula, nombre o código de cargo (ej. 18456789 o Bolívar)..."
-                className="h-11 pl-11 pr-10 text-sm bg-background border-input [&::-webkit-search-cancel-button]:hidden [&::-ms-clear]:hidden"
-                aria-label="Buscar personal para emisión de carnet"
-              />
-              {busqueda.length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleLimpiarSeleccion}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1 rounded-md"
-                  aria-label="Limpiar búsqueda"
-                >
-                  <X className="size-4" />
-                </button>
-              )}
+                className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary/10 text-lg font-semibold text-primary"
+              >
+                {inicialesPersona(trabajadorSeleccionado.nombre_completo)}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Trabajador seleccionado
+                </p>
+                <p className="break-words text-lg font-semibold leading-tight">
+                  {trabajadorSeleccionado.nombre_completo}
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                  <span>
+                    C.I.{" "}
+                    <span className="font-medium text-foreground">
+                      {trabajadorSeleccionado.cedula}
+                    </span>
+                  </span>
+                  <Badge variant="secondary">
+                    {etiquetaCondicion(trabajadorSeleccionado.condicion)}
+                  </Badge>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleLimpiarSeleccion}
+                className="w-full sm:w-auto"
+              >
+                <ArrowLeftRight className="size-4" aria-hidden="true" />
+                Cambiar
+              </Button>
+            </div>
+          </section>
+        ) : (
+          <section
+            aria-label="Buscar trabajador"
+            className="rounded-xl border bg-muted/30 p-4 sm:p-6"
+          >
+            <div className="mb-4 flex items-start gap-3">
+              <span
+                aria-hidden="true"
+                className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
+              >
+                <UserSearch className="size-5" />
+              </span>
+              <div className="min-w-0">
+                <Label htmlFor="buscar-personal-carnet" className="text-base font-semibold">
+                  Buscar trabajador
+                </Label>
+                <p className="text-sm text-muted-foreground">
+                  Escriba la cédula, el nombre o el código de cargo para localizar al titular.
+                </p>
+              </div>
+            </div>
+
+            <div role="search" className="flex flex-col gap-2 sm:flex-row">
+              <div className="relative flex-1">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <Input
+                  id="buscar-personal-carnet"
+                  type="search"
+                  value={busqueda}
+                  onChange={(e) => setBusqueda(e.target.value.slice(0, 60))}
+                  placeholder="Buscar por cédula, nombre o código de cargo (ej. 18456789 o Bolívar)..."
+                  className="h-11 bg-background pl-9 pr-9 text-base shadow-xs sm:text-sm [&::-webkit-search-cancel-button]:appearance-none [&::-ms-clear]:hidden"
+                />
+                {busqueda.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleLimpiarSeleccion}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:text-foreground"
+                    aria-label="Limpiar búsqueda"
+                  >
+                    <X className="size-4" />
+                  </button>
+                )}
+              </div>
+              <Button
+                type="button"
+                onClick={() => setDebouncedQuery(busqueda.trim())}
+                disabled={busqueda.trim().length < 2 || isLoadingBusqueda}
+                className="h-11 sm:min-w-32"
+              >
+                {isLoadingBusqueda ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Search className="size-4" aria-hidden="true" />
+                )}
+                {isLoadingBusqueda ? "Buscando…" : "Buscar"}
+              </Button>
             </div>
 
             {/* Filtros Rápidos */}
-            <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
               <span className="font-medium text-muted-foreground">Filtros rápidos:</span>
               <Button
                 type="button"
@@ -448,9 +547,9 @@ export function ConsolaEmisionView() {
               </Button>
             </div>
 
-            {/* Desplegable de Resultados de Búsqueda cuando no hay selección fija */}
-            {!trabajadorSeleccionado && debouncedQuery.length >= 2 && (
-              <div className="mt-2 max-h-72 overflow-y-auto rounded-lg border border-border bg-card">
+            {/* Desplegable de Resultados de Búsqueda */}
+            {debouncedQuery.length >= 2 && (
+              <div className="mt-3 max-h-72 overflow-y-auto rounded-lg border border-border bg-card">
                 {isLoadingBusqueda && (
                   <div className="flex items-center justify-center gap-2 p-4 text-center text-sm text-muted-foreground">
                     <Loader2 className="size-4 animate-spin text-primary" />
@@ -510,8 +609,8 @@ export function ConsolaEmisionView() {
                   ))}
               </div>
             )}
-          </CardContent>
-        </Card>
+          </section>
+        )}
 
         {/* 2. Área Principal de Operación: Titular Seleccionado + Vista Previa */}
         {trabajadorSeleccionado ? (
@@ -534,7 +633,9 @@ export function ConsolaEmisionView() {
                           {/* Condición real calculada en el servidor (antes se adivinaba por el texto del cargo). */}
                           <Badge
                             variant={
-                              puedeEmitirCarnet(trabajadorSeleccionado.condicion) ? "default" : "destructive"
+                              puedeEmitirCarnet(trabajadorSeleccionado.condicion)
+                                ? "default"
+                                : "destructive"
                             }
                             className="text-[10px] font-bold"
                           >
@@ -543,7 +644,9 @@ export function ConsolaEmisionView() {
                         </div>
                         <p className="text-xs font-semibold text-primary mt-0.5">
                           C.I. V-{trabajadorSeleccionado.cedula}
-                          {trabajadorSeleccionado.codigo ? ` · Cód. ${trabajadorSeleccionado.codigo}` : ""}
+                          {trabajadorSeleccionado.codigo
+                            ? ` · Cód. ${trabajadorSeleccionado.codigo}`
+                            : ""}
                         </p>
                         <p className="text-xs text-muted-foreground mt-0.5 truncate">
                           {trabajadorSeleccionado.cargo || "Cargo no especificado"}
@@ -567,14 +670,18 @@ export function ConsolaEmisionView() {
                 <CardContent className="pt-4 space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <div className="p-2.5 rounded-lg bg-muted/40 border border-border/40">
-                      <span className="text-muted-foreground block font-medium">Dependencia / Gerencia</span>
+                      <span className="text-muted-foreground block font-medium">
+                        Dependencia / Gerencia
+                      </span>
                       <span className="font-semibold text-foreground truncate block mt-0.5">
                         {trabajadorSeleccionado.departamento || "Dirección General CONATEL"}
                       </span>
                     </div>
 
                     <div className="p-2.5 rounded-lg bg-muted/40 border border-border/40">
-                      <span className="text-muted-foreground block font-medium">Tipo de Nómina</span>
+                      <span className="text-muted-foreground block font-medium">
+                        Tipo de Nómina
+                      </span>
                       <span className="font-semibold text-foreground truncate block mt-0.5">
                         {trabajadorSeleccionado.cargo?.toLowerCase().includes("jubilad")
                           ? "Personal Jubilado / Pensionado"
@@ -583,7 +690,9 @@ export function ConsolaEmisionView() {
                     </div>
 
                     <div className="p-2.5 rounded-lg bg-muted/40 border border-border/40">
-                      <span className="text-muted-foreground block font-medium">Estado del Carnet Actual</span>
+                      <span className="text-muted-foreground block font-medium">
+                        Estado del Carnet Actual
+                      </span>
                       <span className="inline-flex items-center gap-1.5 font-semibold mt-0.5">
                         {trabajadorSeleccionado.tiene_carnet ? (
                           <>
@@ -598,14 +707,18 @@ export function ConsolaEmisionView() {
                         ) : (
                           <>
                             <span className="size-2 rounded-full bg-amber-500" />
-                            <span className="text-amber-600 dark:text-amber-400">Sin carnet vigente emitido</span>
+                            <span className="text-amber-600 dark:text-amber-400">
+                              Sin carnet vigente emitido
+                            </span>
                           </>
                         )}
                       </span>
                     </div>
 
                     <div className="p-2.5 rounded-lg bg-muted/40 border border-border/40">
-                      <span className="text-muted-foreground block font-medium">Historial de Emisiones</span>
+                      <span className="text-muted-foreground block font-medium">
+                        Historial de Emisiones
+                      </span>
                       <span className="font-semibold text-foreground block mt-0.5">
                         {trabajadorSeleccionado.total_solicitudes
                           ? `${trabajadorSeleccionado.total_solicitudes} emisión(es) previa(s)`
@@ -614,7 +727,8 @@ export function ConsolaEmisionView() {
                     </div>
                   </div>
                   {/* B-5: ciclo físico del carnet vigente (imprimir → entregar; anular con motivo). */}
-                  {trabajadorSeleccionado.tiene_carnet && trabajadorSeleccionado.carnet_activo_id ? (
+                  {trabajadorSeleccionado.tiene_carnet &&
+                  trabajadorSeleccionado.carnet_activo_id ? (
                     <div className="mt-3 pt-3 border-t border-border/50">
                       <CicloCarnetAcciones
                         carnetId={trabajadorSeleccionado.carnet_activo_id}
@@ -643,7 +757,8 @@ export function ConsolaEmisionView() {
                       <AlertTitle>No se puede emitir el carnet</AlertTitle>
                       <AlertDescription>
                         El titular no tiene una asignación vigente (activa ni pasiva), por ejemplo
-                        por un egreso. Regularice su situación en Gestión de Personal antes de emitir.
+                        por un egreso. Regularice su situación en Gestión de Personal antes de
+                        emitir.
                       </AlertDescription>
                     </Alert>
                   )}
@@ -750,7 +865,11 @@ export function ConsolaEmisionView() {
                           </SelectTrigger>
                           <SelectContent>
                             {MOTIVOS_REEMISION.map((opcion) => (
-                              <SelectItem key={opcion.value} value={opcion.value} className="text-xs">
+                              <SelectItem
+                                key={opcion.value}
+                                value={opcion.value}
+                                className="text-xs"
+                              >
                                 {opcion.label}
                               </SelectItem>
                             ))}
@@ -766,17 +885,20 @@ export function ConsolaEmisionView() {
                           <Textarea
                             id="detalle-reemision"
                             value={detalleReemision}
-                            onChange={(e) => setDetalleReemision(e.target.value)}
+                            onChange={(e) =>
+                              setDetalleReemision(limpiarTextoMotivo(e.target.value))
+                            }
                             placeholder="Explique brevemente el motivo (mínimo 10 caracteres)"
                             maxLength={300}
                             className="mt-1"
-                            aria-invalid={
-                              detalleReemision.trim().length < DETALLE_REEMISION_MIN
-                            }
+                            aria-invalid={Boolean(errorDetalleReemision)}
                           />
                           <p className="mt-1 text-[11px] text-muted-foreground">
                             {detalleReemision.trim().length}/{DETALLE_REEMISION_MIN} caracteres
                             mínimos
+                            {detalleReemision.trim().length > 0 && errorDetalleReemision
+                              ? ` · ${errorDetalleReemision}`
+                              : ""}
                           </p>
                         </div>
                       )}
@@ -806,9 +928,9 @@ export function ConsolaEmisionView() {
                       className="mt-0.5"
                     />
                     <Label htmlFor="formato-imprenta" className="text-xs font-normal leading-snug">
-                      <span className="font-semibold">Formato imprenta</span>: con sangrado y marcas de
-                      corte, para enviar a la imprenta. Sin marcar, el PDF tiene el tamaño exacto del
-                      carnet.
+                      <span className="font-semibold">Formato imprenta</span>: con sangrado y marcas
+                      de corte, para enviar a la imprenta. Sin marcar, el PDF tiene el tamaño exacto
+                      del carnet.
                     </Label>
                   </div>
 
@@ -923,7 +1045,9 @@ export function ConsolaEmisionView() {
                     <div className="w-[240px] h-[380px] overflow-hidden rounded-xl border border-border bg-white shadow-sm">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={caraPreview === "anverso" ? vistaPreviaRaster : vistaPreviaReversoRaster}
+                        src={
+                          caraPreview === "anverso" ? vistaPreviaRaster : vistaPreviaReversoRaster
+                        }
                         alt={
                           caraPreview === "anverso"
                             ? `Vista previa del carnet de ${trabajadorSeleccionado.nombre_completo}`
@@ -996,7 +1120,9 @@ export function ConsolaEmisionView() {
                                 <QrCode className="size-full text-slate-800" />
                               </div>
                               <div className="text-right">
-                                <span className="text-[7px] text-slate-400 block font-medium">Vigencia</span>
+                                <span className="text-[7px] text-slate-400 block font-medium">
+                                  Vigencia
+                                </span>
                                 <span className="text-[8px] font-bold text-slate-800">
                                   {new Date().getFullYear() + 2}
                                 </span>
@@ -1018,11 +1144,13 @@ export function ConsolaEmisionView() {
 
                           <div className="flex-1 flex flex-col items-center p-3 text-center text-slate-800">
                             <p className="text-[7px] text-justify leading-tight text-slate-600 mb-2">
-                              • Esta credencial es de uso estrictamente oficial, intransferible y personal.
+                              • Esta credencial es de uso estrictamente oficial, intransferible y
+                              personal.
                               <br />
                               • Debe portarse visible en todas las instalaciones de CONATEL.
                               <br />
-                              • En caso de pérdida o extravío, notifique inmediatamente a Gestión Humana.
+                              • En caso de pérdida o extravío, notifique inmediatamente a Gestión
+                              Humana.
                               <br />• Válida únicamente con sello institucional y código QR activo.
                             </p>
 

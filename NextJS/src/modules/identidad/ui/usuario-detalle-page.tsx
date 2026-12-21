@@ -12,20 +12,23 @@ import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import {
+  AlertTriangle,
   ArrowLeft,
+  ExternalLink,
   KeyRound,
-  Loader2,
   Mail,
   Power,
   Save,
   ShieldCheck,
   UserCog,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
 import { CONDICION_PASIVO } from "@/shared/domain/catalogos";
 
+import { DialogoMotivoAccion } from "@/shared/ui/components/dialogo-motivo-accion";
 import { Badge } from "@/shared/ui/components/badge";
 import { Button } from "@/shared/ui/components/button";
 import { Combobox } from "@/shared/ui/components/combobox";
@@ -46,6 +49,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/components/select";
+import { Skeleton } from "@/shared/ui/components/skeleton";
 import {
   Table,
   TableBody,
@@ -55,6 +59,7 @@ import {
   TableRow,
 } from "@/shared/ui/components/table";
 import { tienePermiso } from "@/shared/lib/evaluador-iam";
+import PageLayout from "@/components/layout/page-layout";
 
 import { nombreModulo } from "./modulos-permisos";
 
@@ -69,6 +74,14 @@ import {
   obtenerDetalleUsuarioAction,
   restablecerAccesoAction,
 } from "../infrastructure/actions/usuario-actions";
+
+type FuenteCorreo = "INSTITUCIONAL" | "ALTERNATIVO" | "OTRO";
+type AccionMotivo =
+  | { tipo: "rol" }
+  | { tipo: "estado"; nuevo: boolean }
+  | { tipo: "correo" }
+  | { tipo: "restablecer" }
+  | { tipo: "overrides" };
 
 function fechaLegible(iso: string | null): string {
   if (!iso) return "—";
@@ -96,7 +109,7 @@ function AvatarUsuario({
 }) {
   const [sinFoto, setSinFoto] = useState(false);
   const clase =
-    "flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-lg font-semibold text-primary";
+    "flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-xl font-semibold text-primary";
   if (sinFoto || !cedula) {
     return (
       <div aria-hidden="true" className={clase}>
@@ -136,19 +149,15 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
   const [cargando, startTransition] = useTransition();
 
   const [rolId, setRolId] = useState<string>("");
-  const [motivoRol, setMotivoRol] = useState("");
-  const [motivoEstado, setMotivoEstado] = useState("");
-  const [motivoAcceso, setMotivoAcceso] = useState("");
-  const [fuenteCorreo, setFuenteCorreo] = useState<"INSTITUCIONAL" | "ALTERNATIVO" | "OTRO">(
-    "INSTITUCIONAL",
-  );
+  const [fuenteCorreo, setFuenteCorreo] = useState<FuenteCorreo>("INSTITUCIONAL");
+  const [fuenteCorreoInicial, setFuenteCorreoInicial] = useState<FuenteCorreo>("INSTITUCIONAL");
   const [correoOtro, setCorreoOtro] = useState("");
-  const [motivoCorreo, setMotivoCorreo] = useState("");
   const [allow, setAllow] = useState<string[]>([]);
   const [deny, setDeny] = useState<string[]>([]);
-  const [motivoOverrides, setMotivoOverrides] = useState("");
   const [nuevoAllow, setNuevoAllow] = useState("__none");
   const [nuevoDeny, setNuevoDeny] = useState("__none");
+  const [accionMotivo, setAccionMotivo] = useState<AccionMotivo | null>(null);
+  const [errorMotivo, setErrorMotivo] = useState<string | null>(null);
   const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
 
   const mensajeDe = (
@@ -190,11 +199,11 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
         setRolId(d.rolId ? String(d.rolId) : "__none");
         setAllow(d.permisos.allow);
         setDeny(d.permisos.deny);
-        if (d.condicion?.toUpperCase() === CONDICION_PASIVO) {
-          setFuenteCorreo("ALTERNATIVO");
-        } else {
-          setFuenteCorreo("INSTITUCIONAL");
-        }
+        const fuenteInicial: FuenteCorreo =
+          d.condicion?.toUpperCase() === CONDICION_PASIVO ? "ALTERNATIVO" : "INSTITUCIONAL";
+        setFuenteCorreoInicial(fuenteInicial);
+        setFuenteCorreo(fuenteInicial);
+        setCorreoOtro("");
       } catch {
         setError("No fue posible cargar el usuario.");
       }
@@ -216,140 +225,101 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [puedeVer, puedeCatalogo, id]);
 
+  const volverAUsuarios = (
+    <Link
+      href="/usuarios"
+      className="inline-flex w-fit items-center gap-1.5 rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+    >
+      <ArrowLeft className="size-4" aria-hidden="true" /> Volver a Usuarios
+    </Link>
+  );
+
   if (!puedeVer) {
     return (
-      <section className="px-6 py-4">
+      <PageLayout migas={volverAUsuarios} title="Detalle del usuario">
         <p
           role="alert"
           className="rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive"
         >
           No tiene el permiso «identidad.ver_usuarios» para consultar este usuario.
         </p>
-      </section>
+      </PageLayout>
     );
   }
 
-  const guardarRol = () => {
-    if (!detalle) return;
-    if (motivoRol.trim().length < 10) {
-      ponerError("motivoRol", "Indique el motivo del cambio de rol (al menos 10 caracteres).");
-      return;
-    }
-    limpiarError("motivoRol");
-    startTransition(async () => {
-      const resultado = await editarUsuarioAction(detalle.id, {
-        rolId: rolId === "__none" ? null : Number(rolId),
-        motivo: motivoRol,
-      });
-      if (resultado && typeof resultado === "object" && "error" in resultado) {
-        const fallo = resultado as { error: string; errores?: Record<string, string[]> };
-        if (!ponerError("motivoRol", mensajeDe(fallo.errores, "motivo"))) toast.error(fallo.error);
+  const abrirMotivo = (accion: AccionMotivo) => {
+    setErrorMotivo(null);
+    if (accion.tipo === "correo") {
+      if (fuenteCorreo === "OTRO" && correoOtro.trim() === "") {
+        ponerError("correoOtro", "Indique el correo a utilizar.");
         return;
       }
-      toast.success("Rol actualizado.");
-      setMotivoRol("");
-      cargar();
-    });
+      limpiarError("correoOtro");
+    }
+    setAccionMotivo(accion);
   };
 
-  const cambiarEstado = (nuevo: boolean) => {
-    if (!detalle) return;
-    if (motivoEstado.trim().length < 10) {
-      ponerError("motivoEstado", "Indique el motivo (al menos 10 caracteres).");
-      return;
-    }
-    limpiarError("motivoEstado");
-    startTransition(async () => {
-      const resultado = await cambiarEstadoUsuarioAction(detalle.id, nuevo, motivoEstado);
-      if (resultado && typeof resultado === "object" && "error" in resultado) {
-        const fallo = resultado as { error: string; errores?: Record<string, string[]> };
-        if (!ponerError("motivoEstado", mensajeDe(fallo.errores, "motivo")))
-          toast.error(fallo.error);
-        return;
-      }
-      toast.success(nuevo ? "Cuenta activada." : "Cuenta desactivada.");
-      setMotivoEstado("");
-      cargar();
-    });
+  const cerrarMotivo = () => {
+    setAccionMotivo(null);
+    setErrorMotivo(null);
   };
 
-  const restablecer = () => {
-    if (!detalle) return;
-    if (motivoAcceso.trim().length < 10) {
-      ponerError(
-        "motivoAcceso",
-        "Indique el motivo del restablecimiento (al menos 10 caracteres).",
-      );
-      return;
-    }
-    limpiarError("motivoAcceso");
+  const confirmarMotivo = (motivo: string) => {
+    if (!detalle || !accionMotivo) return;
+    const accion = accionMotivo;
+    setErrorMotivo(null);
     startTransition(async () => {
-      const resultado = await restablecerAccesoAction(detalle.id, motivoAcceso);
-      if (resultado && typeof resultado === "object" && "error" in resultado) {
-        const fallo = resultado as { error: string; errores?: Record<string, string[]> };
-        if (!ponerError("motivoAcceso", mensajeDe(fallo.errores, "motivo")))
-          toast.error(fallo.error);
+      let resultado: unknown;
+      if (accion.tipo === "rol") {
+        resultado = await editarUsuarioAction(detalle.id, {
+          rolId: rolId === "__none" ? null : Number(rolId),
+          motivo,
+        });
+      } else if (accion.tipo === "estado") {
+        resultado = await cambiarEstadoUsuarioAction(detalle.id, accion.nuevo, motivo);
+      } else if (accion.tipo === "correo") {
+        limpiarError("correoOtro");
+        resultado = await cambiarCorreoAccesoAction(detalle.cedula, {
+          fuente: fuenteCorreo,
+          correo: fuenteCorreo === "OTRO" ? correoOtro : undefined,
+          motivo,
+        });
+      } else if (accion.tipo === "restablecer") {
+        resultado = await restablecerAccesoAction(detalle.id, motivo);
       } else {
+        resultado = await guardarOverridesAction(detalle.id, { allow, deny, motivo });
+      }
+
+      if (resultado && typeof resultado === "object" && "error" in resultado) {
+        const fallo = resultado as { error: string; errores?: Record<string, string[]> };
+        if (accion.tipo === "correo") {
+          const errorCorreo = mensajeDe(fallo.errores, "correo");
+          if (errorCorreo) {
+            ponerError("correoOtro", errorCorreo);
+            setAccionMotivo(null);
+            return;
+          }
+        }
+        const errorEnMotivo = mensajeDe(fallo.errores, "motivo", "fuente");
+        if (errorEnMotivo) setErrorMotivo(errorEnMotivo);
+        else toast.error(fallo.error);
+        return;
+      }
+
+      if (accion.tipo === "rol") {
+        toast.success("Rol actualizado.");
+      } else if (accion.tipo === "estado") {
+        toast.success(accion.nuevo ? "Cuenta activada." : "Cuenta desactivada.");
+      } else if (accion.tipo === "correo") {
+        toast.success("Correo de acceso actualizado.");
+        setCorreoOtro("");
+      } else if (accion.tipo === "restablecer") {
         toast.success("Acceso restablecido: la contraseña inicial es la cédula.");
-        setMotivoAcceso("");
-        cargar();
+      } else {
+        toast.success("Permisos individuales actualizados.");
       }
-    });
-  };
-
-  const cambiarCorreo = () => {
-    if (!detalle) return;
-    if (motivoCorreo.trim().length < 10) {
-      ponerError(
-        "motivoCorreo",
-        "Indique el motivo del cambio de correo (al menos 10 caracteres).",
-      );
-      return;
-    }
-    limpiarError("motivoCorreo");
-    limpiarError("correoOtro");
-    startTransition(async () => {
-      const resultado = await cambiarCorreoAccesoAction(detalle.cedula, {
-        fuente: fuenteCorreo,
-        correo: fuenteCorreo === "OTRO" ? correoOtro : undefined,
-        motivo: motivoCorreo,
-      });
-      if (resultado && typeof resultado === "object" && "error" in resultado) {
-        const fallo = resultado as { error: string; errores?: Record<string, string[]> };
-        const ubicado =
-          ponerError("correoOtro", mensajeDe(fallo.errores, "correo")) ||
-          ponerError("motivoCorreo", mensajeDe(fallo.errores, "motivo", "fuente"));
-        if (!ubicado) toast.error(fallo.error);
-        return;
-      }
-      toast.success("Correo de acceso actualizado.");
-      setCorreoOtro("");
-      setMotivoCorreo("");
-      cargar();
-    });
-  };
-
-  const guardarOverrides = () => {
-    if (!detalle) return;
-    if (motivoOverrides.trim().length < 10) {
-      ponerError("motivoOverrides", "Indique el motivo (al menos 10 caracteres).");
-      return;
-    }
-    limpiarError("motivoOverrides");
-    startTransition(async () => {
-      const resultado = await guardarOverridesAction(detalle.id, {
-        allow,
-        deny,
-        motivo: motivoOverrides,
-      });
-      if (resultado && typeof resultado === "object" && "error" in resultado) {
-        const fallo = resultado as { error: string; errores?: Record<string, string[]> };
-        if (!ponerError("motivoOverrides", mensajeDe(fallo.errores, "motivo")))
-          toast.error(fallo.error);
-        return;
-      }
-      toast.success("Permisos individuales actualizados.");
-      setMotivoOverrides("");
+      setAccionMotivo(null);
+      setErrorMotivo(null);
       cargar();
     });
   };
@@ -378,17 +348,80 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
     opciones: items.map((p) => ({ value: p.codigo, label: p.nombre })),
   }));
 
-  return (
-    <section className="flex flex-col gap-5 px-4 py-4 sm:px-6">
-      <div className="flex items-center gap-2">
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/usuarios">
-            <ArrowLeft className="size-4" aria-hidden="true" /> Volver
-          </Link>
-        </Button>
-        <h1 className="text-xl font-semibold tracking-tight">Detalle del usuario</h1>
-      </div>
+  const nombreUsuario = detalle ? `${detalle.nombres} ${detalle.apellidos}` : "";
+  const rolInicial = detalle ? (detalle.rolId ? String(detalle.rolId) : "__none") : "__none";
+  const rolSucio = Boolean(detalle) && rolId !== rolInicial;
+  const correoSucio =
+    Boolean(detalle) &&
+    (fuenteCorreo !== fuenteCorreoInicial || (fuenteCorreo === "OTRO" && correoOtro.trim() !== ""));
+  const overridesSucios =
+    Boolean(detalle) &&
+    (JSON.stringify([...allow].sort()) !==
+      JSON.stringify([...(detalle?.permisos.allow ?? [])].sort()) ||
+      JSON.stringify([...deny].sort()) !==
+        JSON.stringify([...(detalle?.permisos.deny ?? [])].sort()));
 
+  const nombrePersona = nombreUsuario || "esta persona";
+  const modalMotivo = (() => {
+    if (!accionMotivo) return null;
+    if (accionMotivo.tipo === "rol") {
+      return {
+        titulo: "Confirmar cambio de rol",
+        descripcion:
+          "Se actualizará el rol asignado y se aplicarán los permisos base del rol seleccionado.",
+        etiquetaConfirmar: "Guardar rol",
+        ayuda: "Explique por qué cambia el rol; quedará en la bitácora (mínimo 10 caracteres).",
+        peligro: false,
+      };
+    }
+    if (accionMotivo.tipo === "estado") {
+      return {
+        titulo: accionMotivo.nuevo ? "¿Activar esta cuenta?" : "¿Desactivar esta cuenta?",
+        descripcion: accionMotivo.nuevo
+          ? `Se volverá a habilitar el acceso de ${nombrePersona} al sistema.`
+          : `Se bloqueará el acceso de ${nombrePersona} al sistema y sus sesiones activas dejarán de funcionar.`,
+        etiquetaConfirmar: accionMotivo.nuevo ? "Activar cuenta" : "Desactivar cuenta",
+        ayuda:
+          "Explique por qué activa o desactiva la cuenta; quedará en la bitácora (mínimo 10 caracteres).",
+        peligro: !accionMotivo.nuevo,
+      };
+    }
+    if (accionMotivo.tipo === "correo") {
+      return {
+        titulo: "Confirmar cambio de correo de acceso",
+        descripcion: `Se actualizará el correo con el que ${nombrePersona} inicia sesión.`,
+        etiquetaConfirmar: "Guardar correo",
+        ayuda:
+          "Explique por qué cambia el correo de acceso; quedará en la bitácora (mínimo 10 caracteres).",
+        peligro: false,
+      };
+    }
+    if (accionMotivo.tipo === "restablecer") {
+      return {
+        titulo: "¿Restablecer el acceso?",
+        descripcion: `La contraseña de ${nombrePersona} volverá a ser su cédula, se revocarán sus sesiones activas y se le avisará por correo.`,
+        etiquetaConfirmar: "Restablecer acceso",
+        ayuda:
+          "Explique por qué restablece el acceso; quedará en la bitácora (mínimo 10 caracteres).",
+        peligro: true,
+      };
+    }
+    return {
+      titulo: "Confirmar cambio de permisos individuales",
+      descripcion: `Se aplicarán las concesiones y denegaciones individuales seleccionadas para ${nombrePersona}.`,
+      etiquetaConfirmar: "Guardar permisos",
+      ayuda:
+        "Explique por qué concede o deniega estos permisos; quedará en la bitácora (mínimo 10 caracteres).",
+      peligro: false,
+    };
+  })();
+
+  return (
+    <PageLayout
+      migas={volverAUsuarios}
+      title="Detalle del usuario"
+      description="Consulte y actualice el rol, estado, acceso y permisos individuales de la cuenta."
+    >
       {error && (
         <p
           role="alert"
@@ -399,8 +432,17 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
       )}
 
       {cargando && !detalle ? (
-        <div className="flex justify-center py-10">
-          <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
+        <div
+          className="flex flex-col gap-4"
+          role="status"
+          aria-label="Cargando detalle del usuario"
+        >
+          <Skeleton className="h-44 w-full rounded-xl" />
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <Skeleton className="h-72 w-full rounded-xl" />
+            <Skeleton className="h-72 w-full rounded-xl" />
+          </div>
+          <Skeleton className="h-96 w-full rounded-xl" />
         </div>
       ) : detalle ? (
         <>
@@ -413,12 +455,13 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
                   apellidos={detalle.apellidos}
                 />
                 <div className="min-w-0">
-                  <h2 className="truncate text-2xl font-semibold tracking-tight text-foreground">
+                  <h2 className="break-words text-2xl font-semibold leading-tight tracking-tight text-foreground">
                     {detalle.nombres} {detalle.apellidos}
                   </h2>
                   <p className="text-sm text-muted-foreground">Cédula {detalle.cedula}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <Badge variant="secondary">
+                      Rol:{" "}
                       {detalle.permisos.rolNombreVisible ??
                         detalle.permisos.rolNombre ??
                         detalle.rolNombreVisible ??
@@ -426,14 +469,18 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
                         "Sin rol"}
                     </Badge>
                     <Badge
-                      variant={detalle.isActive ? "default" : "outline"}
+                      variant="outline"
                       className={cn(
-                        detalle.isActive && "bg-emerald-600 text-white hover:bg-emerald-600",
+                        detalle.isActive
+                          ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                          : "border-border bg-muted/50 text-muted-foreground",
                       )}
                     >
-                      {detalle.isActive ? "Activo" : "Inactivo"}
+                      {detalle.isActive ? "Cuenta activa" : "Cuenta inactiva"}
                     </Badge>
-                    <Badge variant="outline">{detalle.condicion ?? "SIN ASIGNACIÓN"}</Badge>
+                    <Badge variant="outline">
+                      Condición: {detalle.condicion ?? "SIN ASIGNACIÓN"}
+                    </Badge>
                   </div>
                 </div>
               </div>
@@ -446,302 +493,276 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
                 </div>
                 <div>
                   <dt className="text-muted-foreground">Último acceso</dt>
-                  <dd className="font-medium">{fechaLegible(detalle.ultimoAcceso)}</dd>
+                  <dd className="font-medium">
+                    {detalle.ultimoAcceso
+                      ? fechaLegible(detalle.ultimoAcceso)
+                      : "Sin accesos registrados"}
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-muted-foreground">Contraseña inicial</dt>
                   <dd className="font-medium">
-                    {detalle.passwordInicialPendiente ? "Pendiente de cambio" : "No"}
+                    {detalle.passwordInicialPendiente
+                      ? "Pendiente de cambio"
+                      : "Sin cambio pendiente"}
                   </dd>
                 </div>
               </dl>
             </CardContent>
           </Card>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <UserCog className="size-4" aria-hidden="true" /> Rol
-                </CardTitle>
-                <CardDescription>Define los permisos base de la cuenta.</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                {puedeEditar ? (
-                  <>
-                    <div className="flex flex-col gap-1.5">
-                      <Label htmlFor="detalle-rol">Rol asignado</Label>
-                      <Select value={rolId} onValueChange={setRolId}>
-                        <SelectTrigger id="detalle-rol" className="w-full">
-                          <SelectValue placeholder="Seleccione" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="__none">— Sin rol —</SelectItem>
-                          {roles.map((r) => (
-                            <SelectItem key={r.id} value={String(r.id)}>
-                              {r.nombreVisible}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <Field data-invalid={!!erroresCampo.motivoRol}>
-                      <Label htmlFor="motivo-rol">Motivo del cambio de rol</Label>
-                      <Input
-                        id="motivo-rol"
-                        value={motivoRol}
-                        minLength={10}
-                        maxLength={500}
-                        onChange={(e) => {
-                          setMotivoRol(e.target.value);
-                          limpiarError("motivoRol");
-                        }}
-                        placeholder="Mínimo 10 caracteres"
-                        aria-invalid={!!erroresCampo.motivoRol}
-                      />
-                      {erroresCampo.motivoRol && (
-                        <p role="alert" className="text-sm text-destructive">
-                          {erroresCampo.motivoRol}
-                        </p>
-                      )}
-                    </Field>
-                    <Button
-                      type="button"
-                      onClick={guardarRol}
-                      disabled={cargando}
-                      className="self-start"
-                    >
-                      <Save className="size-4" aria-hidden="true" /> Guardar rol
-                    </Button>
-                  </>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    No tiene permiso para cambiar el rol.
-                  </p>
-                )}
-              </CardContent>
-            </Card>
+          <section className="flex flex-col gap-3" aria-labelledby="seccion-cuenta-rol">
+            <div className="flex flex-col gap-0.5">
+              <h2
+                id="seccion-cuenta-rol"
+                className="text-base font-semibold tracking-tight text-foreground"
+              >
+                Cuenta y rol
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Administre el rol base y el estado de acceso de la cuenta.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <UserCog className="size-4" aria-hidden="true" /> Rol
+                  </CardTitle>
+                  <CardDescription>Define los permisos base de la cuenta.</CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3">
+                  {puedeEditar ? (
+                    <>
+                      <div className="flex flex-col gap-1.5">
+                        <Label htmlFor="detalle-rol">Rol asignado</Label>
+                        <Select value={rolId} onValueChange={setRolId}>
+                          <SelectTrigger id="detalle-rol" className="w-full">
+                            <SelectValue placeholder="Seleccione" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="__none">— Sin rol —</SelectItem>
+                            {roles.map((r) => (
+                              <SelectItem key={r.id} value={String(r.id)}>
+                                {r.nombreVisible}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <Button
+                          type="button"
+                          onClick={() => abrirMotivo({ tipo: "rol" })}
+                          disabled={cargando || !rolSucio}
+                          className="self-start"
+                        >
+                          <Save className="size-4" aria-hidden="true" /> Guardar rol
+                        </Button>
+                        {rolSucio ? (
+                          <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                            Cambios sin guardar
+                          </span>
+                        ) : null}
+                      </div>
+                    </>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      No tiene permiso para cambiar el rol.
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Power className="size-4" aria-hidden="true" /> Estado
-                </CardTitle>
-                <CardDescription>
-                  Activar o desactivar la cuenta siempre exige un motivo.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                {puedeEstado ? (
-                  <>
-                    <div className="flex items-center gap-2 text-sm">
-                      <span className="text-muted-foreground">Estado actual:</span>
-                      <Badge
-                        variant={detalle.isActive ? "default" : "outline"}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Power className="size-4" aria-hidden="true" /> Estado
+                  </CardTitle>
+                  <CardDescription>
+                    Activar o desactivar la cuenta siempre exige un motivo.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3">
+                  {puedeEstado ? (
+                    <>
+                      <div className="flex items-center gap-2 text-sm">
+                        <span className="text-muted-foreground">Estado actual:</span>
+                        <Badge
+                          variant="outline"
+                          className={cn(
+                            detalle.isActive
+                              ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                              : "border-border bg-muted/50 text-muted-foreground",
+                          )}
+                        >
+                          {detalle.isActive ? "Cuenta activa" : "Cuenta inactiva"}
+                        </Badge>
+                      </div>
+                      <div
                         className={cn(
-                          detalle.isActive && "bg-emerald-600 text-white hover:bg-emerald-600",
+                          "flex flex-col gap-2 rounded-lg border p-3",
+                          detalle.isActive
+                            ? "border-destructive/30 bg-destructive/5"
+                            : "border-border bg-muted/40",
                         )}
                       >
-                        {detalle.isActive ? "Activo" : "Inactivo"}
-                      </Badge>
-                    </div>
-                    <Field data-invalid={!!erroresCampo.motivoEstado}>
-                      <Label htmlFor="motivo-estado">Motivo de activación/desactivación</Label>
-                      <Input
-                        id="motivo-estado"
-                        value={motivoEstado}
-                        minLength={10}
-                        maxLength={500}
-                        onChange={(e) => {
-                          setMotivoEstado(e.target.value);
-                          limpiarError("motivoEstado");
-                        }}
-                        placeholder="Mínimo 10 caracteres"
-                        aria-invalid={!!erroresCampo.motivoEstado}
-                      />
-                      {erroresCampo.motivoEstado && (
-                        <p role="alert" className="text-sm text-destructive">
-                          {erroresCampo.motivoEstado}
+                        <p className="text-xs text-muted-foreground">
+                          {detalle.isActive
+                            ? "Desactivar bloquea el acceso de esta persona al sistema. Se pedirá el motivo y confirmación."
+                            : "Activar vuelve a habilitar el acceso de esta persona. Se pedirá el motivo y confirmación."}
                         </p>
+                        <Button
+                          type="button"
+                          variant={detalle.isActive ? "destructive" : "default"}
+                          onClick={() => abrirMotivo({ tipo: "estado", nuevo: !detalle.isActive })}
+                          disabled={cargando}
+                          className="self-start"
+                        >
+                          <Power className="size-4" aria-hidden="true" />
+                          {detalle.isActive ? "Desactivar cuenta" : "Activar cuenta"}
+                        </Button>
+                      </div>
+                    </>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      No tiene permiso para cambiar el estado de la cuenta.
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </section>
+
+          <section className="flex flex-col gap-3" aria-labelledby="seccion-acceso-seguridad">
+            <div className="flex flex-col gap-0.5">
+              <h2
+                id="seccion-acceso-seguridad"
+                className="text-base font-semibold tracking-tight text-foreground"
+              >
+                Acceso y seguridad
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Gestione el correo de acceso y las credenciales de la cuenta.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Mail className="size-4" aria-hidden="true" /> Correo de acceso
+                  </CardTitle>
+                  <CardDescription>
+                    Para personal pasivo o trabajadores que necesitan otro correo.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3">
+                  {puedeCorreo ? (
+                    <>
+                      <Field>
+                        <Label htmlFor="fuente-correo">Origen del nuevo correo</Label>
+                        <Select
+                          value={fuenteCorreo}
+                          onValueChange={(v) => setFuenteCorreo(v as typeof fuenteCorreo)}
+                        >
+                          <SelectTrigger id="fuente-correo">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="INSTITUCIONAL">
+                              Correo institucional actual
+                            </SelectItem>
+                            <SelectItem value="ALTERNATIVO">
+                              Correo alternativo del trabajador
+                            </SelectItem>
+                            <SelectItem value="OTRO">Otro correo</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </Field>
+                      {fuenteCorreo === "OTRO" && (
+                        <Field data-invalid={!!erroresCampo.correoOtro}>
+                          <Label htmlFor="correo-otro">Correo a utilizar</Label>
+                          <Input
+                            id="correo-otro"
+                            type="email"
+                            maxLength={254}
+                            value={correoOtro}
+                            onChange={(e) => {
+                              setCorreoOtro(e.target.value);
+                              limpiarError("correoOtro");
+                            }}
+                            aria-invalid={!!erroresCampo.correoOtro}
+                          />
+                          {erroresCampo.correoOtro && (
+                            <p role="alert" className="text-sm text-destructive">
+                              {erroresCampo.correoOtro}
+                            </p>
+                          )}
+                        </Field>
                       )}
-                    </Field>
-                    <div
-                      className={cn(
-                        "flex flex-col gap-2 rounded-lg border p-3",
-                        detalle.isActive
-                          ? "border-destructive/30 bg-destructive/5"
-                          : "border-border bg-muted/40",
-                      )}
-                    >
-                      <p className="text-xs text-muted-foreground">
-                        {detalle.isActive
-                          ? "Desactivar bloquea el acceso de esta persona al sistema."
-                          : "Activar vuelve a habilitar el acceso de esta persona."}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <Button
+                          type="button"
+                          onClick={() => abrirMotivo({ tipo: "correo" })}
+                          disabled={cargando || !correoSucio}
+                          className="self-start"
+                        >
+                          Guardar correo
+                        </Button>
+                        {correoSucio ? (
+                          <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                            Cambios sin guardar
+                          </span>
+                        ) : null}
+                      </div>
+                    </>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      No tiene permiso para cambiar el correo de acceso.
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <KeyRound className="size-4" aria-hidden="true" /> Restablecer acceso
+                  </CardTitle>
+                  <CardDescription>
+                    Devuelve la contraseña inicial y revoca las sesiones activas.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3">
+                  {puedeRestablecer ? (
+                    <>
+                      <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+                        <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                        <p>
+                          La contraseña vuelve a ser la cédula, se revocan las sesiones activas y se
+                          avisa por correo. Se pedirá el motivo y confirmación antes de aplicar el
+                          cambio.
+                        </p>
+                      </div>
                       <Button
                         type="button"
-                        variant={detalle.isActive ? "destructive" : "default"}
-                        onClick={() => cambiarEstado(!detalle.isActive)}
+                        variant="outline"
+                        onClick={() => abrirMotivo({ tipo: "restablecer" })}
                         disabled={cargando}
-                        className="self-start"
+                        className="self-start border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
                       >
-                        <Power className="size-4" aria-hidden="true" />
-                        {detalle.isActive ? "Desactivar cuenta" : "Activar cuenta"}
+                        <KeyRound className="size-4" aria-hidden="true" /> Restablecer acceso
                       </Button>
-                    </div>
-                  </>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    No tiene permiso para cambiar el estado de la cuenta.
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Mail className="size-4" aria-hidden="true" /> Correo de acceso
-                </CardTitle>
-                <CardDescription>
-                  Para personal pasivo o trabajadores que necesitan otro correo.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                {puedeCorreo ? (
-                  <>
-                    <Field>
-                      <Label htmlFor="fuente-correo">Fuente</Label>
-                      <Select
-                        value={fuenteCorreo}
-                        onValueChange={(v) => setFuenteCorreo(v as typeof fuenteCorreo)}
-                      >
-                        <SelectTrigger id="fuente-correo">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="INSTITUCIONAL">Correo institucional actual</SelectItem>
-                          <SelectItem value="ALTERNATIVO">
-                            Correo alternativo del trabajador
-                          </SelectItem>
-                          <SelectItem value="OTRO">Otro correo</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </Field>
-                    {fuenteCorreo === "OTRO" && (
-                      <Field data-invalid={!!erroresCampo.correoOtro}>
-                        <Label htmlFor="correo-otro">Correo</Label>
-                        <Input
-                          id="correo-otro"
-                          type="email"
-                          maxLength={254}
-                          value={correoOtro}
-                          onChange={(e) => {
-                            setCorreoOtro(e.target.value);
-                            limpiarError("correoOtro");
-                          }}
-                          aria-invalid={!!erroresCampo.correoOtro}
-                        />
-                        {erroresCampo.correoOtro && (
-                          <p role="alert" className="text-sm text-destructive">
-                            {erroresCampo.correoOtro}
-                          </p>
-                        )}
-                      </Field>
-                    )}
-                    <Field data-invalid={!!erroresCampo.motivoCorreo}>
-                      <Label htmlFor="motivo-correo">Motivo del cambio de correo</Label>
-                      <Input
-                        id="motivo-correo"
-                        value={motivoCorreo}
-                        minLength={10}
-                        maxLength={500}
-                        onChange={(e) => {
-                          setMotivoCorreo(e.target.value);
-                          limpiarError("motivoCorreo");
-                        }}
-                        placeholder="Mínimo 10 caracteres"
-                        aria-invalid={!!erroresCampo.motivoCorreo}
-                      />
-                      {erroresCampo.motivoCorreo && (
-                        <p role="alert" className="text-sm text-destructive">
-                          {erroresCampo.motivoCorreo}
-                        </p>
-                      )}
-                    </Field>
-                    <Button
-                      type="button"
-                      onClick={cambiarCorreo}
-                      disabled={cargando}
-                      className="self-start"
-                    >
-                      Guardar correo
-                    </Button>
-                  </>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    No tiene permiso para cambiar el correo de acceso.
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <KeyRound className="size-4" aria-hidden="true" /> Restablecer acceso
-                </CardTitle>
-                <CardDescription>
-                  Devuelve la contraseña inicial y revoca las sesiones activas.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                {puedeRestablecer ? (
-                  <>
-                    <Field data-invalid={!!erroresCampo.motivoAcceso}>
-                      <Label htmlFor="motivo-acceso">Motivo del restablecimiento</Label>
-                      <Input
-                        id="motivo-acceso"
-                        value={motivoAcceso}
-                        minLength={10}
-                        maxLength={500}
-                        onChange={(e) => {
-                          setMotivoAcceso(e.target.value);
-                          limpiarError("motivoAcceso");
-                        }}
-                        placeholder="Mínimo 10 caracteres"
-                        aria-invalid={!!erroresCampo.motivoAcceso}
-                      />
-                      {erroresCampo.motivoAcceso && (
-                        <p role="alert" className="text-sm text-destructive">
-                          {erroresCampo.motivoAcceso}
-                        </p>
-                      )}
-                    </Field>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={restablecer}
-                      disabled={cargando}
-                      className="self-start"
-                    >
-                      <KeyRound className="size-4" aria-hidden="true" /> Restablecer acceso
-                    </Button>
-                    <p className="text-xs text-muted-foreground">
-                      La contraseña vuelve a ser la cédula, se revocan las sesiones y se avisa por
-                      correo.
+                    </>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      No tiene permiso para restablecer el acceso.
                     </p>
-                  </>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    No tiene permiso para restablecer el acceso.
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </section>
 
           <Card>
             <CardHeader>
@@ -753,7 +774,7 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-5">
-              {/* Línea normativa O18: Rol: X — ver permisos del rol en la Matriz → */}
+              {/* Línea normativa O18: Rol: X — ver permisos del rol en la Matriz */}
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-muted-foreground">Rol:</span>
@@ -769,15 +790,25 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
                     href={
                       detalle.rolId ? `/usuarios/matriz?rolId=${detalle.rolId}` : "/usuarios/matriz"
                     }
-                    className="inline-flex items-center text-primary font-medium hover:underline underline-offset-4"
+                    className="inline-flex items-center gap-1 text-primary font-medium underline-offset-4 hover:underline"
                   >
-                    ver permisos del rol en la Matriz →
+                    Ver permisos del rol en la Matriz
+                    <ExternalLink className="size-3.5" aria-hidden="true" />
                   </Link>
                 </div>
-                <Badge variant="outline" className="font-mono text-xs">
-                  v{detalle.permisos.version}
+                <Badge
+                  variant="outline"
+                  className="text-xs"
+                  title="Versión de los permisos del usuario"
+                >
+                  Versión {detalle.permisos.version}
                 </Badge>
               </div>
+
+              <p className="text-xs text-muted-foreground">
+                El acceso final combina los permisos del rol con las concesiones y denegaciones
+                individuales; una denegación siempre prevalece.
+              </p>
 
               {/* Lista de excepciones individuales del usuario */}
               <div className="flex flex-col gap-3">
@@ -867,37 +898,40 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
                   </p>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <p className="mb-2 text-sm font-medium">Conceder</p>
-                      {allow.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">
-                          Sin concesiones individuales.
-                        </p>
-                      ) : (
-                        <ul className="flex flex-wrap gap-2">
+                      <p className="mb-1 text-sm font-medium">Conceder</p>
+                      <p className="mb-2 text-xs text-muted-foreground">
+                        Permisos adicionales a los de su rol.
+                      </p>
+                      {allow.length > 0 ? (
+                        <ul className="mb-2 flex flex-wrap gap-2">
                           {allow.map((codigo) => (
                             <li key={codigo}>
-                              <Badge variant="secondary" className="gap-1">
+                              <Badge
+                                variant="secondary"
+                                className="gap-1 rounded-md py-1 pl-2 pr-1"
+                              >
                                 {nombrePermiso(codigo)}
                                 <button
                                   type="button"
                                   aria-label={`Quitar ${nombrePermiso(codigo)} de los permisos concedidos`}
                                   onClick={() => setAllow(allow.filter((c) => c !== codigo))}
+                                  className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-black/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                                 >
-                                  ×
+                                  <X className="size-3.5" aria-hidden="true" />
                                 </button>
                               </Badge>
                             </li>
                           ))}
                         </ul>
-                      )}
-                      <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                      ) : null}
+                      <div className="flex flex-col gap-2 sm:flex-row">
                         <div className="min-w-0 flex-1">
                           <Combobox
                             options={[]}
                             grupos={gruposPermiso}
                             value={nuevoAllow === "__none" ? "" : nuevoAllow}
                             onChange={setNuevoAllow}
-                            placeholder="Permiso"
+                            placeholder="Seleccione un permiso"
                             searchPlaceholder="Buscar permiso o módulo..."
                             emptyText="Sin permisos que coincidan."
                             className="w-full"
@@ -908,6 +942,7 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
                           type="button"
                           variant="outline"
                           className="shrink-0"
+                          disabled={nuevoAllow === "__none"}
                           onClick={() => {
                             if (nuevoAllow !== "__none") {
                               setAllow([...allow, nuevoAllow]);
@@ -920,37 +955,40 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
                       </div>
                     </div>
                     <div>
-                      <p className="mb-2 text-sm font-medium">Denegar</p>
-                      {deny.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">
-                          Sin denegaciones individuales.
-                        </p>
-                      ) : (
-                        <ul className="flex flex-wrap gap-2">
+                      <p className="mb-1 text-sm font-medium">Denegar</p>
+                      <p className="mb-2 text-xs text-muted-foreground">
+                        Permisos que se retiran aunque los tenga su rol.
+                      </p>
+                      {deny.length > 0 ? (
+                        <ul className="mb-2 flex flex-wrap gap-2">
                           {deny.map((codigo) => (
                             <li key={codigo}>
-                              <Badge variant="destructive" className="gap-1">
+                              <Badge
+                                variant="destructive"
+                                className="gap-1 rounded-md py-1 pl-2 pr-1"
+                              >
                                 {nombrePermiso(codigo)}
                                 <button
                                   type="button"
                                   aria-label={`Quitar ${nombrePermiso(codigo)} de los permisos denegados`}
                                   onClick={() => setDeny(deny.filter((c) => c !== codigo))}
+                                  className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-white/90 transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                                 >
-                                  ×
+                                  <X className="size-3.5" aria-hidden="true" />
                                 </button>
                               </Badge>
                             </li>
                           ))}
                         </ul>
-                      )}
-                      <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                      ) : null}
+                      <div className="flex flex-col gap-2 sm:flex-row">
                         <div className="min-w-0 flex-1">
                           <Combobox
                             options={[]}
                             grupos={gruposPermiso}
                             value={nuevoDeny === "__none" ? "" : nuevoDeny}
                             onChange={setNuevoDeny}
-                            placeholder="Permiso"
+                            placeholder="Seleccione un permiso"
                             searchPlaceholder="Buscar permiso o módulo..."
                             emptyText="Sin permisos que coincidan."
                             className="w-full"
@@ -961,6 +999,7 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
                           type="button"
                           variant="outline"
                           className="shrink-0"
+                          disabled={nuevoDeny === "__none"}
                           onClick={() => {
                             if (nuevoDeny !== "__none") {
                               setDeny([...deny, nuevoDeny]);
@@ -973,34 +1012,21 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
                       </div>
                     </div>
                   </div>
-                  <Field data-invalid={!!erroresCampo.motivoOverrides}>
-                    <Label htmlFor="motivo-overrides">Motivo</Label>
-                    <Input
-                      id="motivo-overrides"
-                      value={motivoOverrides}
-                      minLength={10}
-                      maxLength={500}
-                      onChange={(e) => {
-                        setMotivoOverrides(e.target.value);
-                        limpiarError("motivoOverrides");
-                      }}
-                      placeholder="Mínimo 10 caracteres"
-                      aria-invalid={!!erroresCampo.motivoOverrides}
-                    />
-                    {erroresCampo.motivoOverrides && (
-                      <p role="alert" className="text-sm text-destructive">
-                        {erroresCampo.motivoOverrides}
-                      </p>
-                    )}
-                  </Field>
-                  <Button
-                    type="button"
-                    onClick={guardarOverrides}
-                    disabled={cargando}
-                    className="self-start"
-                  >
-                    <Save className="size-4" aria-hidden="true" /> Guardar permisos
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button
+                      type="button"
+                      onClick={() => abrirMotivo({ tipo: "overrides" })}
+                      disabled={cargando || !overridesSucios}
+                      className="self-start"
+                    >
+                      <Save className="size-4" aria-hidden="true" /> Guardar permisos
+                    </Button>
+                    {overridesSucios ? (
+                      <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                        Cambios sin guardar
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
               )}
             </CardContent>
@@ -1009,6 +1035,22 @@ export default function UsuarioDetallePage({ id }: { id: number }) {
       ) : (
         <p className="py-8 text-center text-sm text-muted-foreground">No se encontró el usuario.</p>
       )}
-    </section>
+
+      {modalMotivo ? (
+        <DialogoMotivoAccion
+          abierto
+          titulo={modalMotivo.titulo}
+          descripcion={modalMotivo.descripcion}
+          etiquetaConfirmar={modalMotivo.etiquetaConfirmar}
+          ayuda={modalMotivo.ayuda}
+          peligro={modalMotivo.peligro}
+          pendiente={cargando}
+          error={errorMotivo}
+          onLimpiarError={() => setErrorMotivo(null)}
+          onConfirmar={confirmarMotivo}
+          onCancelar={cerrarMotivo}
+        />
+      ) : null}
+    </PageLayout>
   );
 }

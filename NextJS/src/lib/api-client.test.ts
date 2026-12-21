@@ -61,7 +61,7 @@ describe("api-client (Gestión de tokens por sesión y refresh token)", () => {
   });
 
   it("si dj_access no existe, refreshTokens consume dj_refresh e invoca el endpoint de refresh", async () => {
-    cookieStoreMap.set("dj_refresh", { value: "valid-refresh-token" });
+    cookieStoreMap.set("dj_refresh", { value: "refresh-basico" });
 
     const mockFetch = vi.fn().mockResolvedValue({
       ok: true,
@@ -86,7 +86,7 @@ describe("api-client (Gestión de tokens por sesión y refresh token)", () => {
       expect.stringContaining("api/v1/identidad/auth/refresh/"),
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({ refresh: "valid-refresh-token" }),
+        body: JSON.stringify({ refresh: "refresh-basico" }),
       }),
     );
 
@@ -110,6 +110,100 @@ describe("api-client (Gestión de tokens por sesión y refresh token)", () => {
         maxAge: 8 * 60 * 60,
         path: "/",
       }),
+    );
+  });
+
+  it("ensureValidAccessToken renueva de verdad la sesión cuando hay refresh token", async () => {
+    cookieStoreMap.set("dj_access", { value: "access-por-vencer" });
+    cookieStoreMap.set("dj_refresh", { value: "refresh-ensure-valid" });
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        data: { tokens: { access: "access-renovado", refresh: "refresh-rotado" } },
+      }),
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const isValid = await ensureValidAccessToken();
+
+    expect(isValid).toBe(true);
+    expect(mockFetch).toHaveBeenCalledWith(
+      expect.stringContaining("api/v1/identidad/auth/refresh/"),
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(mockCookieStore.set).toHaveBeenCalledWith(
+      "dj_access",
+      "access-renovado",
+      expect.objectContaining({ maxAge: 15 * 60 }),
+    );
+  });
+
+  it("comparte una sola solicitud de refresco entre llamadas concurrentes con el mismo refresh token", async () => {
+    cookieStoreMap.set("dj_refresh", { value: "refresh-concurrente" });
+    let resolver: (valor: unknown) => void = () => {};
+    const mockFetch = vi.fn().mockReturnValue(
+      new Promise((resolve) => {
+        resolver = resolve;
+      }),
+    );
+    vi.stubGlobal("fetch", mockFetch);
+
+    const primero = refreshTokens();
+    const segundo = refreshTokens();
+    await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
+
+    resolver({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        data: { tokens: { access: "access-unico", refresh: "refresh-unico" } },
+      }),
+    });
+
+    const [token1, token2] = await Promise.all([primero, segundo]);
+    expect(token1).toBe("access-unico");
+    expect(token2).toBe("access-unico");
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("reutiliza la renovación recién completada si otra petición aún trae el refresh anterior", async () => {
+    cookieStoreMap.set("dj_refresh", { value: "refresh-que-acaba-de-rotar" });
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        data: { tokens: { access: "access-fresco", refresh: "refresh-nuevo" } },
+      }),
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const primero = await refreshTokens();
+    // Simula una petición que salió antes de que el navegador guardara el refresh rotado.
+    cookieStoreMap.set("dj_refresh", { value: "refresh-que-acaba-de-rotar" });
+    const segundo = await refreshTokens();
+
+    expect(primero).toBe("access-fresco");
+    expect(segundo).toBe("access-fresco");
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("una falla de red al renovar no borra las cookies de sesión", async () => {
+    cookieStoreMap.set("dj_access", { value: "access-vigente" });
+    cookieStoreMap.set("dj_refresh", { value: "refresh-vigente" });
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("fetch failed")));
+
+    await expect(refreshTokens()).rejects.toThrow(/No se pudo renovar la sesión/);
+
+    expect(mockCookieStore.set).not.toHaveBeenCalledWith(
+      "dj_access",
+      "",
+      expect.objectContaining({ maxAge: 0 }),
+    );
+    expect(mockCookieStore.set).not.toHaveBeenCalledWith(
+      "dj_refresh",
+      "",
+      expect.objectContaining({ maxAge: 0 }),
     );
   });
 
@@ -170,10 +264,10 @@ describe("api-client (Gestión de tokens por sesión y refresh token)", () => {
 
   it("apiFetch renueva el token y reintenta la petición si la llamada original recibe 401", async () => {
     cookieStoreMap.set("dj_access", { value: "expired-access-token" });
-    cookieStoreMap.set("dj_refresh", { value: "valid-refresh-token" });
+    cookieStoreMap.set("dj_refresh", { value: "refresh-api-fetch" });
 
     let fetchCount = 0;
-    const mockFetch = vi.fn().mockImplementation(async (url: string, options: RequestInit) => {
+    const mockFetch = vi.fn().mockImplementation(async (url: string, _options: RequestInit) => {
       fetchCount++;
       if (url.includes("api/v1/identidad/auth/refresh/")) {
         return {

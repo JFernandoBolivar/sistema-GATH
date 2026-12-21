@@ -14,6 +14,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { LIMITES_TEXTO } from "@/shared/domain/validation/limites-texto";
+import { limpiarTextoMotivo, validarTextoMotivo } from "@/shared/domain/validation/motivo";
 
 interface Props {
   titulo: string;
@@ -42,12 +43,12 @@ export function DialogoMotivo({
 }: Props) {
   const [motivo, setMotivo] = useState("");
   const [tocado, setTocado] = useState(false);
-  const limpio = motivo.trim();
-  const invalido = limpio.length < LIMITES_TEXTO.motivo.min;
+  const errorValidacion = tocado ? validarTextoMotivo(motivo) : null;
+  const invalido = Boolean(errorValidacion);
 
   function confirmar() {
     setTocado(true);
-    if (!invalido) onConfirmar(limpio);
+    if (!validarTextoMotivo(motivo)) onConfirmar(motivo.trim());
   }
 
   return (
@@ -62,7 +63,7 @@ export function DialogoMotivo({
           <Textarea
             id="motivo-transicion"
             value={motivo}
-            onChange={(e) => setMotivo(e.target.value)}
+            onChange={(e) => setMotivo(limpiarTextoMotivo(e.target.value))}
             onBlur={() => setTocado(true)}
             maxLength={LIMITES_TEXTO.motivo.max}
             placeholder="Explique el motivo con claridad: el postulante o el equipo lo leerán."
@@ -70,15 +71,21 @@ export function DialogoMotivo({
             aria-describedby="motivo-ayuda"
             className="h-32"
           />
-          <p id="motivo-ayuda" className={tocado && invalido ? "text-sm text-danger" : "text-sm text-muted-foreground"}>
-            {tocado && invalido
-              ? `El motivo es obligatorio (mínimo ${LIMITES_TEXTO.motivo.min} caracteres).`
-              : `Obligatorio, mínimo ${LIMITES_TEXTO.motivo.min} caracteres.`}
+          <p
+            id="motivo-ayuda"
+            className={tocado && invalido ? "text-sm text-danger" : "text-sm text-muted-foreground"}
+          >
+            {tocado && errorValidacion
+              ? errorValidacion
+              : `Obligatorio, mínimo ${LIMITES_TEXTO.motivo.min} caracteres. Use letras, números y signos de puntuación básicos.`}
           </p>
         </div>
         {children}
         {error ? (
-          <p role="alert" className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger">
+          <p
+            role="alert"
+            className="rounded-md border border-danger/40 bg-danger-soft p-3 text-sm text-danger"
+          >
             {error}
           </p>
         ) : null}
@@ -86,7 +93,12 @@ export function DialogoMotivo({
           <Button type="button" variant="outline" onClick={onCancelar} disabled={pendiente}>
             Cancelar
           </Button>
-          <Button type="button" variant={peligro ? "destructive" : "default"} onClick={confirmar} disabled={pendiente}>
+          <Button
+            type="button"
+            variant={peligro ? "destructive" : "default"}
+            onClick={confirmar}
+            disabled={pendiente}
+          >
             {pendiente ? <Loader2 className="animate-spin" aria-hidden /> : null}
             {etiquetaConfirmar}
           </Button>

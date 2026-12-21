@@ -13,30 +13,14 @@
 import { Fragment, useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import {
-  ArrowLeft,
-  ChevronDown,
-  Loader2,
-  Save,
-  Search,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowLeft, ChevronDown, Loader2, Save, Search, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/shared/ui/components/alert-dialog";
 import { Badge } from "@/shared/ui/components/badge";
 import { Button } from "@/shared/ui/components/button";
 import { Checkbox } from "@/shared/ui/components/checkbox";
+import { DialogoMotivoAccion } from "@/shared/ui/components/dialogo-motivo-accion";
 import { Switch } from "@/components/ui/switch";
-import { Field } from "@/shared/ui/components/field";
 import { Input } from "@/shared/ui/components/input";
 import { Label } from "@/shared/ui/components/label";
 import {
@@ -58,7 +42,10 @@ import { tienePermiso } from "@/shared/lib/evaluador-iam";
 
 import type { MatrizPermisosDTO } from "../application/dtos/usuario-dto";
 import { nombreModulo } from "./modulos-permisos";
-import { guardarMatrizAction, obtenerMatrizAction } from "../infrastructure/actions/usuario-actions";
+import {
+  guardarMatrizAction,
+  obtenerMatrizAction,
+} from "../infrastructure/actions/usuario-actions";
 
 /** Etiqueta del rol: el nombre visible que entrega el servidor (el código es solo respaldo). */
 function etiquetaRol(rol: { nombre: string; nombreVisible?: string }): string {
@@ -76,7 +63,6 @@ export default function MatrizPermisosPage({ rolInicial }: { rolInicial?: number
   const [error, setError] = useState<string | null>(null);
   const [cargando, startTransition] = useTransition();
   const [rolGuardando, setRolGuardando] = useState<number | null>(null);
-  const [motivo, setMotivo] = useState("");
   const [errorMotivo, setErrorMotivo] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState("");
   const [cerrados, setCerrados] = useState<Set<string>>(new Set());
@@ -156,15 +142,15 @@ export default function MatrizPermisosPage({ rolInicial }: { rolInicial?: number
     return cambios;
   };
 
-  const guardar = () => {
+  const guardar = (motivo: string) => {
     if (rolGuardando === null) return;
-    if (motivo.trim().length < 10) {
-      setErrorMotivo("Indique el motivo del cambio (al menos 10 caracteres).");
-      return;
-    }
     setErrorMotivo(null);
     startTransition(async () => {
-      const resultado = await guardarMatrizAction(rolGuardando, borrador[rolGuardando] ?? [], motivo);
+      const resultado = await guardarMatrizAction(
+        rolGuardando,
+        borrador[rolGuardando] ?? [],
+        motivo,
+      );
       if (resultado && typeof resultado === "object" && "error" in resultado) {
         const fallo = resultado as { error: string; errores?: Record<string, string[]> };
         const detalle = fallo.errores?.motivo?.join(" ");
@@ -174,7 +160,7 @@ export default function MatrizPermisosPage({ rolInicial }: { rolInicial?: number
       }
       toast.success("Matriz actualizada. Las sesiones del rol se invalidaron.");
       setRolGuardando(null);
-      setMotivo("");
+      setErrorMotivo(null);
       cargar();
     });
   };
@@ -208,7 +194,10 @@ export default function MatrizPermisosPage({ rolInicial }: { rolInicial?: number
   if (!puedeVer) {
     return (
       <section className="px-6 py-4">
-        <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
+        <p
+          role="alert"
+          className="rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive"
+        >
           No tiene el permiso «identidad.ver_roles» para consultar la matriz de permisos.
         </p>
       </section>
@@ -216,18 +205,20 @@ export default function MatrizPermisosPage({ rolInicial }: { rolInicial?: number
   }
 
   const buscando = busqueda.trim().length > 0;
-  const rolActual = matriz?.roles.find((rol) => rol.rolId === rolSeleccionado) ?? matriz?.roles[0] ?? null;
+  const rolActual =
+    matriz?.roles.find((rol) => rol.rolId === rolSeleccionado) ?? matriz?.roles[0] ?? null;
   const cambiosActuales = rolActual ? cambiosPorRol(rolActual.rolId, rolActual.codigos) : 0;
 
   return (
     <section className="flex w-full min-w-0 max-w-full flex-col gap-4 px-4 py-4 lg:px-6">
       <header className="flex flex-col gap-3">
+        <Link
+          href="/usuarios/roles"
+          className="inline-flex w-fit items-center gap-1.5 rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" /> Volver a Usuarios y roles
+        </Link>
         <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="ghost" size="sm">
-            <Link href="/usuarios/roles">
-              <ArrowLeft className="size-4" aria-hidden="true" /> Volver
-            </Link>
-          </Button>
           <ShieldCheck className="size-5 text-muted-foreground" aria-hidden="true" />
           <h1 className="text-xl font-semibold tracking-tight">Matriz de permisos</h1>
           {!puedeEditar && <Badge variant="outline">Solo lectura</Badge>}
@@ -242,12 +233,16 @@ export default function MatrizPermisosPage({ rolInicial }: { rolInicial?: number
           </Button>
         </div>
         <p className="max-w-3xl text-sm text-muted-foreground">
-          Elija un rol y active los permisos que necesita. Cada guardado pide un motivo y queda en la bitácora.
+          Elija un rol y active los permisos que necesita. Cada guardado pide un motivo y queda en
+          la bitácora.
         </p>
       </header>
 
       {error && (
-        <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+        <p
+          role="alert"
+          className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+        >
           {error}
         </p>
       )}
@@ -257,12 +252,17 @@ export default function MatrizPermisosPage({ rolInicial }: { rolInicial?: number
           <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
         </div>
       ) : !matriz ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">No se pudo cargar la matriz.</p>
+        <p className="py-8 text-center text-sm text-muted-foreground">
+          No se pudo cargar la matriz.
+        </p>
       ) : modoComparar ? (
         <>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative w-full min-w-0 sm:max-w-sm">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
               <Input
                 type="search"
                 value={busqueda}
@@ -273,7 +273,9 @@ export default function MatrizPermisosPage({ rolInicial }: { rolInicial?: number
               />
             </div>
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-              <label htmlFor="matriz-rol" className="font-medium text-foreground">Ver solo un rol</label>
+              <label htmlFor="matriz-rol" className="font-medium text-foreground">
+                Ver solo un rol
+              </label>
               <Select value={rolFiltro} onValueChange={setRolFiltro}>
                 <SelectTrigger id="matriz-rol" className="min-h-9 w-52 text-sm">
                   <SelectValue placeholder="Todos los roles" />
@@ -287,7 +289,10 @@ export default function MatrizPermisosPage({ rolInicial }: { rolInicial?: number
                   ))}
                 </SelectContent>
               </Select>
-              <span>{filasFiltradas.length} de {matriz.filas.length} permisos · {rolesVisibles.length} roles</span>
+              <span>
+                {filasFiltradas.length} de {matriz.filas.length} permisos · {rolesVisibles.length}{" "}
+                roles
+              </span>
             </div>
           </div>
 
@@ -295,11 +300,18 @@ export default function MatrizPermisosPage({ rolInicial }: { rolInicial?: number
             <Table className="min-w-max" containerClassName="overflow-auto">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="sticky left-0 top-0 z-30 min-w-72 bg-card">Permiso</TableHead>
+                  <TableHead className="sticky left-0 top-0 z-30 min-w-72 bg-card">
+                    Permiso
+                  </TableHead>
                   {rolesVisibles.map((rol) => (
-                    <TableHead key={rol.rolId} className="sticky top-0 z-20 min-w-40 bg-card text-center">
+                    <TableHead
+                      key={rol.rolId}
+                      className="sticky top-0 z-20 min-w-40 bg-card text-center"
+                    >
                       <span className="text-sm font-semibold">{etiquetaRol(rol)}</span>
-                      <span className="block text-[11px] font-normal text-muted-foreground">{totalPorRol(rol.rolId)} permisos</span>
+                      <span className="block text-[11px] font-normal text-muted-foreground">
+                        {totalPorRol(rol.rolId)} permisos
+                      </span>
                     </TableHead>
                   ))}
                 </TableRow>
@@ -308,7 +320,10 @@ export default function MatrizPermisosPage({ rolInicial }: { rolInicial?: number
                 {filasPorModulo.map(([modulo, filas]) => (
                   <Fragment key={modulo}>
                     <TableRow className="bg-muted/60 hover:bg-muted/60">
-                      <TableCell colSpan={rolesVisibles.length + 1} className="sticky left-0 z-10 bg-muted/60 px-3 py-2 text-sm font-semibold">
+                      <TableCell
+                        colSpan={rolesVisibles.length + 1}
+                        className="sticky left-0 z-10 bg-muted/60 px-3 py-2 text-sm font-semibold"
+                      >
                         {nombreModulo(modulo)}
                       </TableCell>
                     </TableRow>
@@ -316,7 +331,9 @@ export default function MatrizPermisosPage({ rolInicial }: { rolInicial?: number
                       <TableRow key={fila.codigo}>
                         <TableCell className="sticky left-0 z-10 bg-card">
                           <span className="block text-sm font-medium">{fila.nombre}</span>
-                          <span className="block font-mono text-[11px] text-muted-foreground">{fila.codigo}</span>
+                          <span className="block font-mono text-[11px] text-muted-foreground">
+                            {fila.codigo}
+                          </span>
                         </TableCell>
                         {rolesVisibles.map((rol) => (
                           <TableCell key={`${rol.rolId}-${fila.codigo}`} className="text-center">
@@ -369,185 +386,194 @@ export default function MatrizPermisosPage({ rolInicial }: { rolInicial?: number
           </div>
 
           <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
-          <aside aria-label="Roles" className="hidden flex-col gap-2 lg:flex">
-            {matriz.roles.map((rol) => {
-              const activo = rolActual?.rolId === rol.rolId;
-              const cambios = cambiosPorRol(rol.rolId, rol.codigos);
-              return (
-                <button
-                  key={rol.rolId}
-                  type="button"
-                  onClick={() => setRolSeleccionado(rol.rolId)}
-                  className={`flex flex-col gap-1 rounded-xl border p-3 text-left transition-colors ${
-                    activo ? "border-primary bg-primary/5 shadow-sm" : "bg-card hover:bg-muted/40"
-                  }`}
-                  aria-current={activo ? "true" : undefined}
-                >
-                  <span className="font-semibold">{etiquetaRol(rol)}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {rol.codigos.length} permisos · {totalPorRol(rol.rolId)} activos
-                  </span>
-                  {cambios > 0 ? <Badge className="w-fit" variant="outline">{cambios} cambio(s)</Badge> : null}
-                </button>
-              );
-            })}
-          </aside>
+            <aside aria-label="Roles" className="hidden flex-col gap-2 lg:flex">
+              {matriz.roles.map((rol) => {
+                const activo = rolActual?.rolId === rol.rolId;
+                const cambios = cambiosPorRol(rol.rolId, rol.codigos);
+                return (
+                  <button
+                    key={rol.rolId}
+                    type="button"
+                    onClick={() => setRolSeleccionado(rol.rolId)}
+                    className={`flex flex-col gap-1 rounded-xl border p-3 text-left transition-colors ${
+                      activo ? "border-primary bg-primary/5 shadow-sm" : "bg-card hover:bg-muted/40"
+                    }`}
+                    aria-current={activo ? "true" : undefined}
+                  >
+                    <span className="font-semibold">{etiquetaRol(rol)}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {rol.codigos.length} permisos · {totalPorRol(rol.rolId)} activos
+                    </span>
+                    {cambios > 0 ? (
+                      <Badge className="w-fit" variant="outline">
+                        {cambios} cambio(s)
+                      </Badge>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </aside>
 
-          <div className="flex min-w-0 flex-col gap-3">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <Input
-                type="search"
-                value={busqueda}
-                onChange={(evento) => setBusqueda(evento.target.value)}
-                placeholder="Buscar permiso por nombre o código…"
-                aria-label="Buscar permiso"
-                className="pl-9"
-              />
+            <div className="flex min-w-0 flex-col gap-3">
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <Input
+                  type="search"
+                  value={busqueda}
+                  onChange={(evento) => setBusqueda(evento.target.value)}
+                  placeholder="Buscar permiso por nombre o código…"
+                  aria-label="Buscar permiso"
+                  className="pl-9"
+                />
+              </div>
+
+              {rolActual ? (
+                <div className="flex flex-col gap-3 pb-28 sm:pb-24">
+                  {filasPorModulo.map(([modulo, filas]) => {
+                    const abierto = buscando || !cerrados.has(modulo);
+                    const activosModulo = filas.filter((f) =>
+                      (borrador[rolActual.rolId] ?? []).includes(f.codigo),
+                    ).length;
+                    return (
+                      <section key={modulo} className="rounded-xl border bg-card">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
+                          <button
+                            type="button"
+                            onClick={() => alternarModulo(modulo)}
+                            aria-expanded={abierto}
+                            className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm font-semibold"
+                          >
+                            <ChevronDown
+                              className={`size-4 shrink-0 transition-transform ${abierto ? "" : "-rotate-90"}`}
+                              aria-hidden="true"
+                            />
+                            <span className="truncate">{nombreModulo(modulo)}</span>
+                            <span className="shrink-0 text-xs font-normal text-muted-foreground">
+                              {activosModulo}/{filas.length}
+                            </span>
+                          </button>
+                          {puedeEditar ? (
+                            <div className="flex shrink-0 gap-1 text-xs">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 px-2 text-xs"
+                                onClick={() => marcarModulo(rolActual.rolId, modulo, true)}
+                              >
+                                Activar todos
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 px-2 text-xs"
+                                onClick={() => marcarModulo(rolActual.rolId, modulo, false)}
+                              >
+                                Quitar todos
+                              </Button>
+                            </div>
+                          ) : null}
+                        </div>
+                        {abierto ? (
+                          <ul className="divide-y">
+                            {filas.map((fila) => {
+                              const marcado = (borrador[rolActual.rolId] ?? []).includes(
+                                fila.codigo,
+                              );
+                              return (
+                                <li
+                                  key={fila.codigo}
+                                  className="flex items-center justify-between gap-3 px-3 py-2.5"
+                                >
+                                  <div className="min-w-0">
+                                    <p className="text-sm font-medium">{fila.nombre}</p>
+                                    <p className="font-mono text-[11px] text-muted-foreground">
+                                      {fila.codigo}
+                                    </p>
+                                  </div>
+                                  <Switch
+                                    checked={marcado}
+                                    disabled={!puedeEditar || cargando}
+                                    onCheckedChange={() => alternar(rolActual.rolId, fila.codigo)}
+                                    aria-label={`${fila.nombre} para ${etiquetaRol(rolActual)}`}
+                                  />
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        ) : null}
+                      </section>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">No hay roles para configurar.</p>
+              )}
             </div>
 
             {rolActual ? (
-              <div className="flex flex-col gap-3 pb-28 sm:pb-24">
-                {filasPorModulo.map(([modulo, filas]) => {
-                  const abierto = buscando || !cerrados.has(modulo);
-                  const activosModulo = filas.filter((f) => (borrador[rolActual.rolId] ?? []).includes(f.codigo)).length;
-                  return (
-                    <section key={modulo} className="rounded-xl border bg-card">
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
-                        <button
-                          type="button"
-                          onClick={() => alternarModulo(modulo)}
-                          aria-expanded={abierto}
-                          className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm font-semibold"
-                        >
-                          <ChevronDown className={`size-4 shrink-0 transition-transform ${abierto ? "" : "-rotate-90"}`} aria-hidden="true" />
-                          <span className="truncate">{nombreModulo(modulo)}</span>
-                          <span className="shrink-0 text-xs font-normal text-muted-foreground">
-                            {activosModulo}/{filas.length}
-                          </span>
-                        </button>
-                        {puedeEditar ? (
-                          <div className="flex shrink-0 gap-1 text-xs">
-                            <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => marcarModulo(rolActual.rolId, modulo, true)}>Activar todos</Button>
-                            <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => marcarModulo(rolActual.rolId, modulo, false)}>Quitar todos</Button>
-                          </div>
-                        ) : null}
-                      </div>
-                      {abierto ? (
-                        <ul className="divide-y">
-                          {filas.map((fila) => {
-                            const marcado = (borrador[rolActual.rolId] ?? []).includes(fila.codigo);
-                            return (
-                              <li key={fila.codigo} className="flex items-center justify-between gap-3 px-3 py-2.5">
-                                <div className="min-w-0">
-                                  <p className="text-sm font-medium">{fila.nombre}</p>
-                                  <p className="font-mono text-[11px] text-muted-foreground">{fila.codigo}</p>
-                                </div>
-                                <Switch
-                                  checked={marcado}
-                                  disabled={!puedeEditar || cargando}
-                                  onCheckedChange={() => alternar(rolActual.rolId, fila.codigo)}
-                                  aria-label={`${fila.nombre} para ${etiquetaRol(rolActual)}`}
-                                />
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      ) : null}
-                    </section>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">No hay roles para configurar.</p>
-            )}
-          </div>
-
-          {rolActual ? (
-            <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 p-3 shadow-lg backdrop-blur lg:left-auto lg:right-0 lg:w-[calc(100%-18rem-3rem)]">
-              <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">
-                <span className="text-xs sm:text-sm font-medium">
-                  {cambiosActuales > 0 ? `${cambiosActuales} cambio(s) pendiente(s)` : "Sin cambios pendientes"}
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  <Button type="button" variant="outline" size="sm" disabled={cambiosActuales === 0} onClick={() => descartar(rolActual.rolId)}>
-                    Descartar
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={cambiosActuales === 0 || !puedeEditar}
-                    onClick={() => {
-                      setMotivo("");
-                      setErrorMotivo(null);
-                      setRolGuardando(rolActual.rolId);
-                    }}
-                  >
-                    <Save className="size-4" aria-hidden="true" /> Guardar cambios ({cambiosActuales})
-                  </Button>
+              <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 p-3 shadow-lg backdrop-blur lg:left-auto lg:right-0 lg:w-[calc(100%-18rem-3rem)]">
+                <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs sm:text-sm font-medium">
+                    {cambiosActuales > 0
+                      ? `${cambiosActuales} cambio(s) pendiente(s)`
+                      : "Sin cambios pendientes"}
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={cambiosActuales === 0}
+                      onClick={() => descartar(rolActual.rolId)}
+                    >
+                      Descartar
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={cambiosActuales === 0 || !puedeEditar}
+                      onClick={() => {
+                        setErrorMotivo(null);
+                        setRolGuardando(rolActual.rolId);
+                      }}
+                    >
+                      <Save className="size-4" aria-hidden="true" /> Guardar cambios (
+                      {cambiosActuales})
+                    </Button>
+                  </div>
                 </div>
               </div>
-            </div>
-          ) : null}
+            ) : null}
           </div>
         </div>
       )}
 
-      <AlertDialog
-        open={rolGuardando !== null}
-        onOpenChange={(abierto) => {
-          if (!abierto) {
+      {rolGuardando !== null ? (
+        <DialogoMotivoAccion
+          abierto
+          titulo={`Confirmar cambio de la matriz de ${
+            matriz?.roles.find((r) => r.rolId === rolGuardando)?.nombreVisible ||
+            matriz?.roles.find((r) => r.rolId === rolGuardando)?.nombre ||
+            "rol"
+          }`}
+          descripcion="El cambio queda en la bitácora con el antes/después y cierra las sesiones de las cuentas del rol."
+          etiquetaConfirmar="Confirmar cambio"
+          ayuda="Explique por qué cambia los permisos de este rol; quedará en la bitácora (mínimo 10 caracteres)."
+          pendiente={cargando}
+          error={errorMotivo}
+          onLimpiarError={() => setErrorMotivo(null)}
+          onConfirmar={guardar}
+          onCancelar={() => {
             setRolGuardando(null);
-            setMotivo("");
             setErrorMotivo(null);
-          }
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              Confirmar cambio de la matriz de{" "}
-              {(() => {
-                const rol = matriz?.roles.find((r) => r.rolId === rolGuardando);
-                return rol ? etiquetaRol(rol) : "rol";
-              })()}
-            </AlertDialogTitle>
-          </AlertDialogHeader>
-          <Field data-invalid={!!errorMotivo}>
-            <Label htmlFor="motivo-matriz">Motivo</Label>
-            <Input
-              id="motivo-matriz"
-              value={motivo}
-              minLength={10}
-              maxLength={500}
-              onChange={(e) => {
-                setMotivo(e.target.value);
-                setErrorMotivo(null);
-              }}
-              placeholder="Mínimo 10 caracteres"
-              aria-invalid={!!errorMotivo}
-            />
-            {errorMotivo && (
-              <p role="alert" className="text-sm text-destructive">{errorMotivo}</p>
-            )}
-          </Field>
-          <p className="text-sm text-muted-foreground">
-            El cambio queda en la bitácora con el antes/después y cierra las sesiones de las cuentas del rol.
-          </p>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={cargando}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={cargando}
-              onClick={(e) => {
-                e.preventDefault();
-                guardar();
-              }}
-            >
-              {cargando ? "Guardando…" : "Confirmar cambio"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+          }}
+        />
+      ) : null}
     </section>
   );
 }

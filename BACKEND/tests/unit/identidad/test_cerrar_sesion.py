@@ -22,3 +22,29 @@ def test_blacklistea_un_token_valido(mock_refresh_cls):
 
 def test_token_invalido_no_falla_el_logout():
     assert cerrar_sesion('esto-no-es-un-jwt') is False
+
+
+@patch('apps.identidad.presentation.views.auth_views.cerrar_sesion', return_value=True)
+def test_logout_view_blacklistea_el_refresh_del_cuerpo(mock_cerrar_sesion):
+    from rest_framework.test import APIRequestFactory
+
+    from apps.identidad.presentation.views.auth_views import LogoutView
+
+    peticion = APIRequestFactory().post(
+        '/api/v1/identidad/auth/logout/', {'refresh': 'refresh-del-cuerpo'}, format='json',
+    )
+    respuesta = LogoutView.as_view()(peticion)
+
+    assert respuesta.status_code == 200
+    mock_cerrar_sesion.assert_called_once_with('refresh-del-cuerpo')
+
+
+def test_logout_view_sin_refresh_ni_sesion_responde_401():
+    from rest_framework.test import APIRequestFactory
+
+    from apps.identidad.presentation.views.auth_views import LogoutView
+
+    peticion = APIRequestFactory().post('/api/v1/identidad/auth/logout/', {}, format='json')
+    respuesta = LogoutView.as_view()(peticion)
+
+    assert respuesta.status_code == 401

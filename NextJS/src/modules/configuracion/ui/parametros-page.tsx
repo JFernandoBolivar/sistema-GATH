@@ -66,7 +66,10 @@ import {
   historialParametroAction,
   listarParametrosAction,
 } from "../infrastructure/actions/parametros-actions";
-import { GRUPOS_PARAMETROS, PERMISO_CONFIGURACION } from "../domain/value-objects/permisos-configuracion";
+import {
+  GRUPOS_PARAMETROS,
+  PERMISO_CONFIGURACION,
+} from "../domain/value-objects/permisos-configuracion";
 import {
   etiquetaValorParametro,
   normalizarValorParametro,
@@ -91,7 +94,13 @@ export function ParametrosPage() {
 
   const parametros = useMemo<ParametroDTO[]>(
     // Los del proceso de ingreso tienen su propia pantalla (M-2): aquí no se repiten.
-    () => (Array.isArray(data) ? data.filter((p) => p.seccion !== SECCION_PROCESO_INGRESO && p.seccion !== SECCION_AUTOGESTION_CONDICION) : []),
+    () =>
+      Array.isArray(data)
+        ? data.filter(
+            (p) =>
+              p.seccion !== SECCION_PROCESO_INGRESO && p.seccion !== SECCION_AUTOGESTION_CONDICION,
+          )
+        : [],
     [data],
   );
   const parametrosPorClave = useMemo(
@@ -99,7 +108,9 @@ export function ParametrosPage() {
     [parametros],
   );
   const [ediciones, setEdiciones] = useState<Record<string, string>>({});
-  const [pendiente, setPendiente] = useState<{ parametro: ParametroDTO; valor: string } | null>(null);
+  const [pendiente, setPendiente] = useState<{ parametro: ParametroDTO; valor: string } | null>(
+    null,
+  );
   const [historialDe, setHistorialDe] = useState<ParametroDTO | null>(null);
   const [errorCampo, setErrorCampo] = useState<{ clave: string; mensaje: string } | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -141,9 +152,7 @@ export function ParametrosPage() {
       if (!resultado || typeof resultado !== "object" || "error" in resultado) {
         const err = resultado as { error?: string; errores?: Record<string, string[]> } | null;
         const mensaje =
-          err?.errores?.valor?.[0] ??
-          err?.error ??
-          "No fue posible guardar el parámetro.";
+          err?.errores?.valor?.[0] ?? err?.error ?? "No fue posible guardar el parámetro.";
         cancelar();
         setErrorCampo({ clave: parametro.clave, mensaje });
         toast.error(mensaje);
@@ -163,18 +172,34 @@ export function ParametrosPage() {
       description="Aplican de inmediato, sin reiniciar el sistema. Cada cambio queda en la bitácora de auditoría."
     >
       {!puedeEditar && (
-        <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+        <p
+          role="alert"
+          className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+        >
           No tiene el permiso «{PERMISO_CONFIGURACION.editar}» para editar la configuración.
         </p>
       )}
 
       <p className="mt-2 text-sm text-muted-foreground">
-        Las etapas del ingreso de personal (Presupuesto, Dirección General, test psicofísico) se configuran en{" "}
-        <Link href={RUTA_PROCESO_INGRESO} className="font-medium text-primary underline underline-offset-2">Proceso de ingreso</Link>.
+        Las etapas del ingreso de personal (Presupuesto, Dirección General, test psicofísico) se
+        configuran en{" "}
+        <Link
+          href={RUTA_PROCESO_INGRESO}
+          className="font-medium text-primary underline underline-offset-2"
+        >
+          Proceso de ingreso
+        </Link>
+        .
       </p>
       <p className="mt-1 text-sm text-muted-foreground">
         Las solicitudes de actualización por condición (activos y pasivos) se configuran en{" "}
-        <Link href={RUTA_AUTOGESTION_CONDICION} className="font-medium text-primary underline underline-offset-2">Autogestión</Link>.
+        <Link
+          href={RUTA_AUTOGESTION_CONDICION}
+          className="font-medium text-primary underline underline-offset-2"
+        >
+          Autogestión
+        </Link>
+        .
       </p>
 
       {isLoading ? (
@@ -218,7 +243,10 @@ export function ParametrosPage() {
                         }`}
                       >
                         <div className="min-w-0 max-w-xl">
-                          <Label htmlFor={`param-${parametro.clave}`} className="text-base font-medium">
+                          <Label
+                            htmlFor={`param-${parametro.clave}`}
+                            className="text-base font-medium"
+                          >
                             {parametro.etiqueta}
                           </Label>
                           <p className="text-sm text-muted-foreground">{parametro.descripcion}</p>
@@ -270,7 +298,7 @@ export function ParametrosPage() {
                               />
                             </div>
                           ) : parametro.seleccionMultiple ? (
-                            <div className="w-full sm:max-w-[34rem]">
+                            <div className="w-full sm:max-w-[26rem]">
                               <SelectorOpcionesMultiples
                                 opciones={parametro.opciones}
                                 valor={valor}
@@ -339,7 +367,10 @@ export function ParametrosPage() {
                               aria-invalid={!!errorEste}
                               onChange={(e) => {
                                 setErrorCampo(null);
-                                setEdiciones((prev) => ({ ...prev, [parametro.clave]: e.target.value }));
+                                setEdiciones((prev) => ({
+                                  ...prev,
+                                  [parametro.clave]: e.target.value,
+                                }));
                               }}
                               className="w-full bg-white sm:w-44"
                             />
@@ -382,8 +413,12 @@ export function ParametrosPage() {
               {pendiente && (
                 <>
                   ¿Guardar <strong>{pendiente.parametro.etiqueta}</strong> con el valor{" "}
-                  <strong>{etiquetaValorParametro(pendiente.parametro, pendiente.valor)}</strong>? El valor anterior era{" "}
-                  <strong>{etiquetaValorParametro(pendiente.parametro, pendiente.parametro.valor)}</strong>. Se aplicará sin reiniciar.
+                  <strong>{etiquetaValorParametro(pendiente.parametro, pendiente.valor)}</strong>?
+                  El valor anterior era{" "}
+                  <strong>
+                    {etiquetaValorParametro(pendiente.parametro, pendiente.parametro.valor)}
+                  </strong>
+                  . Se aplicará sin reiniciar.
                 </>
               )}
             </AlertDialogDescription>
@@ -434,82 +469,105 @@ function HistorialDialog({
       <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-hidden">
         <DialogHeader>
           <DialogTitle>Historial de «{parametro?.etiqueta}»</DialogTitle>
-          <DialogDescription>Últimos cambios registrados en la bitácora, del más reciente al más antiguo.</DialogDescription>
+          <DialogDescription>
+            Últimos cambios registrados en la bitácora, del más reciente al más antiguo.
+          </DialogDescription>
         </DialogHeader>
         {isLoading ? (
           <Skeleton className="h-32 w-full" />
         ) : error ? (
-          <p role="alert" className="text-sm text-destructive">{error}</p>
-        ) : !paginaDatos || !Array.isArray(paginaDatos.resultados) || paginaDatos.resultados.length === 0 ? (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        ) : !paginaDatos ||
+          !Array.isArray(paginaDatos.resultados) ||
+          paginaDatos.resultados.length === 0 ? (
           <p className="text-sm text-muted-foreground">Todavía no hay cambios registrados.</p>
         ) : (
           <>
             <TablaDesplegable etiqueta="Historial de cambios del parámetro">
-            <table className="w-full min-w-[32rem] text-sm">
-              <caption className="sr-only">Historial de cambios del parámetro</caption>
-              <thead>
-                <tr className="border-b text-left">
-                  <th scope="col" className="py-2">Fecha</th>
-                  <th scope="col" className="py-2">Usuario</th>
-                  <th scope="col" className="py-2">Anterior</th>
-                  <th scope="col" className="py-2">Nuevo</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paginaDatos.resultados.map((cambio, indice) => {
-                  const tieneDetalleTrabajadores =
-                    (cambio.agregados && cambio.agregados.length > 0) ||
-                    (cambio.quitados && cambio.quitados.length > 0);
-                  return (
-                    <tr key={`${cambio.fecha}-${indice}`} className="border-b last:border-0 align-top">
-                      <td className="py-2.5 whitespace-nowrap">{formatearFecha(cambio.fecha)}</td>
-                      <td className="py-2.5 whitespace-nowrap">{cambio.actorCedula || "—"}</td>
-                      <td className="py-2.5 max-w-xs break-words">
-                        {parametro ? etiquetaValorParametro(parametro, cambio.valorPrevio) : cambio.valorPrevio}
-                      </td>
-                      <td className="py-2.5 max-w-sm break-words">
-                        {tieneDetalleTrabajadores ? (
-                          <div className="flex flex-col gap-1 text-xs">
-                            {cambio.agregados && cambio.agregados.length > 0 && (
-                              <div className="flex flex-wrap items-center gap-1">
-                                <span className="font-semibold text-emerald-600">+ Agregados:</span>
-                                {cambio.agregados.map((a, i) => (
-                                  <Badge
-                                    key={i}
-                                    variant="outline"
-                                    className="text-[11px] border-emerald-500/40 text-emerald-700 bg-emerald-50/50"
-                                  >
-                                    {a}
-                                  </Badge>
-                                ))}
-                              </div>
-                            )}
-                            {cambio.quitados && cambio.quitados.length > 0 && (
-                              <div className="flex flex-wrap items-center gap-1">
-                                <span className="font-semibold text-destructive">- Quitados:</span>
-                                {cambio.quitados.map((q, i) => (
-                                  <Badge
-                                    key={i}
-                                    variant="outline"
-                                    className="text-[11px] border-destructive/40 text-destructive bg-destructive/10"
-                                  >
-                                    {q}
-                                  </Badge>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        ) : parametro ? (
-                          etiquetaValorParametro(parametro, cambio.valorNuevo)
-                        ) : (
-                          cambio.valorNuevo
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+              <table className="w-full min-w-[32rem] text-sm">
+                <caption className="sr-only">Historial de cambios del parámetro</caption>
+                <thead>
+                  <tr className="border-b text-left">
+                    <th scope="col" className="py-2">
+                      Fecha
+                    </th>
+                    <th scope="col" className="py-2">
+                      Usuario
+                    </th>
+                    <th scope="col" className="py-2">
+                      Anterior
+                    </th>
+                    <th scope="col" className="py-2">
+                      Nuevo
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginaDatos.resultados.map((cambio, indice) => {
+                    const tieneDetalleTrabajadores =
+                      (cambio.agregados && cambio.agregados.length > 0) ||
+                      (cambio.quitados && cambio.quitados.length > 0);
+                    return (
+                      <tr
+                        key={`${cambio.fecha}-${indice}`}
+                        className="border-b last:border-0 align-top"
+                      >
+                        <td className="py-2.5 whitespace-nowrap">{formatearFecha(cambio.fecha)}</td>
+                        <td className="py-2.5 whitespace-nowrap">{cambio.actorCedula || "—"}</td>
+                        <td className="py-2.5 max-w-xs break-words">
+                          {parametro
+                            ? etiquetaValorParametro(parametro, cambio.valorPrevio)
+                            : cambio.valorPrevio}
+                        </td>
+                        <td className="py-2.5 max-w-sm break-words">
+                          {tieneDetalleTrabajadores ? (
+                            <div className="flex flex-col gap-1 text-xs">
+                              {cambio.agregados && cambio.agregados.length > 0 && (
+                                <div className="flex flex-wrap items-center gap-1">
+                                  <span className="font-semibold text-emerald-600">
+                                    + Agregados:
+                                  </span>
+                                  {cambio.agregados.map((a, i) => (
+                                    <Badge
+                                      key={i}
+                                      variant="outline"
+                                      className="text-[11px] border-emerald-500/40 text-emerald-700 bg-emerald-50/50"
+                                    >
+                                      {a}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              )}
+                              {cambio.quitados && cambio.quitados.length > 0 && (
+                                <div className="flex flex-wrap items-center gap-1">
+                                  <span className="font-semibold text-destructive">
+                                    - Quitados:
+                                  </span>
+                                  {cambio.quitados.map((q, i) => (
+                                    <Badge
+                                      key={i}
+                                      variant="outline"
+                                      className="text-[11px] border-destructive/40 text-destructive bg-destructive/10"
+                                    >
+                                      {q}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          ) : parametro ? (
+                            etiquetaValorParametro(parametro, cambio.valorNuevo)
+                          ) : (
+                            cambio.valorNuevo
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </TablaDesplegable>
             <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
               <Badge variant="outline">

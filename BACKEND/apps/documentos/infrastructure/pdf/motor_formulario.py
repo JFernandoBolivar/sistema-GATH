@@ -84,7 +84,7 @@ class Foto(Flowable):
         c.setDash(2, 2)
         c.rect(0, 0, self.ancho, self.alto)
         c.setDash()
-        c.setFont(FUENTE, 7)
+        c.setFont(FUENTE, 8)
         c.setFillColor(GRIS_TEXTO)
         c.drawCentredString(self.ancho / 2, self.alto / 2, 'FOTO')
 
@@ -100,9 +100,9 @@ def _repartir(pesos: list[float], total: float) -> list[float]:
 
 def _bloque_seccion(b, ancho, datos, e):
     t = Table([[_p(b['titulo'].upper(), e['seccion'])]], colWidths=[ancho])
-    t.setStyle(TableStyle([('BACKGROUND', (0, 0), (-1, -1), AZUL_CONATEL), ('TOPPADDING', (0, 0), (-1, -1), 3),
-                           ('BOTTOMPADDING', (0, 0), (-1, -1), 3), ('LEFTPADDING', (0, 0), (-1, -1), 6)]))
-    return [Spacer(1, 2 * mm), t]
+    t.setStyle(TableStyle([('BACKGROUND', (0, 0), (-1, -1), AZUL_CONATEL), ('TOPPADDING', (0, 0), (-1, -1), 4),
+                           ('BOTTOMPADDING', (0, 0), (-1, -1), 4), ('LEFTPADDING', (0, 0), (-1, -1), 6)]))
+    return [Spacer(1, 2.5 * mm), t]
 
 
 def _bloque_fila(b, ancho, datos, e):
@@ -121,7 +121,8 @@ def _bloque_fila(b, ancho, datos, e):
         alto = max(alto, necesario)
     t = Table([celdas], colWidths=anchos, rowHeights=[alto])
     t.setStyle(TableStyle([('GRID', (0, 0), (-1, -1), 0.5, GRIS_BORDE), ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-                           ('LEFTPADDING', (0, 0), (-1, -1), 4), ('TOPPADDING', (0, 0), (-1, -1), 2)]))
+                           ('LEFTPADDING', (0, 0), (-1, -1), 5), ('RIGHTPADDING', (0, 0), (-1, -1), 5),
+                           ('TOPPADDING', (0, 0), (-1, -1), 3), ('BOTTOMPADDING', (0, 0), (-1, -1), 3)]))
     return [t]
 
 
@@ -152,10 +153,11 @@ def _bloque_tabla(b, ancho, datos, e):
     t = Table([encabezado] + cuerpo, colWidths=_repartir([c['ancho'] for c in cols], ancho), repeatRows=1,
               rowHeights=[None] + [None if i < len(filas_datos) else _ALTO_FILA_VACIA_MM * mm for i in range(len(cuerpo))])
     t.setStyle(TableStyle([('GRID', (0, 0), (-1, -1), 0.5, GRIS_BORDE), ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#E8EEF8')),
-                           ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'), ('TOPPADDING', (0, 0), (-1, -1), 2),
-                           ('BOTTOMPADDING', (0, 0), (-1, -1), 2)]))
+                           ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'), ('LEFTPADDING', (0, 0), (-1, -1), 5),
+                           ('RIGHTPADDING', (0, 0), (-1, -1), 5), ('TOPPADDING', (0, 0), (-1, -1), 4),
+                           ('BOTTOMPADDING', (0, 0), (-1, -1), 4)]))
     salida = [Paragraph(escape(b['titulo']), e['etiqueta_suelta'])] if b.get('titulo') else []
-    return salida + [t, Spacer(1, 1.5 * mm)]
+    return salida + [t, Spacer(1, 2 * mm)]
 
 
 def _bloque_parrafo(b, ancho, datos, e):
@@ -211,17 +213,17 @@ _BLOQUES = {
 
 def _estilos() -> dict:
     return {
-        'titulo': _estilo('titulo', fontName=FUENTE_NEGRITA, fontSize=13, alignment=TA_CENTER, spaceAfter=2),
-        'subtitulo': _estilo('subtitulo', fontSize=9.5, alignment=TA_CENTER, textColor=GRIS_TEXTO, spaceAfter=4),
-        'seccion': _estilo('seccion', fontName=FUENTE_NEGRITA, fontSize=9, textColor=colors.white),
-        'etiqueta': _estilo('etiqueta', fontName=FUENTE_NEGRITA, fontSize=6.5, leading=8, textColor=GRIS_TEXTO),
-        'etiqueta_suelta': _estilo('etiqueta_suelta', fontName=FUENTE_NEGRITA, fontSize=8, spaceBefore=2, spaceAfter=2),
-        'valor': _estilo('valor', fontSize=9),
-        'th': _estilo('th', fontName=FUENTE_NEGRITA, fontSize=7.5, alignment=TA_CENTER),
-        'celda': _estilo('celda', fontSize=8),
-        'parrafo': _estilo('parrafo', fontSize=9.5, leading=13),
-        'firma': _estilo('firma', fontName=FUENTE_NEGRITA, fontSize=8, alignment=TA_CENTER),
-        'firma_detalle': _estilo('firma_detalle', fontSize=7.5, alignment=TA_CENTER, textColor=GRIS_TEXTO),
+        'titulo': _estilo('titulo', fontName=FUENTE_NEGRITA, fontSize=14, leading=18, alignment=TA_CENTER, spaceAfter=2),
+        'subtitulo': _estilo('subtitulo', fontSize=9.5, leading=12.5, alignment=TA_CENTER, textColor=GRIS_TEXTO, spaceAfter=4),
+        'seccion': _estilo('seccion', fontName=FUENTE_NEGRITA, fontSize=9.5, leading=12, textColor=colors.white),
+        'etiqueta': _estilo('etiqueta', fontName=FUENTE_NEGRITA, fontSize=7.5, leading=9.5, textColor=GRIS_TEXTO),
+        'etiqueta_suelta': _estilo('etiqueta_suelta', fontName=FUENTE_NEGRITA, fontSize=8.5, leading=11, spaceBefore=2, spaceAfter=2),
+        'valor': _estilo('valor', fontSize=9.5, leading=12.5),
+        'th': _estilo('th', fontName=FUENTE_NEGRITA, fontSize=8, leading=10.5, alignment=TA_CENTER),
+        'celda': _estilo('celda', fontSize=8.5, leading=11),
+        'parrafo': _estilo('parrafo', fontSize=9.5, leading=13.5),
+        'firma': _estilo('firma', fontName=FUENTE_NEGRITA, fontSize=8, leading=10, alignment=TA_CENTER),
+        'firma_detalle': _estilo('firma_detalle', fontSize=7.5, leading=9.5, alignment=TA_CENTER, textColor=GRIS_TEXTO),
     }
 
 
@@ -258,7 +260,7 @@ def renderizar_formulario(contexto: dict, datos: dict, config_pdf: dict | None) 
         if enc['tipo'] == 'institucional':
             for el in create_header('', width=doc_.width, config=config_pdf):
                 el.wrap(doc_.width, doc_.topMargin)
-                el.drawOn(canvas, doc_.leftMargin, doc_.pagesize[1] - 30 * mm + 8)
+                el.drawOn(canvas, doc_.leftMargin, doc_.pagesize[1] - 26 * mm)
         elif enc['tipo'] == 'logo_propio' and logo:
             try:
                 canvas.drawImage(ImageReader(BytesIO(reducir_imagen_para_pdf(logo, 500))), doc_.leftMargin,

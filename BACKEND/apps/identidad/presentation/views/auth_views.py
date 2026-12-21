@@ -295,22 +295,40 @@ class RefreshView(APIView):
 
 
 class LogoutView(APIView):
-    """Endpoint de cierre de sesión: blacklistea el refresh y limpia cookies."""
-    permission_classes = [IsAuthenticated]
+    """Endpoint de cierre de sesión: blacklistea el refresh recibido y limpia cookies.
+
+    Acepta el refresh en el cuerpo o en la cookie `dj_refresh` para que el frontend
+    pueda revocarlo aunque el access token ya haya vencido (el logout local debe
+    invalidar también el refresh, no solo borrar las cookies del navegador).
+    """
+    permission_classes = [AllowAny]
 
     @extend_schema(
         tags=['Identidad'],
         summary='Cerrar sesión',
-        description='Blacklistea el refresh token (si está presente) y limpia las cookies (C-2).',
+        description='Blacklistea el refresh token (cuerpo o cookie) y limpia las cookies (C-2).',
         request=None,
         responses={200: MensajeRespuestaSerializer},
     )
     def post(self, request):
-        refresh_token = request.COOKIES.get(_nombre_cookie_refresh())
+        refresh_token = request.data.get('refresh') or request.COOKIES.get(_nombre_cookie_refresh())
+        if isinstance(refresh_token, dict):
+            refresh_token = refresh_token.get('refresh') or refresh_token.get('token')
+        if not isinstance(refresh_token, str):
+            refresh_token = None
+        usuario = getattr(request, 'user', None)
+        autenticado = bool(
+            usuario is not None
+            and getattr(usuario, 'is_authenticated', False)
+            and getattr(usuario, 'pk', None)
+        )
+        if not refresh_token and not autenticado:
+            return fail('Autenticación requerida.', 401)
         cerrar_sesion(refresh_token)
         # Logout explícito: la siguiente petición no debe reutilizar el contexto
         # cacheado de esta cuenta (L-NEW2).
-        RepoCuentasORM().invalidar_contexto_cuenta(request.user.pk)
+        if autenticado:
+            RepoCuentasORM().invalidar_contexto_cuenta(usuario.pk)
         respuesta = ok(message='Sesión cerrada exitosamente.')
         return clear_jwt_cookies(respuesta)
 

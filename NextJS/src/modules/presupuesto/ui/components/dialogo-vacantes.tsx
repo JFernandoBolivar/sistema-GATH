@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { limpiarTextoMotivo, validarTextoMotivo } from "@/shared/domain/validation/motivo";
 import { Combobox, type ComboboxOption } from "@/shared/ui/components/combobox";
 import {
   AlertDialog,
@@ -313,9 +314,11 @@ export function DialogoVacantes({
   function confirmarReservaDiferente() {
     if (!confirmacion) return;
     setIntentoConfirmar(true);
-    if (motivo.trim().length < 3) return;
+    if (validarTextoMotivo(motivo, { min: 3 })) return;
     void reservar(confirmacion, motivo.trim());
   }
+
+  const errorMotivoDiferencia = validarTextoMotivo(motivo, { min: 3 });
 
   const filas = data?.resultados ?? [];
   const cargosCatalogo = normalizarItems(catalogoCat?.cargos);
@@ -660,23 +663,23 @@ export function DialogoVacantes({
                 <Textarea
                   id="motivo-reserva-diferente"
                   value={motivo}
-                  onChange={(e) => setMotivo(e.target.value)}
+                  onChange={(e) => setMotivo(limpiarTextoMotivo(e.target.value))}
                   maxLength={500}
                   placeholder="Explique por qué se reserva una plaza distinta a la propuesta. Quedará en la auditoría."
                   className="min-h-20"
-                  aria-invalid={intentoConfirmar && motivo.trim().length < 3}
+                  aria-invalid={intentoConfirmar && Boolean(errorMotivoDiferencia)}
                   aria-describedby="motivo-reserva-diferente-ayuda"
                 />
                 <p
                   id="motivo-reserva-diferente-ayuda"
                   className={
-                    intentoConfirmar && motivo.trim().length < 3
+                    intentoConfirmar && errorMotivoDiferencia
                       ? "text-sm text-danger"
                       : "text-sm text-muted-foreground"
                   }
                 >
-                  {intentoConfirmar && motivo.trim().length < 3
-                    ? "Indique el motivo (mínimo 3 caracteres)."
+                  {intentoConfirmar && errorMotivoDiferencia
+                    ? errorMotivoDiferencia
                     : "Obligatorio. Se registra para auditoría y para que quede claro por qué cambió la plaza."}
                 </p>
               </div>

@@ -44,9 +44,11 @@ vi.mock("../../infrastructure/actions/carnetizacion-actions", () => ({
     { id: 2, nombre: "RENOVACIÓN POR VENCIMIENTO" },
     { id: 3, nombre: "EXTRAVÍO O PÉRDIDA" },
   ]),
-  getPlantillasCarnetAction: vi.fn().mockResolvedValue([
-    { id: 1, nombre: "Plantilla Oficial Activos", imagenUrl: "", activo: true, creado: "" },
-  ]),
+  getPlantillasCarnetAction: vi
+    .fn()
+    .mockResolvedValue([
+      { id: 1, nombre: "Plantilla Oficial Activos", imagenUrl: "", activo: true, creado: "" },
+    ]),
   actualizarVistaPreviaAction: vi.fn().mockResolvedValue({
     success: true,
     vista_previa: "data:image/png;base64,mock",
@@ -95,7 +97,9 @@ vi.mock("../../infrastructure/actions/carnetizacion-actions", () => ({
       carnet_anterior_estado: "NINGUNO",
     },
   ]),
-  rechazarSolicitudCarnetAction: vi.fn().mockResolvedValue({ success: true, data: null, message: "ok" }),
+  rechazarSolicitudCarnetAction: vi
+    .fn()
+    .mockResolvedValue({ success: true, data: null, message: "ok" }),
 }));
 
 describe("Consola de Emisión Unificada (O51 - 2.1)", () => {
@@ -144,7 +148,9 @@ describe("Bandeja Centralizada de Solicitudes de Carnet (O51 - 2.2)", () => {
     render(<SolicitudesCarnetView />);
 
     expect(screen.getByText("Bandeja de Solicitudes de Carnet")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/Buscar por cédula o nombre del solicitante/i)).toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText(/Buscar por cédula o nombre del solicitante/i),
+    ).toBeInTheDocument();
     expect(await screen.findByText(/PRUEBA UNO, ANA/i)).toBeInTheDocument();
     expect(screen.getByText(/EJEMPLO DOS, LUIS/i)).toBeInTheDocument();
   });
@@ -221,13 +227,11 @@ describe("T2: motivo de reemisión en la consola", () => {
     render(<ConsolaEmisionView />);
     const input = screen.getByPlaceholderText(/Buscar por cédula, nombre o código/i);
     fireEvent.change(input, { target: { value: "18456789" } });
-    const resultado = await screen.findByText(
-      /BOLÍVAR HERNÁNDEZ/i,
-      {},
-      { timeout: 3000 },
-    );
+    const resultado = await screen.findByText(/BOLÍVAR HERNÁNDEZ/i, {}, { timeout: 3000 });
     fireEvent.click(resultado);
     await screen.findByText(/Parámetros de Emisión Oficial/i);
+    expect(screen.queryByPlaceholderText(/Buscar por cédula, nombre o código/i)).toBeNull();
+    expect(screen.getByText("Trabajador seleccionado")).toBeInTheDocument();
   }
 
   beforeEach(() => {
@@ -237,9 +241,7 @@ describe("T2: motivo de reemisión en la consola", () => {
   it("avisa del carnet vigente y exige el motivo antes de emitir", async () => {
     await seleccionarTrabajador();
 
-    expect(
-      await screen.findByText(/Ya tiene un carnet vigente emitido el/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Ya tiene un carnet vigente emitido el/i)).toBeInTheDocument();
     expect(screen.getByText(/01\/11\/2026/)).toBeInTheDocument();
 
     const emitir = screen.getByRole("button", { name: /Emitir y Descargar PDF/i });

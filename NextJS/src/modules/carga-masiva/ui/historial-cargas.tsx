@@ -39,6 +39,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { limpiarTextoMotivo, validarTextoMotivo } from "@/shared/domain/validation/motivo";
 import {
   Table,
   TableBody,
@@ -65,10 +66,7 @@ import {
 
 export function HistorialCargas({ poblacionFija }: { poblacionFija?: PoblacionCarga }) {
   const { data: session } = useSession();
-  const permisosUsuario = useMemo(
-    () => new Set(session?.user?.permisos ?? []),
-    [session],
-  );
+  const permisosUsuario = useMemo(() => new Set(session?.user?.permisos ?? []), [session]);
 
   const puedeCargarActivos = permisosUsuario.has("personal.carga_masiva");
   const puedeCargarPasivos = permisosUsuario.has("pasivos.carga_masiva");
@@ -77,8 +75,7 @@ export function HistorialCargas({ poblacionFija }: { poblacionFija?: PoblacionCa
   const puedeAplicar = permisosUsuario.has("personal.carga_masiva_aplicar");
 
   const puedeGestionar = (carga: CargaMasivaResumen) =>
-    puedeAprobar ||
-    (carga.poblacion === "PASIVOS" ? puedeCargarPasivos : puedeCargarActivos);
+    puedeAprobar || (carga.poblacion === "PASIVOS" ? puedeCargarPasivos : puedeCargarActivos);
 
   const [cargas, setCargas] = useState<CargaMasivaResumen[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -104,9 +101,7 @@ export function HistorialCargas({ poblacionFija }: { poblacionFija?: PoblacionCa
 
   const cargarHistorial = async () => {
     setCargando(true);
-    const res = await listarCargasAction(
-      filtroPoblacion === "TODAS" ? undefined : filtroPoblacion,
-    );
+    const res = await listarCargasAction(filtroPoblacion === "TODAS" ? undefined : filtroPoblacion);
     if (res.success && res.data) {
       setCargas(res.data);
     } else {
@@ -169,8 +164,10 @@ export function HistorialCargas({ poblacionFija }: { poblacionFija?: PoblacionCa
   };
 
   const confirmarRechazo = async () => {
-    if (!cargaARechazar || !motivoRechazo.trim()) {
-      toast.error("Debe indicar el motivo de rechazo.");
+    if (!cargaARechazar) return;
+    const errorMotivo = validarTextoMotivo(motivoRechazo, { min: 1 });
+    if (errorMotivo) {
+      toast.error(errorMotivo);
       return;
     }
     setProcesandoRechazo(true);
@@ -273,7 +270,8 @@ export function HistorialCargas({ poblacionFija }: { poblacionFija?: PoblacionCa
               Historial de Cargas Masivas
             </CardTitle>
             <CardDescription>
-              Registro histórico de auditoría, trazabilidad de archivos procesados, reversiones y aprobaciones.
+              Registro histórico de auditoría, trazabilidad de archivos procesados, reversiones y
+              aprobaciones.
             </CardDescription>
           </div>
 
@@ -423,26 +421,28 @@ export function HistorialCargas({ poblacionFija }: { poblacionFija?: PoblacionCa
                           </Button>
 
                           {/* Aplicar si está analizada y no quedan cambios de condición sin confirmar */}
-                          {carga.estado === "ANALIZADA" && puedeAplicar && puedeGestionar(carga) && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => aplicarDirecto(carga.id)}
-                              disabled={
-                                carga.filas_confirmacion > 0 &&
-                                carga.filas_confirmadas < carga.filas_confirmacion
-                              }
-                              className="size-7 p-0 text-primary hover:text-primary hover:bg-primary/10 disabled:opacity-40"
-                              title={
-                                carga.filas_confirmacion > 0 &&
-                                carga.filas_confirmadas < carga.filas_confirmacion
-                                  ? "Confirme las filas de cambio de condición antes de aplicar"
-                                  : "Aplicar carga masiva"
-                              }
-                            >
-                              <Play className="size-3.5" />
-                            </Button>
-                          )}
+                          {carga.estado === "ANALIZADA" &&
+                            puedeAplicar &&
+                            puedeGestionar(carga) && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => aplicarDirecto(carga.id)}
+                                disabled={
+                                  carga.filas_confirmacion > 0 &&
+                                  carga.filas_confirmadas < carga.filas_confirmacion
+                                }
+                                className="size-7 p-0 text-primary hover:text-primary hover:bg-primary/10 disabled:opacity-40"
+                                title={
+                                  carga.filas_confirmacion > 0 &&
+                                  carga.filas_confirmadas < carga.filas_confirmacion
+                                    ? "Confirme las filas de cambio de condición antes de aplicar"
+                                    : "Aplicar carga masiva"
+                                }
+                              >
+                                <Play className="size-3.5" />
+                              </Button>
+                            )}
 
                           {/* Aprobar / Rechazar si está pendiente */}
                           {carga.estado === "PENDIENTE_APROBACION" && puedeAprobar && (
@@ -472,17 +472,19 @@ export function HistorialCargas({ poblacionFija }: { poblacionFija?: PoblacionCa
                           )}
 
                           {/* Revertir si está aplicada */}
-                          {carga.estado === "APLICADA" && puedeRevertir && puedeGestionar(carga) && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setCargaARevertir(carga)}
-                              className="size-7 p-0 text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/30"
-                              title="Revertir carga completa"
-                            >
-                              <RotateCcw className="size-3.5" />
-                            </Button>
-                          )}
+                          {carga.estado === "APLICADA" &&
+                            puedeRevertir &&
+                            puedeGestionar(carga) && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setCargaARevertir(carga)}
+                                className="size-7 p-0 text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/30"
+                                title="Revertir carga completa"
+                              >
+                                <RotateCcw className="size-3.5" />
+                              </Button>
+                            )}
                         </div>
                       </TableCell>
                     </TableRow>
@@ -508,9 +510,10 @@ export function HistorialCargas({ poblacionFija }: { poblacionFija?: PoblacionCa
               {detalle && <BadgeEstadoCarga estado={detalle.estado} />}
             </div>
             <DialogDescription className="text-xs">
-              Población: <strong>{detalle?.poblacion === "PASIVOS" ? "Pasivos" : "Activos"}</strong>.
-              Métricas: {detalle?.filas_total} filas totales | {detalle?.filas_validas} válidas |{" "}
-              {detalle?.filas_error} con error | {detalle?.filas_confirmadas}/{detalle?.filas_confirmacion} confirmadas
+              Población: <strong>{detalle?.poblacion === "PASIVOS" ? "Pasivos" : "Activos"}</strong>
+              . Métricas: {detalle?.filas_total} filas totales | {detalle?.filas_validas} válidas |{" "}
+              {detalle?.filas_error} con error | {detalle?.filas_confirmadas}/
+              {detalle?.filas_confirmacion} confirmadas
             </DialogDescription>
           </DialogHeader>
 
@@ -522,7 +525,16 @@ export function HistorialCargas({ poblacionFija }: { poblacionFija?: PoblacionCa
             <div className="space-y-3 py-2">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-xs font-semibold text-muted-foreground mr-1">Filtrar:</span>
-                {["TODAS", "ERROR", "REQUIERE_CONFIRMACION", "POSIBLE_DUPLICADO", "NUEVO", "ACTUALIZAR", "SIN_CAMBIOS", "ADVERTENCIA"].map((est) => (
+                {[
+                  "TODAS",
+                  "ERROR",
+                  "REQUIERE_CONFIRMACION",
+                  "POSIBLE_DUPLICADO",
+                  "NUEVO",
+                  "ACTUALIZAR",
+                  "SIN_CAMBIOS",
+                  "ADVERTENCIA",
+                ].map((est) => (
                   <Button
                     key={est}
                     variant={filtroEstadoFila === est ? "default" : "outline"}
@@ -533,10 +545,10 @@ export function HistorialCargas({ poblacionFija }: { poblacionFija?: PoblacionCa
                     {est === "TODAS"
                       ? "Todas"
                       : est === "REQUIERE_CONFIRMACION"
-                      ? "Requiere confirmación"
-                      : est === "POSIBLE_DUPLICADO"
-                      ? "Posible duplicado"
-                      : est}
+                        ? "Requiere confirmación"
+                        : est === "POSIBLE_DUPLICADO"
+                          ? "Posible duplicado"
+                          : est}
                   </Button>
                 ))}
               </div>
@@ -556,15 +568,16 @@ export function HistorialCargas({ poblacionFija }: { poblacionFija?: PoblacionCa
                       <TableRow
                         key={f.id}
                         className={
-                          f.estado === "REQUIERE_CONFIRMACION" ||
-                          f.estado === "POSIBLE_DUPLICADO"
+                          f.estado === "REQUIERE_CONFIRMACION" || f.estado === "POSIBLE_DUPLICADO"
                             ? f.confirmada
                               ? "bg-emerald-50/40 dark:bg-emerald-950/20"
                               : "bg-amber-50/60 dark:bg-amber-950/25"
                             : undefined
                         }
                       >
-                        <TableCell className="text-center font-mono text-xs">{f.numero_fila}</TableCell>
+                        <TableCell className="text-center font-mono text-xs">
+                          {f.numero_fila}
+                        </TableCell>
                         <TableCell className="text-xs capitalize font-medium">
                           {f.tipo.replace(/_/g, " ")}
                         </TableCell>
@@ -587,7 +600,9 @@ export function HistorialCargas({ poblacionFija }: { poblacionFija?: PoblacionCa
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground space-y-1">
                           <p>{f.detalle}</p>
-                          {f.movimiento?.tipo ? <ResumenMovimiento movimiento={f.movimiento} /> : null}
+                          {f.movimiento?.tipo ? (
+                            <ResumenMovimiento movimiento={f.movimiento} />
+                          ) : null}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -616,7 +631,8 @@ export function HistorialCargas({ poblacionFija }: { poblacionFija?: PoblacionCa
             <Textarea
               placeholder="Escriba aquí las razones del rechazo (ej. inconsistencias en los cargos)..."
               value={motivoRechazo}
-              onChange={(e) => setMotivoRechazo(e.target.value)}
+              maxLength={500}
+              onChange={(e) => setMotivoRechazo(limpiarTextoMotivo(e.target.value))}
               className="min-h-[100px] text-xs"
             />
           </div>
@@ -634,7 +650,7 @@ export function HistorialCargas({ poblacionFija }: { poblacionFija?: PoblacionCa
               variant="destructive"
               size="sm"
               onClick={confirmarRechazo}
-              disabled={procesandoRechazo || !motivoRechazo.trim()}
+              disabled={procesandoRechazo || Boolean(validarTextoMotivo(motivoRechazo, { min: 1 }))}
             >
               {procesandoRechazo ? "Rechazando..." : "Confirmar Rechazo"}
             </Button>
@@ -655,8 +671,9 @@ export function HistorialCargas({ poblacionFija }: { poblacionFija?: PoblacionCa
             </AlertDialogTitle>
             <AlertDialogDescription className="text-xs">
               Esta operación revertirá todos los registros aplicados del archivo{" "}
-              <strong>{cargaARevertir?.archivo}</strong>: los registros creados serán eliminados y los
-              actualizados volverán a sus valores previos. Quedará registro de auditoría del evento.
+              <strong>{cargaARevertir?.archivo}</strong>: los registros creados serán eliminados y
+              los actualizados volverán a sus valores previos. Quedará registro de auditoría del
+              evento.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -24,8 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Loading } from "@/shared/ui/components/loading";
-import { EmployeeSearchForm } from "@/shared/components/employee-search-form";
-import { EmployeeInfoBanner } from "@/shared/components/employee-info-banner";
+import { SelectorPersonaCedula } from "@/shared/components/selector-persona-cedula";
 import { ErrorCard } from "./components/error-card";
 
 import { getEmpleadoPorCedulaAction } from "@/shared/infrastructure/actions/employee-actions";
@@ -53,7 +52,6 @@ export function CambiarEstatusPage() {
   // Employee state
   const [employee, setEmployee] = useState<EmpleadoDTO | null>(null);
   const [isLoadingSearch, setIsLoadingSearch] = useState(false);
-  const [hasSearched, setHasSearched] = useState(false);
   const [employeeError, setEmployeeError] = useState<string | null>(null);
 
   const form = useForm<SchemaStatusChangeUIType>({
@@ -92,7 +90,6 @@ export function CambiarEstatusPage() {
     const term = cedula.trim();
     if (!term) return;
     setIsLoadingSearch(true);
-    setHasSearched(true);
     setEmployeeError(null);
     try {
       const res = await getEmpleadoPorCedulaAction(term);
@@ -118,7 +115,6 @@ export function CambiarEstatusPage() {
 
   const clearEmployee = () => {
     setEmployee(null);
-    setHasSearched(false);
     setEmployeeError(null);
     form.reset({
       cargo: 0,
@@ -141,15 +137,17 @@ export function CambiarEstatusPage() {
             motivo_id: "motivo",
             cargo_id: "cargo",
           });
-          toast.error(response.errores && sinUbicar.length === 0 ? "Revise los campos marcados en rojo." : response.error);
+          toast.error(
+            response.errores && sinUbicar.length === 0
+              ? "Revise los campos marcados en rojo."
+              : response.error,
+          );
         } else {
           toast.success("Estatus del cargo actualizado correctamente.");
           clearEmployee();
         }
       } catch (err: unknown) {
-        toast.error(
-          err instanceof Error ? err.message : "Ocurrió un error al cambiar el estatus",
-        );
+        toast.error(err instanceof Error ? err.message : "Ocurrió un error al cambiar el estatus");
       }
     });
   };
@@ -161,27 +159,22 @@ export function CambiarEstatusPage() {
       ) : (
         <Card className="bg-card">
           <CardContent className="gap-5 flex flex-col p-6">
-            <EmployeeSearchForm
-              onSearch={handleSearchEmployee}
-              cargando={isLoadingSearch}
-              error={employeeError}
-            />
-
-            <EmployeeInfoBanner
-              employee={
+            <SelectorPersonaCedula
+              persona={
                 employee
                   ? {
-                      nombres: employee.nombres,
-                      apellidos: employee.apellidos,
-                      cedulaidentidad: employee.cedula,
+                      nombreCompleto: `${employee.nombres} ${employee.apellidos}`.trim(),
                       cedula: employee.cedula,
                     }
                   : null
               }
-              hasSearched={hasSearched}
-              isLoading={isLoadingSearch}
+              buscando={isLoadingSearch}
+              error={employeeError}
+              onBuscar={handleSearchEmployee}
               onCambiar={clearEmployee}
-              errorMessage={employeeError ?? undefined}
+              titulo="Trabajador a cambiar estatus"
+              ayuda="Escriba la cédula del trabajador para consultar su expediente y gestionar el cambio de estatus."
+              etiquetaSeleccionado="Trabajador seleccionado"
             />
 
             {employee && (

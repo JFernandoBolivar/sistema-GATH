@@ -116,6 +116,8 @@ class TablaSeccion(Table):
 
     def split(self, availWidth, availHeight):
         partes = super().split(availWidth, availHeight)
+        if len(partes) == 2 and len(getattr(partes[0], '_cellvalues', [])) <= 1:
+            return [partes[1]]
         if len(partes) != 2 or not self.titulo_seccion:
             return partes
         primera, resto = partes

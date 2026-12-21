@@ -22,7 +22,7 @@ vi.mock("@/modules/auth/infrastructure/actions/auth-actions", () => ({
 }));
 
 import { useSession } from "next-auth/react";
-import { AuthController, IDLE_TIMEOUT, GRACE_PERIOD } from "./auth-timer";
+import { AuthController, CLAVE_ACTIVIDAD_LOCAL, GRACE_PERIOD, IDLE_TIMEOUT } from "./auth-timer";
 
 describe("AuthController (temporizador de inactividad de 15 minutos)", () => {
   beforeEach(() => {
@@ -137,6 +137,61 @@ describe("AuthController (temporizador de inactividad de 15 minutos)", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("si renovar falla por un problema temporal mantiene el aviso y muestra el error", async () => {
+    vi.mocked(useSession).mockReturnValue({
+      data: {
+        user: { id: "1", name: "Test User" } as never,
+        expires: "2099-01-01",
+      },
+      status: "authenticated",
+      update: vi.fn(),
+    });
+    mockExtenderSesionAction.mockResolvedValueOnce({
+      success: false,
+      reintentable: true,
+      message: "Sin conexión con el servidor.",
+    });
+
+    render(<AuthController />);
+    act(() => {
+      vi.advanceTimersByTime(14 * 60 * 1000);
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Permanecer en la sesión/i }));
+    });
+
+    expect(screen.getByText(/Tu sesión está por cerrarse por inactividad/i)).toBeInTheDocument();
+    expect(screen.getByRole("alert").textContent).toContain("Sin conexión con el servidor.");
+    expect(mockCerrarSesionAction).not.toHaveBeenCalled();
+  });
+
+  it("si la sesión ya expiró al intentar renovarla, cierra sesión", async () => {
+    vi.mocked(useSession).mockReturnValue({
+      data: {
+        user: { id: "1", name: "Test User", role: { nombre_rol: "ADMINISTRADOR" } } as never,
+        expires: "2099-01-01",
+      },
+      status: "authenticated",
+      update: vi.fn(),
+    });
+    mockExtenderSesionAction.mockResolvedValueOnce({
+      success: false,
+      message: "Tu sesión expiró. Inicia sesión nuevamente.",
+    });
+
+    render(<AuthController />);
+    act(() => {
+      vi.advanceTimersByTime(14 * 60 * 1000);
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Permanecer en la sesión/i }));
+    });
+
+    expect(mockCerrarSesionAction).toHaveBeenCalled();
+  });
+
   it("al presionar 'Cerrar sesión' llama a cerrarSesionAction inmediatamente y oculta el diálogo", async () => {
     vi.mocked(useSession).mockReturnValue({
       data: {
@@ -206,6 +261,73 @@ describe("AuthController (temporizador de inactividad de 15 minutos)", () => {
     });
 
     // Ahora sí debe mostrarse
+    expect(screen.getByText(/Tu sesión está por cerrarse por inactividad/i)).toBeInTheDocument();
+  });
+
+  it("la actividad en otra pestaña reinicia el contador y evita un cierre prematuro", () => {
+    vi.mocked(useSession).mockReturnValue({
+      data: {
+        user: { id: "1", name: "Test User" } as never,
+        expires: "2099-01-01",
+      },
+      status: "authenticated",
+      update: vi.fn(),
+    });
+
+    render(<AuthController />);
+    act(() => {
+      vi.advanceTimersByTime(10 * 60 * 1000);
+    });
+
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: CLAVE_ACTIVIDAD_LOCAL,
+          newValue: `${Date.now()}:otra-pestana`,
+        }),
+      );
+    });
+
+    act(() => {
+      vi.advanceTimersByTime(10 * 60 * 1000);
+    });
+    expect(
+      screen.queryByText(/Tu sesión está por cerrarse por inactividad/i),
+    ).not.toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(4 * 60 * 1000);
+    });
+    expect(screen.getByText(/Tu sesión está por cerrarse por inactividad/i)).toBeInTheDocument();
+  });
+
+  it("la tecla de actividad (keydown) también reinicia el contador de inactividad", () => {
+    vi.mocked(useSession).mockReturnValue({
+      data: {
+        user: { id: "1", name: "Test User" } as never,
+        expires: "2099-01-01",
+      },
+      status: "authenticated",
+      update: vi.fn(),
+    });
+
+    render(<AuthController />);
+    act(() => {
+      vi.advanceTimersByTime(10 * 60 * 1000);
+    });
+    act(() => {
+      fireEvent.keyDown(document, { key: "ArrowDown" });
+    });
+    act(() => {
+      vi.advanceTimersByTime(5 * 60 * 1000);
+    });
+    expect(
+      screen.queryByText(/Tu sesión está por cerrarse por inactividad/i),
+    ).not.toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(9 * 60 * 1000);
+    });
     expect(screen.getByText(/Tu sesión está por cerrarse por inactividad/i)).toBeInTheDocument();
   });
 

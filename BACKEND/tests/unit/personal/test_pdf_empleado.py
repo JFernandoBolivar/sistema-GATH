@@ -43,6 +43,33 @@ def _dto_base(**overrides) -> EmpleadoDTO:
 
 
 @patch("apps.personal.infrastructure.pdf_empleado.construir_config_pdf", return_value=None)
+def test_contrato_actual_no_muestra_etiqueta_legacy_suplente_contratado(_mock_config):
+    from reportlab.platypus import Paragraph
+    textos = []
+    orig_init = Paragraph.__init__
+
+    def init(self, text, *a, **kw):
+        textos.append(text)
+        orig_init(self, text, *a, **kw)
+
+    dto = _dto_base(
+        contrato_actual={
+            "n_contrato": "A-30799436-01",
+            "fecha_culminacion": None,
+            "politica_nombre": "CONTRATO  DE TIEMPO INDETERMINADO",
+            "es_fijo": False,
+        }
+    )
+    with patch.object(Paragraph, "__init__", init):
+        pdf = construir_pdf_expediente_empleado(dto)
+    assert pdf.startswith(b"%PDF")
+    texto = " ".join(textos)
+    assert "Suplente/Contratado" not in texto
+    assert "CONTRATO  DE TIEMPO INDETERMINADO" in texto
+    assert "Indefinido" in texto
+
+
+@patch("apps.personal.infrastructure.pdf_empleado.construir_config_pdf", return_value=None)
 def test_genera_pdf_valido_con_todas_las_secciones_pobladas(_mock_config):
     pdf = construir_pdf_expediente_empleado(_dto_base(), usuario_nombre="Admin Prueba")
     assert pdf.startswith(b"%PDF")

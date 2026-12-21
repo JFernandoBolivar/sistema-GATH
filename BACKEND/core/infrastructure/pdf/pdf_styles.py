@@ -19,24 +19,27 @@ from core.infrastructure.pdf.paleta import AZUL_CLARO, AZUL_CONATEL, AZUL_INTERM
 COLORS = {
     'primary': AZUL_CONATEL,
     'secondary': AZUL_INTERMEDIO,
-    'text': colors.HexColor('#000000'),
-    'muted': colors.HexColor('#666666'),
-    'border': colors.HexColor('#e0e0e0'),
-    'header_bg': colors.HexColor('#f5f5f5'),
-    'row_alt': colors.HexColor('#fafafa'),
+    'text': colors.HexColor('#111827'),
+    'muted': colors.HexColor('#4B5563'),
+    'border': colors.HexColor('#D5DAE3'),
+    'header_bg': colors.HexColor('#F5F7FA'),
+    'row_alt': colors.HexColor('#FAFBFD'),
     'stats_bg': AZUL_CLARO,
     'white': colors.white,
     'black': colors.black,
 }
 
+# Escala tipográfica única de los PDF institucionales (pt).
+# Mínimos: cuerpo de tabla >= 8 pt y textos auxiliares >= 7.5 pt.
 FONTS = {
-    'title': (FUENTE_NEGRITA, 14),
-    'subtitle': (FUENTE_NEGRITA, 12),
-    'body': (FUENTE, 9),
-    'small': (FUENTE, 8),
-    'tiny': (FUENTE, 7),
+    'title': (FUENTE_NEGRITA, 15),
+    'subtitle': (FUENTE_NEGRITA, 11),
+    'section': (FUENTE_NEGRITA, 10.5),
+    'body': (FUENTE, 9.5),
+    'small': (FUENTE, 8.5),
+    'tiny': (FUENTE, 7.5),
     'header_cell': (FUENTE_NEGRITA, 8),
-    'table_cell': (FUENTE, 7),
+    'table_cell': (FUENTE, 8),
 }
 
 PAGE_CONFIG = {
@@ -62,27 +65,52 @@ def get_paragraph_styles() -> dict:
     return {
         'Title': ParagraphStyle(
             name='ReporteTitle', fontName=FONTS['title'][0], fontSize=FONTS['title'][1],
-            textColor=COLORS['black'], alignment=TA_CENTER, spaceAfter=10,
+            leading=19, textColor=COLORS['primary'], alignment=TA_CENTER, spaceAfter=8,
+        ),
+        'Subtitle': ParagraphStyle(
+            name='ReporteSubtitle', fontName=FONTS['subtitle'][0], fontSize=FONTS['subtitle'][1],
+            leading=14, textColor=COLORS['text'], alignment=TA_LEFT, spaceAfter=4,
+        ),
+        'SectionTitle': ParagraphStyle(
+            name='ReporteSectionTitle', fontName=FONTS['section'][0], fontSize=FONTS['section'][1],
+            leading=13.5, textColor=COLORS['primary'], alignment=TA_LEFT,
+            spaceBefore=8, spaceAfter=4,
+        ),
+        'Body': ParagraphStyle(
+            name='ReporteBody', fontName=FONTS['body'][0], fontSize=FONTS['body'][1],
+            leading=13, textColor=COLORS['text'], alignment=TA_LEFT,
         ),
         'TableHeader': ParagraphStyle(
-            name='ReporteTableHeader', fontName=FONTS['header_cell'][0], fontSize=FONTS['header_cell'][1],
-            textColor=COLORS['black'], alignment=TA_CENTER, splitLongWords=1,
+            name='ReporteTableHeader', fontName=FONTS['header_cell'][0],
+            fontSize=FONTS['header_cell'][1], leading=10.5,
+            textColor=COLORS['text'], alignment=TA_CENTER, splitLongWords=1,
         ),
         'TableCell': ParagraphStyle(
-            name='ReporteTableCell', fontName=FONTS['table_cell'][0], fontSize=FONTS['table_cell'][1],
+            name='ReporteTableCell', fontName=FONTS['table_cell'][0],
+            fontSize=FONTS['table_cell'][1], leading=10.5,
             textColor=COLORS['text'], alignment=TA_LEFT, splitLongWords=1,
         ),
         'TableCellCenter': ParagraphStyle(
-            name='ReporteTableCellCenter', fontName=FONTS['table_cell'][0], fontSize=FONTS['table_cell'][1],
+            name='ReporteTableCellCenter', fontName=FONTS['table_cell'][0],
+            fontSize=FONTS['table_cell'][1], leading=10.5,
             textColor=COLORS['text'], alignment=TA_CENTER, splitLongWords=1,
         ),
         'TableCellRight': ParagraphStyle(
-            name='ReporteTableCellRight', fontName=FONTS['table_cell'][0], fontSize=FONTS['table_cell'][1],
+            name='ReporteTableCellRight', fontName=FONTS['table_cell'][0],
+            fontSize=FONTS['table_cell'][1], leading=10.5,
             textColor=COLORS['text'], alignment=TA_RIGHT, splitLongWords=1,
         ),
         'CenterSmall': ParagraphStyle(
             name='ReporteCenterSmall', fontName=FONTS['small'][0], fontSize=FONTS['small'][1],
-            textColor=COLORS['black'], alignment=TA_CENTER,
+            leading=11, textColor=COLORS['muted'], alignment=TA_CENTER,
+        ),
+        'StatsLabel': ParagraphStyle(
+            name='ReporteStatsLabel', fontName=FUENTE_NEGRITA, fontSize=8, leading=10,
+            textColor=COLORS['muted'], alignment=TA_CENTER,
+        ),
+        'StatsValue': ParagraphStyle(
+            name='ReporteStatsValue', fontName=FUENTE_NEGRITA, fontSize=12.5, leading=15,
+            textColor=COLORS['primary'], alignment=TA_CENTER,
         ),
     }
 
@@ -90,20 +118,20 @@ def get_paragraph_styles() -> dict:
 def get_table_style() -> TableStyle:
     return TableStyle([
         ('BACKGROUND', (0, 0), (-1, 0), COLORS['header_bg']),
-        ('TEXTCOLOR', (0, 0), (-1, 0), COLORS['black']),
+        ('TEXTCOLOR', (0, 0), (-1, 0), COLORS['text']),
         ('FONTNAME', (0, 0), (-1, 0), FONTS['header_cell'][0]),
         ('FONTSIZE', (0, 0), (-1, 0), FONTS['header_cell'][1]),
         ('ALIGN', (0, 0), (-1, 0), 'CENTER'),
         ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-        ('BOTTOMPADDING', (0, 0), (-1, 0), 6),
-        ('TOPPADDING', (0, 0), (-1, 0), 6),
+        ('BOTTOMPADDING', (0, 0), (-1, 0), 5),
+        ('TOPPADDING', (0, 0), (-1, 0), 5),
         ('FONTNAME', (0, 1), (-1, -1), FONTS['table_cell'][0]),
         ('FONTSIZE', (0, 1), (-1, -1), FONTS['table_cell'][1]),
         ('TEXTCOLOR', (0, 1), (-1, -1), COLORS['text']),
-        ('BOTTOMPADDING', (0, 1), (-1, -1), 3),
-        ('TOPPADDING', (0, 1), (-1, -1), 3),
+        ('BOTTOMPADDING', (0, 1), (-1, -1), 4),
+        ('TOPPADDING', (0, 1), (-1, -1), 4),
         ('LEFTPADDING', (0, 0), (-1, -1), 6),
         ('RIGHTPADDING', (0, 0), (-1, -1), 6),
         ('GRID', (0, 0), (-1, -1), 0.5, COLORS['border']),
-        ('LINEBELOW', (0, 0), (-1, 0), 1, COLORS['black']),
+        ('LINEBELOW', (0, 0), (-1, 0), 0.9, COLORS['primary']),
     ])

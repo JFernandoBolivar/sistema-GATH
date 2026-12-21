@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { limpiarTextoMotivo, validarTextoMotivo } from "@/shared/domain/validation/motivo";
 import {
   Dialog,
   DialogContent,
@@ -29,7 +30,12 @@ interface CicloCarnetAccionesProps {
 }
 
 /** Acciones del ciclo físico del carnet vigente (B-5): imprimir → entregar; anular con motivo. */
-export function CicloCarnetAcciones({ carnetId, estado, nombreTitular, onCambio }: CicloCarnetAccionesProps) {
+export function CicloCarnetAcciones({
+  carnetId,
+  estado,
+  nombreTitular,
+  onCambio,
+}: CicloCarnetAccionesProps) {
   const [pendiente, iniciar] = useTransition();
   const [dialogo, setDialogo] = useState<"entrega" | "anulacion" | null>(null);
   const [recibidoPor, setRecibidoPor] = useState(nombreTitular);
@@ -52,8 +58,17 @@ export function CicloCarnetAcciones({ carnetId, estado, nombreTitular, onCambio 
     <>
       <div className="flex flex-wrap gap-2">
         {estado === "EMITIDO" && (
-          <Button size="sm" variant="outline" disabled={pendiente} onClick={() => ejecutar("impreso")}>
-            {pendiente ? <Loader2 className="size-3.5 animate-spin" /> : <Printer className="size-3.5" />}
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={pendiente}
+            onClick={() => ejecutar("impreso")}
+          >
+            {pendiente ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Printer className="size-3.5" />
+            )}
             Marcar impreso
           </Button>
         )}
@@ -119,12 +134,16 @@ export function CicloCarnetAcciones({ carnetId, estado, nombreTitular, onCambio 
         </DialogContent>
       </Dialog>
 
-      <Dialog open={dialogo === "anulacion"} onOpenChange={(abierto) => !abierto && setDialogo(null)}>
+      <Dialog
+        open={dialogo === "anulacion"}
+        onOpenChange={(abierto) => !abierto && setDialogo(null)}
+      >
         <DialogContent className="sm:max-w-[440px]">
           <DialogHeader>
             <DialogTitle>Anular carnet</DialogTitle>
             <DialogDescription>
-              El carnet deja de ser válido (su QR lo mostrará como anulado). Esta acción queda registrada.
+              El carnet deja de ser válido (su QR lo mostrará como anulado). Esta acción queda
+              registrada.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
@@ -134,7 +153,7 @@ export function CicloCarnetAcciones({ carnetId, estado, nombreTitular, onCambio 
               value={motivo}
               maxLength={500}
               placeholder="Ej.: extravío reportado, error en los datos, egreso…"
-              onChange={(e) => setMotivo(e.target.value)}
+              onChange={(e) => setMotivo(limpiarTextoMotivo(e.target.value))}
             />
           </div>
           <DialogFooter>
@@ -143,7 +162,7 @@ export function CicloCarnetAcciones({ carnetId, estado, nombreTitular, onCambio 
             </Button>
             <Button
               variant="destructive"
-              disabled={pendiente || !motivo.trim()}
+              disabled={pendiente || Boolean(validarTextoMotivo(motivo, { min: 1 }))}
               onClick={() => ejecutar("revocar", { motivo: motivo.trim() })}
             >
               Anular carnet

@@ -1,4 +1,9 @@
-import { LIMITES_TEXTO, textoLibreOpcional, textoLibreRequerido } from "@/shared/validation/limites-texto";
+import {
+  LIMITES_TEXTO,
+  motivoRequerido,
+  textoLibreOpcional,
+  textoLibreRequerido,
+} from "@/shared/validation/limites-texto";
 import { z } from "zod";
 import {
   DATE_ISO,
@@ -212,7 +217,10 @@ export const identidadSchema = z.object({
     .optional()
     .or(z.literal(""))
     .transform((v) => normalizarCarnetPatria(v ?? ""))
-    .refine((v) => v === "" || /^\d{10}$/.test(v), "El código del Carnet de la Patria debe tener 10 dígitos"),
+    .refine(
+      (v) => v === "" || /^\d{10}$/.test(v),
+      "El código del Carnet de la Patria debe tener 10 dígitos",
+    ),
   carnet_patria_serial: z
     .string()
     .trim()
@@ -264,17 +272,17 @@ export const prorrogaSchema = z.object({
       (v) => new Date(v).getTime() > Date.now(),
       "La nueva fecha límite debe ser posterior a hoy",
     ),
-  motivo: textoLibreRequerido("El motivo", LIMITES_TEXTO.motivo),
+  motivo: motivoRequerido("El motivo"),
 });
 export type ProrrogaValores = z.infer<typeof prorrogaSchema>;
 
 export const rechazoSchema = z.object({
-  motivo: textoLibreRequerido("El motivo del rechazo", LIMITES_TEXTO.motivo),
+  motivo: motivoRequerido("El motivo del rechazo"),
 });
 export type RechazoValores = z.infer<typeof rechazoSchema>;
 
 export const devolucionSchema = z.object({
-  motivo: textoLibreRequerido("El motivo de la devolución", LIMITES_TEXTO.motivo),
+  motivo: motivoRequerido("El motivo de la devolución"),
 });
 export type DevolucionValores = z.infer<typeof devolucionSchema>;
 

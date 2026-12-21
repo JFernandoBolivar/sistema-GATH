@@ -41,8 +41,18 @@ describe("UsuarioRegistrarPage (O17 y FIX-QA7)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetRolesAction.mockResolvedValue([
-      { id: 1, nombreRol: "ANALISTA", nombreVisible: "Analista", descripcionRol: "Rol de analista" },
-      { id: 2, nombreRol: "ADMINISTRADOR", nombreVisible: "Administrador", descripcionRol: "Rol administrador" },
+      {
+        id: 1,
+        nombreRol: "ANALISTA",
+        nombreVisible: "Analista",
+        descripcionRol: "Rol de analista",
+      },
+      {
+        id: 2,
+        nombreRol: "ADMINISTRADOR",
+        nombreVisible: "Administrador",
+        descripcionRol: "Rol administrador",
+      },
     ]);
     mockRegistrarUsuarioAction.mockResolvedValue({
       id: 42,
@@ -94,7 +104,9 @@ describe("UsuarioRegistrarPage (O17 y FIX-QA7)", () => {
 
     // Mensaje de estado inicial
     expect(
-      screen.getByText(/Ingrese la cédula del trabajador para validar su existencia y registrar su cuenta./i),
+      screen.getByText(
+        /Ingrese la cédula del trabajador para validar su existencia y registrar su cuenta./i,
+      ),
     ).toBeInTheDocument();
 
     // Ni el rol ni el botón de registro deben estar visibles en el estado inicial
@@ -131,8 +143,14 @@ describe("UsuarioRegistrarPage (O17 y FIX-QA7)", () => {
 
     // Alerta de no registrado
     const alertBox = await screen.findByRole("alert", {}, { timeout: 4000 });
-    expect(within(alertBox).getByText(/No es un trabajador registrado en el sistema/i)).toBeInTheDocument();
-    expect(within(alertBox).getByText(/No se encontró ningún expediente de personal activo ni egresado con esta cédula/i)).toBeInTheDocument();
+    expect(
+      within(alertBox).getByText(/No es un trabajador registrado en el sistema/i),
+    ).toBeInTheDocument();
+    expect(
+      within(alertBox).getByText(
+        /No se encontró ningún expediente de personal activo ni egresado con esta cédula/i,
+      ),
+    ).toBeInTheDocument();
 
     // Sin acciones: no hay select de rol ni botón de registro
     expect(screen.queryByLabelText(/rol del sistema/i)).toBeNull();
@@ -186,9 +204,12 @@ describe("UsuarioRegistrarPage (O17 y FIX-QA7)", () => {
 
     // Indicador de trabajador válido
     expect(await screen.findByText("Trabajador válido", {}, { timeout: 4000 })).toBeInTheDocument();
+    // El buscador se reemplaza por la tarjeta del trabajador seleccionado.
+    expect(screen.queryByLabelText(/cédula del trabajador/i)).toBeNull();
+    expect(screen.getByText("Trabajador seleccionado")).toBeInTheDocument();
 
     // Ficha resumida visible
-    expect(screen.getByText("María Elena Rondón Pérez")).toBeInTheDocument();
+    expect(screen.getAllByText("María Elena Rondón Pérez").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("ANALISTA DE TELECOMUNICACIONES")).toBeInTheDocument();
 
     // Recién en este estado aparecen el rol y el botón de registro

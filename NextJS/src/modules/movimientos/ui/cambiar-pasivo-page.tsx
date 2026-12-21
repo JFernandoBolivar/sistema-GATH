@@ -28,8 +28,7 @@ import { Input } from "@/shared/ui/components/input";
 import { Label } from "@/shared/ui/components/label";
 import { Loading } from "@/shared/ui/components/loading";
 import { aplicarErroresServidor } from "@/shared/ui/forms/aplicar-errores-servidor";
-import { EmployeeSearchForm } from "@/shared/components/employee-search-form";
-import { EmployeeInfoBanner } from "@/shared/components/employee-info-banner";
+import { SelectorPersonaCedula } from "@/shared/components/selector-persona-cedula";
 
 import { getEmpleadoPorCedulaAction } from "@/shared/infrastructure/actions/employee-actions";
 import type { EmpleadoDTO } from "@/shared/types/employee-dto";
@@ -41,10 +40,7 @@ import { getEstatusAction } from "@/modules/cargos/infrastructure/actions/cargos
 import { MotivoSelect } from "@/modules/cargos/ui/components/motivo-select";
 import type { CatalogoPasivo } from "@/modules/pasivos/domain/entities/catalogo-pasivo";
 import type { CatalogoCargoItemDTO } from "@/modules/cargos/application/dtos/cargo-dto";
-import {
-  schemaPasivoUI,
-  type SchemaPasivoUIType,
-} from "./schema/schema-cambiar-pasivo";
+import { schemaPasivoUI, type SchemaPasivoUIType } from "./schema/schema-cambiar-pasivo";
 
 const ESTATUS_PERMITIDOS_EGRESOS = ["PASIVO", "EGRESADO"];
 
@@ -60,7 +56,6 @@ export function CambiarPasivoPage() {
   // Employee state
   const [employee, setEmployee] = useState<EmpleadoDTO | null>(null);
   const [isLoadingSearch, setIsLoadingSearch] = useState(false);
-  const [hasSearched, setHasSearched] = useState(false);
   const [employeeError, setEmployeeError] = useState<string | null>(null);
 
   const form = useForm<SchemaPasivoUIType>({
@@ -100,7 +95,6 @@ export function CambiarPasivoPage() {
                 { id: 2, nombre: "EGRESADO" },
               ],
         );
-
       } catch {
         // Silencioso
       } finally {
@@ -119,7 +113,6 @@ export function CambiarPasivoPage() {
     const term = cedula.trim();
     if (!term) return;
     setIsLoadingSearch(true);
-    setHasSearched(true);
     setEmployeeError(null);
     try {
       const res = await getEmpleadoPorCedulaAction(term);
@@ -130,7 +123,7 @@ export function CambiarPasivoPage() {
           motivo: 0,
           tiponominaid: 0,
           liberar_activos: false,
-      fecha_egreso: "",
+          fecha_egreso: "",
         });
       } else {
         setEmployee(null);
@@ -147,7 +140,6 @@ export function CambiarPasivoPage() {
 
   const clearEmployee = () => {
     setEmployee(null);
-    setHasSearched(false);
     setEmployeeError(null);
     form.reset({
       estatus_id: 0,
@@ -177,9 +169,9 @@ export function CambiarPasivoPage() {
 
       const effectiveNominaId = validatePeace
         ? (data.tiponominaid ?? 0)
-        : (data.tiponominaid && data.tiponominaid > 0
-            ? data.tiponominaid
-            : (nominaPasivo[0]?.id ?? 1));
+        : data.tiponominaid && data.tiponominaid > 0
+          ? data.tiponominaid
+          : (nominaPasivo[0]?.id ?? 1);
 
       try {
         const response = await procesarEgresoAction({
@@ -195,16 +187,18 @@ export function CambiarPasivoPage() {
             motivo_movimiento_id: "motivo",
             tipo_nomina_id: "tiponominaid",
           });
-          toast.error(response.errores && sinUbicar.length === 0 ? "Revise los campos marcados en rojo." : response.error);
+          toast.error(
+            response.errores && sinUbicar.length === 0
+              ? "Revise los campos marcados en rojo."
+              : response.error,
+          );
         } else {
           toast.success("GestiÃ³n realizada exitosamente");
           form.reset();
           clearEmployee();
         }
       } catch (err: unknown) {
-        toast.error(
-          err instanceof Error ? err.message : "Error al procesar el movimiento",
-        );
+        toast.error(err instanceof Error ? err.message : "Error al procesar el movimiento");
       }
     });
   };
@@ -216,29 +210,22 @@ export function CambiarPasivoPage() {
       ) : (
         <Card className="bg-card">
           <CardContent className="gap-5 flex flex-col p-6">
-            <EmployeeSearchForm
-              onSearch={handleSearchEmployee}
-              titulo="Trabajador a egresar"
-              ayuda="Escriba la cédula del trabajador que pasará a personal pasivo."
-              cargando={isLoadingSearch}
-              error={employeeError}
-            />
-
-            <EmployeeInfoBanner
-              employee={
+            <SelectorPersonaCedula
+              persona={
                 employee
                   ? {
-                      nombres: employee.nombres,
-                      apellidos: employee.apellidos,
-                      cedulaidentidad: employee.cedula,
+                      nombreCompleto: `${employee.nombres} ${employee.apellidos}`.trim(),
                       cedula: employee.cedula,
                     }
                   : null
               }
-              hasSearched={hasSearched}
-              isLoading={isLoadingSearch}
+              buscando={isLoadingSearch}
+              error={employeeError}
+              onBuscar={handleSearchEmployee}
               onCambiar={clearEmployee}
-              errorMessage={employeeError ?? undefined}
+              titulo="Trabajador a egresar"
+              ayuda="Escriba la cédula del trabajador que pasará a personal pasivo."
+              etiquetaSeleccionado="Trabajador seleccionado"
             />
 
             {employee && (
@@ -359,7 +346,11 @@ export function CambiarPasivoPage() {
                           <FormItem>
                             <FormLabel>Fecha Real De Egreso</FormLabel>
                             <FormControl>
-                              <Input type="date" max={new Date().toISOString().slice(0, 10)} {...field} />
+                              <Input
+                                type="date"
+                                max={new Date().toISOString().slice(0, 10)}
+                                {...field}
+                              />
                             </FormControl>
                             <FormMessage />
                           </FormItem>

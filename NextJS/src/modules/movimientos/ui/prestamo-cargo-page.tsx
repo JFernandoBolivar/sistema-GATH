@@ -43,16 +43,10 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Label } from "@/shared/ui/components/label";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/shared/ui/components/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/components/card";
 import { Loading } from "@/shared/ui/components/loading";
 import { ContratoInlineForm } from "@/shared/components/contrato-inline-form";
-import { EmployeeSearchForm } from "@/shared/components/employee-search-form";
-import { EmployeeInfoBanner } from "@/shared/components/employee-info-banner";
+import { SelectorPersonaCedula } from "@/shared/components/selector-persona-cedula";
 import { CargoBuscador } from "./components/cargo-buscador";
 import { ErrorCard } from "./components/error-card";
 
@@ -82,7 +76,6 @@ export function PrestamoCargoPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [employee, setEmployee] = useState<EmpleadoDTO | null>(null);
   const [isLoadingSearch, setIsLoadingSearch] = useState(false);
-  const [hasSearched, setHasSearched] = useState(false);
   const [employeeError, setEmployeeError] = useState<string | null>(null);
   const [selectedCargo, setSelectedCargo] = useState<CargoAsignacionDTO | null>(null);
   const [finalizarOpen, setFinalizarOpen] = useState<number | null>(null);
@@ -120,7 +113,6 @@ export function PrestamoCargoPage() {
     const term = cedula.trim();
     if (!term) return;
     setIsLoadingSearch(true);
-    setHasSearched(true);
     setEmployeeError(null);
     setEmployeeReady(false);
     setSelectedCargo(null);
@@ -145,7 +137,6 @@ export function PrestamoCargoPage() {
   const clearEmployee = () => {
     setEmployee(null);
     setEmployeeError(null);
-    setHasSearched(false);
     setEmployeeReady(false);
     setSelectedCargo(null);
     form.setValue("empleado_encargado", "");
@@ -182,7 +173,6 @@ export function PrestamoCargoPage() {
           toast.success(result.message);
           setSelectedCargo(null);
           setEmployee(null);
-          setHasSearched(false);
           setEmployeeError(null);
           setEmployeeReady(false);
           form.reset();
@@ -193,7 +183,11 @@ export function PrestamoCargoPage() {
             cargo_id: "cargo_encargado",
             motivo_id: "motivo",
           });
-          toast.error(result.errores && sinUbicar.length === 0 ? "Revise los campos marcados en rojo." : result.message);
+          toast.error(
+            result.errores && sinUbicar.length === 0
+              ? "Revise los campos marcados en rojo."
+              : result.message,
+          );
         }
       } catch (err: unknown) {
         toast.error(err instanceof Error ? err.message : "Error al registrar la encargaduría");
@@ -247,29 +241,22 @@ export function PrestamoCargoPage() {
           <CardTitle>Registrar Encargaduría</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-5">
-          <EmployeeSearchForm
-            onSearch={handleSearchEmployee}
-            titulo="Buscar trabajador encargado"
-            ayuda="Escriba la cédula del trabajador que quedará encargado."
-            cargando={isLoadingSearch}
-            error={employeeError}
-          />
-
-          <EmployeeInfoBanner
-            employee={
+          <SelectorPersonaCedula
+            persona={
               employee
                 ? {
-                    nombres: employee.nombres,
-                    apellidos: employee.apellidos,
-                    cedulaidentidad: employee.cedula,
+                    nombreCompleto: `${employee.nombres} ${employee.apellidos}`.trim(),
                     cedula: employee.cedula,
                   }
                 : null
             }
-            hasSearched={hasSearched}
-            isLoading={isLoadingSearch}
+            buscando={isLoadingSearch}
+            error={employeeError}
+            onBuscar={handleSearchEmployee}
             onCambiar={clearEmployee}
-            errorMessage={employeeError ?? undefined}
+            titulo="Buscar trabajador encargado"
+            ayuda="Escriba la cédula del trabajador que quedará encargado."
+            etiquetaSeleccionado="Trabajador seleccionado"
           />
 
           <ContratoInlineForm
@@ -303,15 +290,39 @@ export function PrestamoCargoPage() {
 
               {selectedCode && (
                 <div className="rounded-sm border-2 border-success/40 bg-success-soft p-4 flex flex-col gap-1 text-sm break-words">
-                  <p><strong>Titular Actual:</strong> {selectedCode.empleadoNombre ? `${selectedCode.empleadoNombre} (${selectedCode.empleadoCedula})` : selectedCode.empleadoCedula ? selectedCode.empleadoCedula : "Vacante (Sin titular)"}</p>
-                  <p><strong>Código:</strong> {selectedCode.codigo}</p>
-                  <p><strong>Cargo:</strong> {selectedCode.denominacionNombre}</p>
-                  <p><strong>Cargo Específico:</strong> {selectedCode.especificaNombre}</p>
-                  <p><strong>Tipo de Nómina:</strong> {selectedCode.tipoNominaNombre}</p>
-                  <p><strong>D/G/O:</strong> {selectedCode.direccionGeneralNombre ?? "N/A"}</p>
-                  <p><strong>División / Coordinación:</strong> {selectedCode.direccionLineaNombre ?? "N/A"}</p>
-                  <p><strong>Coordinación:</strong> {selectedCode.coordinacionNombre ?? "N/A"}</p>
-                  <p><strong>Estatus:</strong> {selectedCode.estatusNombre}</p>
+                  <p>
+                    <strong>Titular Actual:</strong>{" "}
+                    {selectedCode.empleadoNombre
+                      ? `${selectedCode.empleadoNombre} (${selectedCode.empleadoCedula})`
+                      : selectedCode.empleadoCedula
+                        ? selectedCode.empleadoCedula
+                        : "Vacante (Sin titular)"}
+                  </p>
+                  <p>
+                    <strong>Código:</strong> {selectedCode.codigo}
+                  </p>
+                  <p>
+                    <strong>Cargo:</strong> {selectedCode.denominacionNombre}
+                  </p>
+                  <p>
+                    <strong>Cargo Específico:</strong> {selectedCode.especificaNombre}
+                  </p>
+                  <p>
+                    <strong>Tipo de Nómina:</strong> {selectedCode.tipoNominaNombre}
+                  </p>
+                  <p>
+                    <strong>D/G/O:</strong> {selectedCode.direccionGeneralNombre ?? "N/A"}
+                  </p>
+                  <p>
+                    <strong>División / Coordinación:</strong>{" "}
+                    {selectedCode.direccionLineaNombre ?? "N/A"}
+                  </p>
+                  <p>
+                    <strong>Coordinación:</strong> {selectedCode.coordinacionNombre ?? "N/A"}
+                  </p>
+                  <p>
+                    <strong>Estatus:</strong> {selectedCode.estatusNombre}
+                  </p>
                 </div>
               )}
 
@@ -349,14 +360,21 @@ export function PrestamoCargoPage() {
                             <Popover>
                               <PopoverTrigger asChild>
                                 <FormControl>
-                                  <Button variant="outline" className="w-full justify-between font-normal">
+                                  <Button
+                                    variant="outline"
+                                    className="w-full justify-between font-normal"
+                                  >
                                     {field.value ? formatDate(field.value) : "Seleccionar..."}
                                     <ChevronDownIcon />
                                   </Button>
                                 </FormControl>
                               </PopoverTrigger>
                               <PopoverContent className="w-auto p-0" align="start">
-                                <Calendar mode="single" selected={field.value} onSelect={(d) => d && field.onChange(d)} />
+                                <Calendar
+                                  mode="single"
+                                  selected={field.value}
+                                  onSelect={(d) => d && field.onChange(d)}
+                                />
                               </PopoverContent>
                             </Popover>
                             <FormMessage />
@@ -373,14 +391,21 @@ export function PrestamoCargoPage() {
                             <Popover>
                               <PopoverTrigger asChild>
                                 <FormControl>
-                                  <Button variant="outline" className="w-full justify-between font-normal">
+                                  <Button
+                                    variant="outline"
+                                    className="w-full justify-between font-normal"
+                                  >
                                     {field.value ? formatDate(field.value) : "Seleccionar..."}
                                     <ChevronDownIcon />
                                   </Button>
                                 </FormControl>
                               </PopoverTrigger>
                               <PopoverContent className="w-auto p-0" align="start">
-                                <Calendar mode="single" selected={field.value} onSelect={(d) => d && field.onChange(d)} />
+                                <Calendar
+                                  mode="single"
+                                  selected={field.value}
+                                  onSelect={(d) => d && field.onChange(d)}
+                                />
                               </PopoverContent>
                             </Popover>
                             <FormMessage />
@@ -410,7 +435,11 @@ export function PrestamoCargoPage() {
               onChange={(e) => setFilterCedula(e.target.value)}
               className="w-full sm:w-44"
             />
-            <Button size="sm" onClick={() => loadPrestamos(filterCedula)} className="cursor-pointer">
+            <Button
+              size="sm"
+              onClick={() => loadPrestamos(filterCedula)}
+              className="cursor-pointer"
+            >
               <Search className="mr-1" size={14} /> Filtrar
             </Button>
           </div>
@@ -451,7 +480,10 @@ export function PrestamoCargoPage() {
                   </TableCell>
                   <TableCell>
                     {!p.estaFinalizada && p.estatusNombre !== ESTATUS_PRESTAMO_FINALIZADA && (
-                      <Dialog open={finalizarOpen === p.id} onOpenChange={(o) => !o && setFinalizarOpen(null)}>
+                      <Dialog
+                        open={finalizarOpen === p.id}
+                        onOpenChange={(o) => !o && setFinalizarOpen(null)}
+                      >
                         <DialogTrigger asChild>
                           <Button
                             variant="outline"
@@ -470,7 +502,9 @@ export function PrestamoCargoPage() {
                           </DialogHeader>
                           <div className="flex flex-col gap-4">
                             <p className="text-sm">
-                              Establecer fecha de finalización para <strong>{p.empleadoEncargadoNombre}</strong> en <strong>{p.cargoEncargadoCodigo}</strong>.
+                              Establecer fecha de finalización para{" "}
+                              <strong>{p.empleadoEncargadoNombre}</strong> en{" "}
+                              <strong>{p.cargoEncargadoCodigo}</strong>.
                             </p>
                             <Popover>
                               <PopoverTrigger asChild>
@@ -480,7 +514,11 @@ export function PrestamoCargoPage() {
                                 </Button>
                               </PopoverTrigger>
                               <PopoverContent className="w-auto p-0">
-                                <Calendar mode="single" selected={fechaFinEdit} onSelect={(d) => d && setFechaFinEdit(d)} />
+                                <Calendar
+                                  mode="single"
+                                  selected={fechaFinEdit}
+                                  onSelect={(d) => d && setFechaFinEdit(d)}
+                                />
                               </PopoverContent>
                             </Popover>
                             <Button onClick={() => handleFinalizar(p.id)} disabled={isSubmitting}>

@@ -105,11 +105,11 @@ def _pdf(filtro: FiltroBandeja, filas: list[PasivoBandeja], total: int) -> bytes
     story = [
         Paragraph(f'<b>{escape(_descripcion_proceso(filtro))}</b>', estilos['Title']),
         Paragraph(f'Documento generado el {generado_en:%d/%m/%Y %H:%M}', estilos['CenterSmall']),
-        Spacer(1, 3 * mm),
-        Paragraph('<b>Filtros aplicados</b>', estilos['TableCell']),
+        Spacer(1, 2 * mm),
+        Paragraph('<b>Filtros aplicados</b>', estilos['SectionTitle']),
     ]
     for etiqueta, valor in _pares_de_filtros(filtro):
-        story.append(Paragraph(f'<b>{escape(etiqueta)}:</b> {escape(str(valor))}', estilos['TableCell']))
+        story.append(Paragraph(f'<b>{escape(etiqueta)}:</b> {escape(str(valor))}', estilos['Body']))
     story.append(Spacer(1, 3 * mm))
     story.append(create_stats_box({'Solicitudes encontradas': total}, width=140 * mm))
     story.append(Spacer(1, 4 * mm))

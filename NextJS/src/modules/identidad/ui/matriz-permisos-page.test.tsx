@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const { matriz } = vi.hoisted(() => ({
@@ -9,7 +9,12 @@ const { matriz } = vi.hoisted(() => ({
       { modulo: "personal", codigo: "personal.crear", nombre: "Registrar personal" },
     ],
     roles: [
-      { rolId: 1, nombre: "ADMIN_BIENESTAR", nombreVisible: "Administrador de Bienestar", codigos: ["personal.ver"] },
+      {
+        rolId: 1,
+        nombre: "ADMIN_BIENESTAR",
+        nombreVisible: "Administrador de Bienestar",
+        codigos: ["personal.ver"],
+      },
       { rolId: 2, nombre: "JEFE_RRHH", nombreVisible: "Jefe de RRHH", codigos: [] },
     ],
   },
@@ -60,6 +65,26 @@ describe("MatrizPermisosPage", () => {
     expect(await screen.findByRole("button", { name: /guardar cambios \(1\)/i })).toBeEnabled();
   });
 
+  it("al guardar exige el motivo en un modal con validación de caracteres", async () => {
+    const usuario = userEvent.setup();
+    render(<MatrizPermisosPage />);
+
+    const interruptor = await screen.findByLabelText(
+      "Registrar personal para Administrador de Bienestar",
+    );
+    await waitFor(() => expect(interruptor).toBeEnabled());
+    await usuario.click(interruptor);
+    await usuario.click(await screen.findByRole("button", { name: /guardar cambios \(1\)/i }));
+
+    const dialogo = await screen.findByRole("alertdialog");
+    const motivo = within(dialogo).getByLabelText(/Motivo/i);
+    expect(motivo).toHaveAttribute("minlength", "10");
+    expect(motivo).toHaveAttribute("maxlength", "500");
+
+    await usuario.click(within(dialogo).getByRole("button", { name: "Confirmar cambio" }));
+    expect(await within(dialogo).findByRole("alert")).toHaveTextContent(/mínimo 10 caracteres/i);
+  });
+
   it("filtra permisos por código", async () => {
     const usuario = userEvent.setup();
     render(<MatrizPermisosPage />);
@@ -89,7 +114,9 @@ describe("MatrizPermisosPage", () => {
     expect(selectMovil.tagName.toLowerCase()).toBe("button");
     expect(selectMovil).toHaveAttribute("role", "combobox");
     await usuario.click(selectMovil);
-    expect(await screen.findByRole("option", { name: /Administrador de Bienestar/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("option", { name: /Administrador de Bienestar/i }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Personal activo")).toBeInTheDocument();
   });
 });
