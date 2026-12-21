@@ -19,6 +19,7 @@ import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
 import PageLayout from "@/components/layout/page-layout";
+import { AvatarPersona } from "@/shared/components/avatar-persona";
 import { limpiarTextoMotivo } from "@/shared/domain/validation/motivo";
 import { Badge } from "@/shared/ui/components/badge";
 import { Button } from "@/shared/ui/components/button";
@@ -95,37 +96,6 @@ function descargarBlob(blob: Blob, nombre: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function inicialesNombre(nombre: string): string {
-  const partes = nombre.replace(/,/g, " ").trim().split(/\s+/).filter(Boolean);
-  const ini = `${partes[0]?.charAt(0) ?? ""}${partes[1]?.charAt(0) ?? ""}`.toUpperCase();
-  return ini || "?";
-}
-
-function AvatarTrabajador({ cedula, nombre }: { cedula: string; nombre: string }) {
-  const [sinFoto, setSinFoto] = useState(false);
-  const clase =
-    "flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-lg font-semibold text-primary";
-  if (sinFoto || !cedula) {
-    return (
-      <div aria-hidden="true" className={clase}>
-        {inicialesNombre(nombre)}
-      </div>
-    );
-  }
-  return (
-    <div className={clase}>
-      {/* Foto autenticada del mismo origen; next/image no reenvia cookies. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={`/api/v1/personal/${encodeURIComponent(cedula)}/foto/`}
-        alt={`Foto de ${nombre}`}
-        className="size-full object-cover"
-        onError={() => setSinFoto(true)}
-      />
-    </div>
-  );
-}
-
 /** Resumen de la persona elegida; mismo diseño que el selector de trabajador. */
 function TarjetaTrabajador({
   emp,
@@ -139,7 +109,7 @@ function TarjetaTrabajador({
   return (
     <div data-testid="tarjeta-trabajador" className="rounded-xl border bg-muted/30 p-4 sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <AvatarTrabajador cedula={emp.cedula} nombre={emp.nombre_completo} />
+        <AvatarPersona cedula={emp.cedula} nombre={emp.nombre_completo} />
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             {etiqueta}

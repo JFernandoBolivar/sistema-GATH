@@ -23,6 +23,8 @@ import { Button } from "@/shared/ui/components/button";
 import { Input } from "@/shared/ui/components/input";
 import { Label } from "@/shared/ui/components/label";
 
+import { AvatarPersona } from "@/shared/components/avatar-persona";
+
 const MAX_CEDULA_DEFECTO = 10;
 
 export interface DatoExtraPersona {
@@ -60,12 +62,6 @@ export interface SelectorPersonaCedulaProps {
   maxCedula?: number;
   disabled?: boolean;
   className?: string;
-}
-
-function iniciales(nombre: string): string {
-  const partes = nombre.trim().split(/\s+/).filter(Boolean);
-  if (partes.length === 0) return "?";
-  return (partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : "")).toUpperCase();
 }
 
 function FormularioBusquedaPersona({
@@ -192,12 +188,7 @@ export function SelectorPersonaCedula({
         className="rounded-xl border bg-muted/30 p-4 sm:p-5"
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <div
-            aria-hidden="true"
-            className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary/10 text-lg font-semibold text-primary"
-          >
-            {iniciales(persona.nombreCompleto)}
-          </div>
+          <AvatarPersona cedula={persona.cedula} nombre={persona.nombreCompleto} />
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               {etiquetaSeleccionado}

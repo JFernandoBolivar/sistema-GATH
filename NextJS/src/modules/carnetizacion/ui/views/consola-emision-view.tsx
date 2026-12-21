@@ -31,6 +31,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { AvatarPersona } from "@/shared/components/avatar-persona";
 import { limpiarTextoMotivo, validarTextoMotivo } from "@/shared/domain/validation/motivo";
 import { formatearFecha } from "@/shared/lib/formato-fecha";
 import {
@@ -62,12 +63,6 @@ function truncarNombre(nombreCompleto: string): string {
   const nombres = partes.slice(0, 2);
   const apellidos = partes.slice(-2);
   return [...nombres, ...apellidos].join(" ");
-}
-
-function inicialesPersona(nombreCompleto: string): string {
-  const partes = nombreCompleto.trim().split(/\s+/).filter(Boolean);
-  if (partes.length === 0) return "?";
-  return (partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : "")).toUpperCase();
 }
 
 function downloadPdfBase64(base64: string, filename: string) {
@@ -408,12 +403,10 @@ export function ConsolaEmisionView() {
             className="rounded-xl border bg-muted/30 p-4 sm:p-5"
           >
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-              <div
-                aria-hidden="true"
-                className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary/10 text-lg font-semibold text-primary"
-              >
-                {inicialesPersona(trabajadorSeleccionado.nombre_completo)}
-              </div>
+              <AvatarPersona
+                cedula={trabajadorSeleccionado.cedula}
+                nombre={trabajadorSeleccionado.nombre_completo}
+              />
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   Trabajador seleccionado

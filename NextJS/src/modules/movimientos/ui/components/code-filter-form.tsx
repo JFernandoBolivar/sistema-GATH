@@ -99,9 +99,7 @@ export function CodeFilterForm({
                     <SelectTrigger className="w-full truncate">
                       <SelectValue
                         placeholder={
-                          isLoadingNomina
-                            ? "Cargando Nominas"
-                            : "Seleccione un Tipo de Nómina"
+                          isLoadingNomina ? "Cargando Nominas" : "Seleccione un Tipo de Nómina"
                         }
                       />
                     </SelectTrigger>
@@ -127,15 +125,13 @@ export function CodeFilterForm({
                 <FormLabel>Nivel</FormLabel>
                 <Select
                   onValueChange={(v) => field.onChange(Number(v))}
-                  value={field.value?.toString() ?? ""}
+                  value={field.value && field.value > 0 ? field.value.toString() : ""}
                 >
                   <FormControl>
                     <SelectTrigger className="w-full truncate">
                       <SelectValue
                         placeholder={
-                          isLoadingDependency
-                            ? "Cargando Niveles"
-                            : "Seleccione un Nivel"
+                          isLoadingDependency ? "Cargando Niveles" : "Seleccione un Nivel"
                         }
                       />
                     </SelectTrigger>
@@ -160,7 +156,7 @@ export function CodeFilterForm({
                 <FormLabel>Dirección / Gerencia / Oficina</FormLabel>
                 <Select
                   onValueChange={(v) => field.onChange(Number(v))}
-                  value={field.value?.toString() ?? ""}
+                  value={field.value && field.value > 0 ? field.value.toString() : ""}
                   disabled={!watchedDependencia || watchedDependencia === 0}
                 >
                   <FormControl>
@@ -169,7 +165,9 @@ export function CodeFilterForm({
                         placeholder={
                           isLoadingDirectionGeneral
                             ? "Cargando Direcciones"
-                            : "Seleccione una Dirección"
+                            : !watchedDependencia || watchedDependencia === 0
+                              ? "Seleccione primero un Nivel"
+                              : "Seleccione una Dirección"
                         }
                       />
                     </SelectTrigger>
@@ -177,7 +175,8 @@ export function CodeFilterForm({
                   <SelectContent>
                     {directionGeneralData?.map((d) => (
                       <SelectItem key={d.id} value={d.id.toString()}>
-                        {d.Codigo || d.codigo ? `${d.Codigo || d.codigo}-` : ""}{d.direccion_general || d.nombre}
+                        {d.Codigo || d.codigo ? `${d.Codigo || d.codigo}-` : ""}
+                        {d.direccion_general || d.nombre}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -194,7 +193,7 @@ export function CodeFilterForm({
                 <FormLabel>División / Coordinación</FormLabel>
                 <Select
                   onValueChange={(v) => field.onChange(Number(v))}
-                  value={field.value?.toString() ?? ""}
+                  value={field.value && field.value > 0 ? field.value.toString() : ""}
                   disabled={!watchedDireccionGeneral || watchedDireccionGeneral === 0}
                 >
                   <FormControl>
@@ -203,7 +202,9 @@ export function CodeFilterForm({
                         placeholder={
                           isLoadingDirectionLine
                             ? "Cargando División / Coordinación"
-                            : "Seleccione una División / Coordinación"
+                            : !watchedDireccionGeneral || watchedDireccionGeneral === 0
+                              ? "Seleccione primero Dirección / Gerencia / Oficina"
+                              : "Seleccione una División / Coordinación"
                         }
                       />
                     </SelectTrigger>
@@ -211,7 +212,8 @@ export function CodeFilterForm({
                   <SelectContent>
                     {directionLineData?.map((d) => (
                       <SelectItem key={d.id} value={d.id.toString()}>
-                        {d.Codigo || d.codigo ? `${d.Codigo || d.codigo}-` : ""}{d.direccion_linea || d.nombre}
+                        {d.Codigo || d.codigo ? `${d.Codigo || d.codigo}-` : ""}
+                        {d.direccion_linea || d.nombre}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -228,7 +230,7 @@ export function CodeFilterForm({
                 <FormLabel>Coordinación</FormLabel>
                 <Select
                   onValueChange={(v) => field.onChange(Number(v))}
-                  value={field.value?.toString() ?? ""}
+                  value={field.value && field.value > 0 ? field.value.toString() : ""}
                   disabled={!watchedDireccionLinea || watchedDireccionLinea === 0}
                 >
                   <FormControl>
@@ -237,7 +239,9 @@ export function CodeFilterForm({
                         placeholder={
                           isLoadingCoordination
                             ? "Cargando Coordinaciones"
-                            : "Seleccione una Coordinación"
+                            : !watchedDireccionLinea || watchedDireccionLinea === 0
+                              ? "Seleccione primero División / Coordinación"
+                              : "Seleccione una Coordinación"
                         }
                       />
                     </SelectTrigger>
@@ -245,7 +249,8 @@ export function CodeFilterForm({
                   <SelectContent>
                     {coordinationData?.map((d) => (
                       <SelectItem key={d.id} value={d.id.toString()}>
-                        {d.Codigo || d.codigo ? `${d.Codigo || d.codigo}-` : ""}{d.coordinacion || d.nombre}
+                        {d.Codigo || d.codigo ? `${d.Codigo || d.codigo}-` : ""}
+                        {d.coordinacion || d.nombre}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -259,12 +264,7 @@ export function CodeFilterForm({
           <Button type="submit" className="cursor-pointer flex-1">
             <Search className="mr-2" size={16} /> Buscar Cargos
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClean}
-            className="cursor-pointer"
-          >
+          <Button type="button" variant="outline" onClick={onClean} className="cursor-pointer">
             <Eraser className="mr-2" size={16} /> Limpiar
           </Button>
         </div>
