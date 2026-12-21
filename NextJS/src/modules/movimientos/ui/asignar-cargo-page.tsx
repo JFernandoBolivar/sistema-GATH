@@ -124,6 +124,9 @@ export function AsignarCargoPage() {
       form.setValue("coordinacion_id", 0);
       return;
     }
+    form.setValue("direccion_general_id", 0);
+    form.setValue("direccion_linea_id", 0);
+    form.setValue("coordinacion_id", 0);
     let active = true;
     setIsLoadingDirectionGeneral(true);
     getDireccionesGeneralesAction(Number(watchedDependencia))
@@ -146,6 +149,8 @@ export function AsignarCargoPage() {
       form.setValue("coordinacion_id", 0);
       return;
     }
+    form.setValue("direccion_linea_id", 0);
+    form.setValue("coordinacion_id", 0);
     let active = true;
     setIsLoadingDirectionLine(true);
     getDireccionesLineaAction(Number(watchedDireccionGeneral))
@@ -167,6 +172,7 @@ export function AsignarCargoPage() {
       form.setValue("coordinacion_id", 0);
       return;
     }
+    form.setValue("coordinacion_id", 0);
     let active = true;
     setIsLoadingCoordination(true);
     getCoordinacionesAction(Number(watchedDireccionLinea))

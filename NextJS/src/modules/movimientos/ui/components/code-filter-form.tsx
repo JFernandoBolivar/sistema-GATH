@@ -69,6 +69,16 @@ export function CodeFilterForm({
   const watchedDireccionGeneral = useWatch({ control: form.control, name: "direccion_general_id" });
   const watchedDireccionLinea = useWatch({ control: form.control, name: "direccion_linea_id" });
 
+  const sinNivel = !watchedDependencia || watchedDependencia === 0;
+  const sinDireccion = !watchedDireccionGeneral || watchedDireccionGeneral === 0;
+  const sinLinea = !watchedDireccionLinea || watchedDireccionLinea === 0;
+  const sinNiveles = !isLoadingDependency && !dependencyData?.length;
+  const sinDirecciones = !isLoadingDirectionGeneral && !directionGeneralData?.length;
+  const sinDivisiones = !isLoadingDirectionLine && !directionLineData?.length;
+  const sinCoordinaciones = !isLoadingCoordination && !coordinationData?.length;
+  const claseSelect =
+    "w-full truncate disabled:opacity-100 disabled:bg-muted/40 disabled:text-muted-foreground disabled:border-border/70";
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSearch)}>
@@ -94,9 +104,10 @@ export function CodeFilterForm({
                 <Select
                   onValueChange={(v) => field.onChange(Number(v))}
                   value={field.value?.toString() ?? ""}
+                  disabled={isLoadingNomina}
                 >
                   <FormControl>
-                    <SelectTrigger className="w-full truncate">
+                    <SelectTrigger className={claseSelect}>
                       <SelectValue
                         placeholder={
                           isLoadingNomina ? "Cargando Nominas" : "Seleccione un Tipo de Nómina"
@@ -126,12 +137,17 @@ export function CodeFilterForm({
                 <Select
                   onValueChange={(v) => field.onChange(Number(v))}
                   value={field.value && field.value > 0 ? field.value.toString() : ""}
+                  disabled={isLoadingDependency || sinNiveles}
                 >
                   <FormControl>
-                    <SelectTrigger className="w-full truncate">
+                    <SelectTrigger className={claseSelect}>
                       <SelectValue
                         placeholder={
-                          isLoadingDependency ? "Cargando Niveles" : "Seleccione un Nivel"
+                          isLoadingDependency
+                            ? "Cargando Niveles"
+                            : sinNiveles
+                              ? "No hay niveles disponibles"
+                              : "Seleccione un Nivel"
                         }
                       />
                     </SelectTrigger>
@@ -157,17 +173,19 @@ export function CodeFilterForm({
                 <Select
                   onValueChange={(v) => field.onChange(Number(v))}
                   value={field.value && field.value > 0 ? field.value.toString() : ""}
-                  disabled={!watchedDependencia || watchedDependencia === 0}
+                  disabled={sinNivel || isLoadingDirectionGeneral || sinDirecciones}
                 >
                   <FormControl>
-                    <SelectTrigger className="w-full truncate">
+                    <SelectTrigger className={claseSelect}>
                       <SelectValue
                         placeholder={
-                          isLoadingDirectionGeneral
-                            ? "Cargando Direcciones"
-                            : !watchedDependencia || watchedDependencia === 0
-                              ? "Seleccione primero un Nivel"
-                              : "Seleccione una Dirección"
+                          sinNivel
+                            ? "Seleccione primero un Nivel"
+                            : isLoadingDirectionGeneral
+                              ? "Cargando Direcciones"
+                              : sinDirecciones
+                                ? "Sin direcciones para este Nivel"
+                                : "Seleccione una Dirección"
                         }
                       />
                     </SelectTrigger>
@@ -194,17 +212,19 @@ export function CodeFilterForm({
                 <Select
                   onValueChange={(v) => field.onChange(Number(v))}
                   value={field.value && field.value > 0 ? field.value.toString() : ""}
-                  disabled={!watchedDireccionGeneral || watchedDireccionGeneral === 0}
+                  disabled={sinDireccion || isLoadingDirectionLine || sinDivisiones}
                 >
                   <FormControl>
-                    <SelectTrigger className="w-full truncate">
+                    <SelectTrigger className={claseSelect}>
                       <SelectValue
                         placeholder={
-                          isLoadingDirectionLine
-                            ? "Cargando División / Coordinación"
-                            : !watchedDireccionGeneral || watchedDireccionGeneral === 0
-                              ? "Seleccione primero Dirección / Gerencia / Oficina"
-                              : "Seleccione una División / Coordinación"
+                          sinDireccion
+                            ? "Seleccione primero Dirección / Gerencia / Oficina"
+                            : isLoadingDirectionLine
+                              ? "Cargando División / Coordinación"
+                              : sinDivisiones
+                                ? "Sin divisiones para esta Dirección"
+                                : "Seleccione una División / Coordinación"
                         }
                       />
                     </SelectTrigger>
@@ -231,17 +251,19 @@ export function CodeFilterForm({
                 <Select
                   onValueChange={(v) => field.onChange(Number(v))}
                   value={field.value && field.value > 0 ? field.value.toString() : ""}
-                  disabled={!watchedDireccionLinea || watchedDireccionLinea === 0}
+                  disabled={sinLinea || isLoadingCoordination || sinCoordinaciones}
                 >
                   <FormControl>
-                    <SelectTrigger className="w-full truncate">
+                    <SelectTrigger className={claseSelect}>
                       <SelectValue
                         placeholder={
-                          isLoadingCoordination
-                            ? "Cargando Coordinaciones"
-                            : !watchedDireccionLinea || watchedDireccionLinea === 0
-                              ? "Seleccione primero División / Coordinación"
-                              : "Seleccione una Coordinación"
+                          sinLinea
+                            ? "Seleccione primero División / Coordinación"
+                            : isLoadingCoordination
+                              ? "Cargando Coordinaciones"
+                              : sinCoordinaciones
+                                ? "Sin coordinaciones para esta División"
+                                : "Seleccione una Coordinación"
                         }
                       />
                     </SelectTrigger>
