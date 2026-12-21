@@ -43,7 +43,7 @@ export function HistorialVersionesDialog({ plantillaId, abierto, onCerrar, ultim
 
   return (
     <Dialog open={abierto} onOpenChange={(v) => !v && onCerrar()}>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[85dvh] sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Historial de versiones</DialogTitle>
           <DialogDescription>Cada publicación crea una versión inmutable; los documentos generados conservan la que usaron.</DialogDescription>

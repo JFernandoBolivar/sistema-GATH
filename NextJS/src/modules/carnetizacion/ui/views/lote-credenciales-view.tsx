@@ -7,21 +7,41 @@ import { toast } from "sonner";
 
 import PageLayout from "@/components/layout/page-layout";
 import { Button } from "@/shared/ui/components/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/components/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/shared/ui/components/card";
 import { Checkbox } from "@/shared/ui/components/checkbox";
 import { Label } from "@/shared/ui/components/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/components/select";
 
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@/shared/ui/components/table";
-import {
-  Tabs, TabsContent, TabsList, TabsTrigger,
-} from "@/shared/ui/components/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/components/tabs";
 
 import type { TipoCredencial } from "../../domain/entities/carnet";
 import { MAXIMO_POR_LOTE, type ColaImpresionCarnet } from "../../domain/entities/cola-impresion";
 import type { CredencialExterna } from "../../domain/entities/credencial-externa";
-import { MODO_DUPLEX_POR_DEFECTO, MODOS_DUPLEX, type ModoDuplex } from "../../domain/entities/modo-duplex";
+import {
+  MODO_DUPLEX_POR_DEFECTO,
+  MODOS_DUPLEX,
+  type ModoDuplex,
+} from "../../domain/entities/modo-duplex";
 import {
   generarLoteCarnetsTrabajadoresPdfAction,
   getColaImpresionCarnetsAction,
@@ -53,7 +73,8 @@ function AvisoMaximoLote({ cantidad }: { cantidad: number }) {
   if (cantidad < MAXIMO_POR_LOTE) return null;
   return (
     <p role="status" className="text-sm font-medium text-amber-700 dark:text-amber-400">
-      Máximo {MAXIMO_POR_LOTE} credenciales por lote: ya alcanzó el límite. Desmarque alguna para elegir otra.
+      Máximo {MAXIMO_POR_LOTE} credenciales por lote: ya alcanzó el límite. Desmarque alguna para
+      elegir otra.
     </p>
   );
 }
@@ -111,16 +132,18 @@ function TabTrabajadores({ modoDuplex }: TabTrabajadoresProps) {
     startTransition(async () => {
       // IDs en el orden original de la cola.
       const ids = cola.filter((c) => seleccion.has(c.carnetId)).map((c) => c.carnetId);
-      const resultado = await generarLoteCarnetsTrabajadoresPdfAction(ids, modoDuplex, marcarImpresos);
+      const resultado = await generarLoteCarnetsTrabajadoresPdfAction(
+        ids,
+        modoDuplex,
+        marcarImpresos,
+      );
       if (!(resultado instanceof Blob)) {
         toast.error((resultado as { error: string }).error ?? "No fue posible generar el lote.");
         return;
       }
       descargarBlob(resultado, "lote_carnets_trabajadores.pdf");
       toast.success(
-        marcarImpresos
-          ? "Lote generado y carnets marcados como impresos."
-          : "Lote generado.",
+        marcarImpresos ? "Lote generado y carnets marcados como impresos." : "Lote generado.",
       );
       if (marcarImpresos) {
         setSeleccion(new Set());
@@ -161,28 +184,28 @@ function TabTrabajadores({ modoDuplex }: TabTrabajadoresProps) {
                   Sin carnets pendientes de imprimir.
                 </TableCell>
               </TableRow>
-            ) : cola.map((item) => (
-              <TableRow key={item.carnetId}>
-                <TableCell>
-                  <Checkbox
-                    aria-label={`Seleccionar a ${item.nombre}`}
-                    checked={seleccion.has(item.carnetId)}
-                    disabled={loteLleno && !seleccion.has(item.carnetId)}
-                    onCheckedChange={() => alternar(item.carnetId)}
-                  />
-                </TableCell>
-                <TableCell className="font-medium">{item.nombre}</TableCell>
-                <TableCell>{item.cedula}</TableCell>
-                <TableCell>{item.cargo}</TableCell>
-                <TableCell>{item.departamento}</TableCell>
-                <TableCell>{item.motivo}</TableCell>
-                <TableCell>
-                  {item.fechaEmision
-                    ? new Date(item.fechaEmision).toLocaleString("es-VE")
-                    : "—"}
-                </TableCell>
-              </TableRow>
-            ))}
+            ) : (
+              cola.map((item) => (
+                <TableRow key={item.carnetId}>
+                  <TableCell>
+                    <Checkbox
+                      aria-label={`Seleccionar a ${item.nombre}`}
+                      checked={seleccion.has(item.carnetId)}
+                      disabled={loteLleno && !seleccion.has(item.carnetId)}
+                      onCheckedChange={() => alternar(item.carnetId)}
+                    />
+                  </TableCell>
+                  <TableCell className="font-medium">{item.nombre}</TableCell>
+                  <TableCell>{item.cedula}</TableCell>
+                  <TableCell>{item.cargo}</TableCell>
+                  <TableCell>{item.departamento}</TableCell>
+                  <TableCell>{item.motivo}</TableCell>
+                  <TableCell>
+                    {item.fechaEmision ? new Date(item.fechaEmision).toLocaleString("es-VE") : "—"}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
       )}
@@ -199,10 +222,7 @@ function TabTrabajadores({ modoDuplex }: TabTrabajadoresProps) {
             Marcar como impresos al generar
           </Label>
         </div>
-        <Button
-          onClick={generar}
-          disabled={isPending || seleccion.size === 0}
-        >
+        <Button onClick={generar} disabled={isPending || seleccion.size === 0}>
           <Download className="size-4 mr-1" aria-hidden />
           Generar lote ({seleccion.size})
         </Button>
@@ -237,8 +257,10 @@ function TabExternas({ modoDuplex }: TabExternasProps) {
         getCredencialesExternasAction("temporal"),
       ]);
       const juntas: FilaExterna[] = [];
-      if (Array.isArray(externas)) juntas.push(...externas.map((f) => ({ ...f, grupo: "externo" as const })));
-      if (Array.isArray(temporales)) juntas.push(...temporales.map((f) => ({ ...f, grupo: "temporal" as const })));
+      if (Array.isArray(externas))
+        juntas.push(...externas.map((f) => ({ ...f, grupo: "externo" as const })));
+      if (Array.isArray(temporales))
+        juntas.push(...temporales.map((f) => ({ ...f, grupo: "temporal" as const })));
       setFilas(juntas);
       setCargando(false);
     });
@@ -299,16 +321,16 @@ function TabExternas({ modoDuplex }: TabExternasProps) {
         <Label htmlFor="filtro-grupo" className="shrink-0 text-sm">
           Grupo
         </Label>
-        <select
-          id="filtro-grupo"
-          value={grupo}
-          onChange={(e) => setGrupo(e.target.value)}
-          className="min-h-11 rounded-md border border-input bg-card px-3 text-base"
-        >
-          <option value="TODOS">Todos los grupos</option>
-          <option value="externo">Visitantes / contratistas</option>
-          <option value="temporal">Temporales</option>
-        </select>
+        <Select value={grupo} onValueChange={setGrupo}>
+          <SelectTrigger id="filtro-grupo" className="min-h-11 w-48">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="TODOS">Todos los grupos</SelectItem>
+            <SelectItem value="externo">Visitantes / contratistas</SelectItem>
+            <SelectItem value="temporal">Temporales</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
       <AvisoMaximoLote cantidad={seleccion.size} />
@@ -342,24 +364,28 @@ function TabExternas({ modoDuplex }: TabExternasProps) {
                   Sin credenciales.
                 </TableCell>
               </TableRow>
-            ) : visibles.map((fila) => (
-              <TableRow key={fila.id}>
-                <TableCell>
-                  <Checkbox
-                    aria-label={`Seleccionar a ${fila.nombre}`}
-                    checked={seleccion.has(fila.id)}
-                    disabled={loteLleno && !seleccion.has(fila.id)}
-                    onCheckedChange={() => alternar(fila.id)}
-                  />
-                </TableCell>
-                <TableCell className="font-medium">{fila.nombre}</TableCell>
-                <TableCell>{fila.documento}</TableCell>
-                <TableCell>{etiquetas.get(fila.tipo_credencial) ?? fila.tipo_credencial}</TableCell>
-                <TableCell>{fila.grupo === "temporal" ? "Temporal" : "Externo"}</TableCell>
-                <TableCell>{new Date(fila.vigencia_hasta).toLocaleString("es-VE")}</TableCell>
-                <TableCell>{fila.estado}</TableCell>
-              </TableRow>
-            ))}
+            ) : (
+              visibles.map((fila) => (
+                <TableRow key={fila.id}>
+                  <TableCell>
+                    <Checkbox
+                      aria-label={`Seleccionar a ${fila.nombre}`}
+                      checked={seleccion.has(fila.id)}
+                      disabled={loteLleno && !seleccion.has(fila.id)}
+                      onCheckedChange={() => alternar(fila.id)}
+                    />
+                  </TableCell>
+                  <TableCell className="font-medium">{fila.nombre}</TableCell>
+                  <TableCell>{fila.documento}</TableCell>
+                  <TableCell>
+                    {etiquetas.get(fila.tipo_credencial) ?? fila.tipo_credencial}
+                  </TableCell>
+                  <TableCell>{fila.grupo === "temporal" ? "Temporal" : "Externo"}</TableCell>
+                  <TableCell>{new Date(fila.vigencia_hasta).toLocaleString("es-VE")}</TableCell>
+                  <TableCell>{fila.estado}</TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
       )}
@@ -396,27 +422,31 @@ export default function LoteCredencialesView() {
               Impresión por lote
             </CardTitle>
             <CardDescription>
-              Seleccione los documentos que desea imprimir y elija el modo de dúplex de su impresora.
+              Seleccione los documentos que desea imprimir y elija el modo de dúplex de su
+              impresora.
             </CardDescription>
           </div>
 
-          {/* Selector nativo de modo dúplex */}
+          {/* Selector shadcn de modo dúplex */}
           <div className="flex flex-col gap-1.5">
             <label htmlFor="modo-duplex" className="text-sm font-medium leading-none">
               Modo de impresión
             </label>
-            <select
-              id="modo-duplex"
+            <Select
               value={modoDuplex}
-              onChange={(e) => setModoDuplex(e.target.value as ModoDuplex)}
-              className="min-h-11 rounded-md border border-input bg-card px-3 text-base"
+              onValueChange={(valor) => setModoDuplex(valor as ModoDuplex)}
             >
-              {MODOS_DUPLEX.map((m) => (
-                <option key={m.valor} value={m.valor} title={m.ayuda}>
-                  {m.etiqueta}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger id="modo-duplex" className="min-h-11 w-full sm:w-56">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {MODOS_DUPLEX.map((m) => (
+                  <SelectItem key={m.valor} value={m.valor} title={m.ayuda}>
+                    {m.etiqueta}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </CardHeader>
 

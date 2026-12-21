@@ -98,7 +98,8 @@ export function BibliotecaMediosTab() {
     { keepPreviousData: true },
   );
 
-  const datosPagina = respuestaBiblioteca && respuestaBiblioteca.success ? respuestaBiblioteca.data : null;
+  const datosPagina =
+    respuestaBiblioteca && respuestaBiblioteca.success ? respuestaBiblioteca.data : null;
   const elementos: ElementoBiblioteca[] = datosPagina?.resultados ?? [];
   const hayBusqueda = busqueda.trim().length > 0;
 
@@ -431,7 +432,9 @@ export function BibliotecaMediosTab() {
                       setSubirArchivo(null);
                       setPreviewSubida(null);
                       setDimensionesArchivo(null);
-                      toast.error("El archivo elegido no es válido para esa categoría; seleccione otro.");
+                      toast.error(
+                        "El archivo elegido no es válido para esa categoría; seleccione otro.",
+                      );
                     }
                   }}
                 >
@@ -442,7 +445,9 @@ export function BibliotecaMediosTab() {
                     <SelectItem value="logo">Logo Institucional</SelectItem>
                     <SelectItem value="firma">Firma Digitalizada (Máx 2MB)</SelectItem>
                     <SelectItem value="imagen">Imagen / Sello</SelectItem>
-                    <SelectItem value="fondo">Fondo de carnet (PNG, JPEG, WebP o PDF · Máx 10MB)</SelectItem>
+                    <SelectItem value="fondo">
+                      Fondo de carnet (PNG, JPEG, WebP o PDF · Máx 10MB)
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -460,7 +465,7 @@ export function BibliotecaMediosTab() {
               <div className="space-y-1.5">
                 <Label htmlFor={fileInputId}>Archivo de Imagen</Label>
                 <div className="border-2 border-dashed rounded-lg p-4 text-center hover:bg-muted/30 transition-colors">
-                  <input
+                  <Input
                     id={fileInputId}
                     type="file"
                     accept={
@@ -520,7 +525,8 @@ export function BibliotecaMediosTab() {
                         Haz clic para seleccionar archivo
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        PNG, JPEG o WebP (Firmas máx 2MB, otros máx 5MB). Fondos: también PDF, máx 10MB
+                        PNG, JPEG o WebP (Firmas máx 2MB, otros máx 5MB). Fondos: también PDF, máx
+                        10MB
                       </span>
                     </label>
                   )}
@@ -556,10 +562,7 @@ export function BibliotecaMediosTab() {
       </Dialog>
 
       {/* --- MODAL CONFIRMACIÓN DE ELIMINACIÓN --- */}
-      <Dialog
-        open={!!elementoAEliminar}
-        onOpenChange={(open) => !open && cerrarEliminacion()}
-      >
+      <Dialog open={!!elementoAEliminar} onOpenChange={(open) => !open && cerrarEliminacion()}>
         <DialogContent className="sm:max-w-[400px]">
           <DialogHeader>
             <DialogTitle>¿Eliminar elemento?</DialogTitle>
@@ -570,16 +573,15 @@ export function BibliotecaMediosTab() {
             </DialogDescription>
           </DialogHeader>
           {avisoEnUso && (
-            <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+            <p
+              role="alert"
+              className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+            >
               {avisoEnUso} Si lo elimina, esas plantillas quedarán sin esa imagen.
             </p>
           )}
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              variant="outline"
-              onClick={cerrarEliminacion}
-              disabled={isPending}
-            >
+            <Button variant="outline" onClick={cerrarEliminacion} disabled={isPending}>
               Cancelar
             </Button>
             <Button

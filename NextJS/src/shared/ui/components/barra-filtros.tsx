@@ -161,14 +161,16 @@ export function BarraFiltros({
         aria-label={placeholderBusqueda}
       />
       {busqueda && busqueda.length > 0 && (
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon"
           onClick={() => onBusquedaChange("")}
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-sm p-0.5 text-muted-foreground transition-colors hover:text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+          className="absolute right-1 top-1/2 size-9 -translate-y-1/2 text-muted-foreground hover:text-foreground"
           aria-label="Borrar texto de búsqueda"
         >
           <X className="size-3.5" aria-hidden="true" />
-        </button>
+        </Button>
       )}
     </div>
   ) : null;
@@ -255,25 +257,29 @@ export function BarraFiltros({
             >
               <span className="font-semibold text-foreground/80">{chip.label}:</span>
               <span>{chip.valorLegible}</span>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon"
                 onClick={chip.onRemover}
-                className="ml-0.5 cursor-pointer rounded-full p-1.5 transition-colors hover:bg-background/80 hover:text-destructive focus:outline-none focus:ring-1 focus:ring-ring"
+                className="size-6 rounded-full p-0 hover:bg-background/80 hover:text-destructive"
                 aria-label={`Quitar filtro ${chip.label}: ${chip.valorLegible}`}
                 title={`Quitar filtro ${chip.label}`}
               >
                 <X className="size-3" aria-hidden="true" />
-              </button>
+              </Button>
             </Badge>
           ))}
           {hayFiltrosActivos && onLimpiarFiltros && (
-            <button
+            <Button
               type="button"
+              variant="link"
+              size="sm"
               onClick={onLimpiarFiltros}
-              className="ml-1 cursor-pointer text-xs text-muted-foreground underline decoration-dotted underline-offset-2 hover:text-destructive focus:outline-none"
+              className="ml-1 h-auto p-0 text-xs text-muted-foreground underline decoration-dotted underline-offset-2 hover:text-destructive"
             >
               Borrar todos
-            </button>
+            </Button>
           )}
         </div>
       )}

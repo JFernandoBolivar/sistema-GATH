@@ -35,7 +35,8 @@ const FORMAS: { valor: FormaModulosQr; etiqueta: string }[] = [
 function MiniaturaQr({ estilo }: { estilo: QrEstilo }) {
   const idGradiente = useId();
   const relleno = estilo.color_modulos_2 ? `url(#${idGradiente})` : estilo.color_modulos;
-  const radio = estilo.forma_modulos === "cuadrado" ? 0 : estilo.forma_modulos === "puntos" ? 3 : 1.6;
+  const radio =
+    estilo.forma_modulos === "cuadrado" ? 0 : estilo.forma_modulos === "puntos" ? 3 : 1.6;
   const ojo = (x: number, y: number) => (
     <g key={`${x}-${y}`}>
       <rect
@@ -48,11 +49,29 @@ function MiniaturaQr({ estilo }: { estilo: QrEstilo }) {
         stroke={estilo.color_ojo_marco}
         strokeWidth={3}
       />
-      <rect x={x + 5} y={y + 5} width={4} height={4} rx={estilo.forma_modulos === "cuadrado" ? 0 : 1} fill={estilo.color_ojo_centro} />
+      <rect
+        x={x + 5}
+        y={y + 5}
+        width={4}
+        height={4}
+        rx={estilo.forma_modulos === "cuadrado" ? 0 : 1}
+        fill={estilo.color_ojo_centro}
+      />
     </g>
   );
   const puntos: [number, number][] = [
-    [18, 2], [24, 4], [30, 2], [2, 18], [8, 22], [2, 28], [18, 30], [26, 28], [30, 22], [22, 18], [14, 20], [20, 8],
+    [18, 2],
+    [24, 4],
+    [30, 2],
+    [2, 18],
+    [8, 22],
+    [2, 28],
+    [18, 30],
+    [26, 28],
+    [30, 22],
+    [22, 18],
+    [14, 20],
+    [20, 8],
   ];
   return (
     <svg viewBox="0 0 34 34" className="size-full" aria-hidden>
@@ -102,7 +121,9 @@ function CampoColor({
             aria-pressed={valor.toLowerCase() === color}
             onClick={() => onCambiar(color.toUpperCase())}
             className={`size-6 rounded-full border border-border transition-shadow ${
-              valor.toLowerCase() === color ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""
+              valor.toLowerCase() === color
+                ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
+                : ""
             }`}
             style={{ backgroundColor: color }}
           />
@@ -116,7 +137,7 @@ function CampoColor({
         >
           <Plus className="size-3.5" />
         </button>
-        <input
+        <Input
           ref={selector}
           type="color"
           tabIndex={-1}
@@ -127,7 +148,7 @@ function CampoColor({
         />
       </div>
       <div className="relative">
-        <input
+        <Input
           type="color"
           aria-label={`Selector de ${etiqueta.toLowerCase()}`}
           value={valido ? valor : "#1b2a4a"}
@@ -137,6 +158,8 @@ function CampoColor({
         <Input
           className="h-9 pl-9 font-mono text-xs"
           aria-label={`Código hexadecimal de ${etiqueta.toLowerCase()}`}
+          maxLength={7}
+          soloHexadecimal
           value={valor}
           onChange={(e) => onCambiar(e.target.value)}
         />
@@ -161,8 +184,10 @@ export function DisenadorQrEstilo({
   const estilo = normalizarQrEstilo(el.qr_estilo);
   const logos = mediosBiblioteca.filter((m) => m.categoria === "logo");
   const guardar = (nuevo: QrEstilo) => onActualizarElemento(el.id, { qr_estilo: nuevo });
-  const cambiarColor = (clave: "color_modulos" | "color_modulos_2" | "color_ojo_marco" | "color_ojo_centro") =>
-    (valor: string) => guardar(personalizarQr(estilo, { [clave]: valor }));
+  const cambiarColor =
+    (clave: "color_modulos" | "color_modulos_2" | "color_ojo_marco" | "color_ojo_centro") =>
+    (valor: string) =>
+      guardar(personalizarQr(estilo, { [clave]: valor }));
   const cambiarLogo = (cambios: Partial<QrEstilo["logo"]>) =>
     guardar({ ...estilo, logo: { ...estilo.logo, ...cambios } });
 
@@ -214,7 +239,11 @@ export function DisenadorQrEstilo({
         </ToggleGroup>
       </div>
 
-      <CampoColor etiqueta="Color de los módulos" valor={estilo.color_modulos} onCambiar={cambiarColor("color_modulos")} />
+      <CampoColor
+        etiqueta="Color de los módulos"
+        valor={estilo.color_modulos}
+        onCambiar={cambiarColor("color_modulos")}
+      />
       <div className="flex items-center justify-between gap-2">
         <Label htmlFor={`qr-degradado-${el.id}`} className="text-xs font-medium">
           Degradado
@@ -234,8 +263,16 @@ export function DisenadorQrEstilo({
           onCambiar={cambiarColor("color_modulos_2")}
         />
       )}
-      <CampoColor etiqueta="Ojo: marco" valor={estilo.color_ojo_marco} onCambiar={cambiarColor("color_ojo_marco")} />
-      <CampoColor etiqueta="Ojo: centro" valor={estilo.color_ojo_centro} onCambiar={cambiarColor("color_ojo_centro")} />
+      <CampoColor
+        etiqueta="Ojo: marco"
+        valor={estilo.color_ojo_marco}
+        onCambiar={cambiarColor("color_ojo_marco")}
+      />
+      <CampoColor
+        etiqueta="Ojo: centro"
+        valor={estilo.color_ojo_centro}
+        onCambiar={cambiarColor("color_ojo_centro")}
+      />
 
       <div className="space-y-2 border-t pt-3">
         <div className="flex items-center justify-between gap-2">
@@ -260,11 +297,15 @@ export function DisenadorQrEstilo({
                 aria-pressed={estilo.logo.medio_id === null}
                 onClick={() => cambiarLogo({ medio_id: null })}
                 className={`flex h-16 w-full min-w-0 flex-col items-center justify-center overflow-hidden rounded-lg border p-1 text-[9px] leading-tight hover:bg-muted/40 ${
-                  estilo.logo.medio_id === null ? "border-primary ring-1 ring-primary" : "border-border"
+                  estilo.logo.medio_id === null
+                    ? "border-primary ring-1 ring-primary"
+                    : "border-border"
                 }`}
               >
                 <span className="w-full truncate text-center font-semibold">CONATEL</span>
-                <span className="w-full truncate text-center text-muted-foreground">predeterminado</span>
+                <span className="w-full truncate text-center text-muted-foreground">
+                  predeterminado
+                </span>
               </button>
               {logos.map((m) => (
                 <button
@@ -275,11 +316,17 @@ export function DisenadorQrEstilo({
                   aria-pressed={estilo.logo.medio_id === m.id}
                   onClick={() => cambiarLogo({ medio_id: m.id })}
                   className={`flex h-16 items-center justify-center rounded-lg border bg-muted/20 p-1 hover:bg-muted/40 ${
-                    estilo.logo.medio_id === m.id ? "border-primary ring-1 ring-primary" : "border-border"
+                    estilo.logo.medio_id === m.id
+                      ? "border-primary ring-1 ring-primary"
+                      : "border-border"
                   }`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={m.archivo_url} alt={m.nombre} className="max-h-full max-w-full object-contain" />
+                  <img
+                    src={m.archivo_url}
+                    alt={m.nombre}
+                    className="max-h-full max-w-full object-contain"
+                  />
                 </button>
               ))}
             </div>

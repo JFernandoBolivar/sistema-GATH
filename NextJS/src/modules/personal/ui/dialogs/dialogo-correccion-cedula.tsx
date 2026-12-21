@@ -56,7 +56,7 @@ export function DialogoCorreccionCedula({
       open={vistaPrevia !== null}
       onOpenChange={(abierto) => !abierto && !ejecutando && onCancelar()}
     >
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Confirmar corrección de cédula</DialogTitle>
           <DialogDescription>

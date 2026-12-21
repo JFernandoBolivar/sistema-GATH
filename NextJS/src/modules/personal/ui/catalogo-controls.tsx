@@ -4,6 +4,7 @@
  * Controles de selección de catálogo compartidos para formularios del módulo
  * de personal. Extraídos a un archivo propio para no duplicarlos entre vistas.
  */
+import { Checkbox } from "@/shared/ui/components/checkbox";
 import {
   Select,
   SelectContent,
@@ -78,11 +79,11 @@ export function MultiCatalogCheckbox({
             key={o.id}
             className="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs"
           >
-            <input
-              type="checkbox"
-              className="size-3.5"
+            <Checkbox
               checked={activo}
-              onChange={() => onChange(activo ? value.filter((x) => x !== o.id) : [...value, o.id])}
+              onCheckedChange={() =>
+                onChange(activo ? value.filter((x) => x !== o.id) : [...value, o.id])
+              }
             />
             {o.nombre}
           </label>

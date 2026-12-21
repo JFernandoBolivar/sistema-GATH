@@ -112,7 +112,7 @@ function DialogoAgregar({
 
   return (
     <Dialog open onOpenChange={(v) => (!v && !pendiente ? onCerrar() : undefined)}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[92dvh] sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Agregar cargo</DialogTitle>
           <DialogDescription>
@@ -237,7 +237,7 @@ function DialogoEvaluar({
 
   return (
     <Dialog open onOpenChange={(v) => (!v && !pendiente ? onCerrar() : undefined)}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[92dvh] sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Evaluar {postulacion.puestoTitulo}</DialogTitle>
           <DialogDescription>
@@ -398,7 +398,7 @@ function DialogoReasignar({
 
   return (
     <Dialog open onOpenChange={(v) => (!v && !pendiente ? onCerrar() : undefined)}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[92dvh] sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Reasignar a otro cargo</DialogTitle>
           <DialogDescription>

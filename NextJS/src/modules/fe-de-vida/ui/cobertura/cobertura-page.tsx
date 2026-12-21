@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import useSWR from "swr";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { MailX, Search, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/shared/ui/components/checkbox";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -27,7 +28,12 @@ import {
 import { PaginacionNav } from "../comun/paginacion-nav";
 import { filtrosCoberturaSchema, type FiltrosCoberturaValores } from "../schema/schema-fe-de-vida";
 
-const VACIOS: FiltrosCoberturaValores = { texto: "", tipoNominaId: "", sinCorreo: false, sinCuenta: false };
+const VACIOS: FiltrosCoberturaValores = {
+  texto: "",
+  tipoNominaId: "",
+  sinCorreo: false,
+  sinCuenta: false,
+};
 
 /** Pasivos sin correo o sin cuenta de acceso, para que RRHH les cargue el correo. */
 export default function CoberturaPage() {
@@ -43,6 +49,7 @@ export default function CoberturaPage() {
     handleSubmit,
     reset,
     setValue,
+    control,
     formState: { errors },
   } = form;
   const tipoNominaId = useWatch({ control: form.control, name: "tipoNominaId" });
@@ -52,18 +59,21 @@ export default function CoberturaPage() {
     const res = await listarTiposPensionAction();
     return res.ok ? res.datos : [];
   });
-  const { data, error, isLoading, mutate } = useSWR(["fe-de-vida-cobertura", filtros, offset, limite], async () => {
-    const res = await listarCoberturaAction({
-      texto: filtros.texto,
-      tipoNominaId: filtros.tipoNominaId ? Number(filtros.tipoNominaId) : undefined,
-      sinCorreo: filtros.sinCorreo,
-      sinCuenta: filtros.sinCuenta,
-      limit: limite,
-      offset,
-    });
-    if (!res.ok) throw new Error(res.mensaje);
-    return res.datos;
-  });
+  const { data, error, isLoading, mutate } = useSWR(
+    ["fe-de-vida-cobertura", filtros, offset, limite],
+    async () => {
+      const res = await listarCoberturaAction({
+        texto: filtros.texto,
+        tipoNominaId: filtros.tipoNominaId ? Number(filtros.tipoNominaId) : undefined,
+        sinCorreo: filtros.sinCorreo,
+        sinCuenta: filtros.sinCuenta,
+        limit: limite,
+        offset,
+      });
+      if (!res.ok) throw new Error(res.mensaje);
+      return res.datos;
+    },
+  );
 
   return (
     <div className="flex flex-col gap-6 p-4 md:p-6">
@@ -80,12 +90,25 @@ export default function CoberturaPage() {
         className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-3"
       >
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="c-texto" className="text-base font-medium">Cédula o nombre</label>
-          <Input id="c-texto" autoComplete="off" aria-invalid={errors.texto ? true : undefined} {...register("texto")} />
-          {errors.texto ? <p role="alert" className="text-sm font-medium text-danger">{errors.texto.message}</p> : null}
+          <label htmlFor="c-texto" className="text-base font-medium">
+            Cédula o nombre
+          </label>
+          <Input
+            id="c-texto"
+            autoComplete="off"
+            aria-invalid={errors.texto ? true : undefined}
+            {...register("texto")}
+          />
+          {errors.texto ? (
+            <p role="alert" className="text-sm font-medium text-danger">
+              {errors.texto.message}
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="c-tipo" className="text-base font-medium">Tipo de pensión</label>
+          <label htmlFor="c-tipo" className="text-base font-medium">
+            Tipo de pensión
+          </label>
           <Select
             value={tipoNominaId || "todos"}
             onValueChange={(valor) =>
@@ -107,15 +130,37 @@ export default function CoberturaPage() {
         </div>
         <fieldset className="flex flex-col gap-1">
           <legend className="text-base font-medium">Mostrar solo</legend>
-          <label className="flex min-h-11 items-center gap-3 text-base">
-            <input type="checkbox" className="size-5" {...register("sinCorreo")} /> Sin correo
-          </label>
-          <label className="flex min-h-11 items-center gap-3 text-base">
-            <input type="checkbox" className="size-5" {...register("sinCuenta")} /> Sin cuenta de acceso
-          </label>
+          <Controller
+            control={control}
+            name="sinCorreo"
+            render={({ field }) => (
+              <label className="flex min-h-11 items-center gap-3 text-base">
+                <Checkbox
+                  checked={field.value}
+                  onCheckedChange={(estado) => field.onChange(estado === true)}
+                />{" "}
+                Sin correo
+              </label>
+            )}
+          />
+          <Controller
+            control={control}
+            name="sinCuenta"
+            render={({ field }) => (
+              <label className="flex min-h-11 items-center gap-3 text-base">
+                <Checkbox
+                  checked={field.value}
+                  onCheckedChange={(estado) => field.onChange(estado === true)}
+                />{" "}
+                Sin cuenta de acceso
+              </label>
+            )}
+          />
         </fieldset>
         <div className="flex items-end gap-2">
-          <Button type="submit" className="min-h-11"><Search aria-hidden /> Buscar</Button>
+          <Button type="submit" className="min-h-11">
+            <Search aria-hidden /> Buscar
+          </Button>
           <Button
             type="button"
             variant="outline"
@@ -132,19 +177,36 @@ export default function CoberturaPage() {
       </form>
 
       <div aria-live="polite" className="flex flex-col gap-4">
-        {isLoading ? <VistaCargando mensaje="Cargando pasivos…" onReintentar={() => mutate()} /> : null}
-        {error ? <VistaError mensaje="No se pudo cargar la cobertura." onReintentar={() => mutate()} /> : null}
-        {data && data.results.length === 0 ? <VistaVacia titulo="Sin resultados" descripcion="Ningún pasivo coincide con los filtros." /> : null}
+        {isLoading ? (
+          <VistaCargando mensaje="Cargando pasivos…" onReintentar={() => mutate()} />
+        ) : null}
+        {error ? (
+          <VistaError mensaje="No se pudo cargar la cobertura." onReintentar={() => mutate()} />
+        ) : null}
+        {data && data.results.length === 0 ? (
+          <VistaVacia
+            titulo="Sin resultados"
+            descripcion="Ningún pasivo coincide con los filtros."
+          />
+        ) : null}
         {data && data.results.length > 0 ? (
           <TablaDesplegable etiqueta="Cobertura de pasivos" className="rounded-xl border bg-card">
             <table className="w-full min-w-[720px] text-left text-base">
               <caption className="sr-only">Pasivos sin correo o sin cuenta</caption>
               <thead className="border-b bg-muted text-sm">
                 <tr>
-                  <th scope="col" className="px-4 py-3 font-semibold">Pasivo</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Tipo de pensión</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Correo</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Situación</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">
+                    Pasivo
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-semibold">
+                    Tipo de pensión
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-semibold">
+                    Correo
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-semibold">
+                    Situación
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -177,8 +239,12 @@ export default function CoberturaPage() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-2">
-                        {p.sinCorreo ? <StatusBadge texto="Sin correo" tono="warning" icono={MailX} /> : null}
-                        {!p.tieneCuenta ? <StatusBadge texto="Sin cuenta" tono="danger" icono={UserX} /> : null}
+                        {p.sinCorreo ? (
+                          <StatusBadge texto="Sin correo" tono="warning" icono={MailX} />
+                        ) : null}
+                        {!p.tieneCuenta ? (
+                          <StatusBadge texto="Sin cuenta" tono="danger" icono={UserX} />
+                        ) : null}
                         {p.canal === "PRESENCIAL" ? (
                           <StatusBadge texto="Presencial" tono="info" />
                         ) : p.canal === "EN_LINEA" ? (

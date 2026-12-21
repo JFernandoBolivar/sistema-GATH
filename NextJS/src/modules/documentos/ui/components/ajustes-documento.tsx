@@ -29,21 +29,33 @@ interface Props {
 }
 
 /** Página y encabezado del documento (modo formulario). */
-export function AjustesDocumento({ definicion, onCambio, onSubirLogo, subiendo, progreso, entorno, maxBytesLogo }: Props) {
+export function AjustesDocumento({
+  definicion,
+  onCambio,
+  onSubirLogo,
+  subiendo,
+  progreso,
+  entorno,
+  maxBytesLogo,
+}: Props) {
   const ro = entorno.soloLectura;
   const inputLogo = useRef<HTMLInputElement>(null);
   const enc = definicion.encabezado;
 
   return (
     <section aria-labelledby="titulo-ajustes" className="grid gap-4">
-      <h3 id="titulo-ajustes" className="font-semibold">Página y encabezado</h3>
+      <h3 id="titulo-ajustes" className="font-semibold">
+        Página y encabezado
+      </h3>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5">
           <Label>Tamaño de página</Label>
           <SelectSimple
             valor={definicion.pagina.tamano}
             deshabilitado={ro}
-            onCambio={(v) => onCambio((d) => ({ ...d, pagina: { ...d.pagina, tamano: v as TamanoPagina } }))}
+            onCambio={(v) =>
+              onCambio((d) => ({ ...d, pagina: { ...d.pagina, tamano: v as TamanoPagina } }))
+            }
             opciones={[
               { valor: "carta", etiqueta: "Carta" },
               { valor: "oficio", etiqueta: "Oficio" },
@@ -55,7 +67,12 @@ export function AjustesDocumento({ definicion, onCambio, onSubirLogo, subiendo, 
           <SelectSimple
             valor={definicion.pagina.orientacion}
             deshabilitado={ro}
-            onCambio={(v) => onCambio((d) => ({ ...d, pagina: { ...d.pagina, orientacion: v as OrientacionPagina } }))}
+            onCambio={(v) =>
+              onCambio((d) => ({
+                ...d,
+                pagina: { ...d.pagina, orientacion: v as OrientacionPagina },
+              }))
+            }
             opciones={[
               { valor: "vertical", etiqueta: "Vertical" },
               { valor: "horizontal", etiqueta: "Horizontal" },
@@ -69,7 +86,9 @@ export function AjustesDocumento({ definicion, onCambio, onSubirLogo, subiendo, 
         <SelectSimple
           valor={enc.tipo}
           deshabilitado={ro}
-          onCambio={(v) => onCambio((d) => ({ ...d, encabezado: { ...d.encabezado, tipo: v as TipoEncabezado } }))}
+          onCambio={(v) =>
+            onCambio((d) => ({ ...d, encabezado: { ...d.encabezado, tipo: v as TipoEncabezado } }))
+          }
           opciones={[
             { valor: "institucional", etiqueta: "Institucional (logo y cintillo de CONATEL)" },
             { valor: "logo_propio", etiqueta: "Logo propio" },
@@ -81,13 +100,15 @@ export function AjustesDocumento({ definicion, onCambio, onSubirLogo, subiendo, 
       {enc.tipo === "logo_propio" && (
         <div className="grid gap-2 rounded-lg border p-3">
           <p className="text-sm">
-            {enc.logo_clave ? "Hay un logo cargado para este documento." : "Todavía no hay un logo cargado."}
+            {enc.logo_clave
+              ? "Hay un logo cargado para este documento."
+              : "Todavía no hay un logo cargado."}
           </p>
-          <input
+          <Input
             ref={inputLogo}
             type="file"
             accept="image/png,image/jpeg"
-            className="sr-only"
+            className="sr-only h-px w-px min-h-0 p-0"
             aria-label="Elegir imagen del logo"
             onChange={async (e) => {
               const archivo = e.target.files?.[0];
@@ -99,12 +120,20 @@ export function AjustesDocumento({ definicion, onCambio, onSubirLogo, subiendo, 
             }}
           />
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outline" size="sm" disabled={ro || subiendo} onClick={() => inputLogo.current?.click()}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={ro || subiendo}
+              onClick={() => inputLogo.current?.click()}
+            >
               <ImageUp aria-hidden /> {enc.logo_clave ? "Cambiar logo" : "Subir logo"}
             </Button>
             <span className="text-xs text-muted-foreground">PNG o JPEG, hasta 2 MB.</span>
           </div>
-          {subiendo && progreso !== null && <Progress value={progreso} aria-label="Progreso de la subida" />}
+          {subiendo && progreso !== null && (
+            <Progress value={progreso} aria-label="Progreso de la subida" />
+          )}
         </div>
       )}
 
@@ -118,7 +147,9 @@ export function AjustesDocumento({ definicion, onCambio, onSubirLogo, subiendo, 
               maxLength={160}
               disabled={ro}
               aria-invalid={Boolean(entorno.errores["encabezado.titulo"])}
-              onChange={(e) => onCambio((d) => ({ ...d, encabezado: { ...d.encabezado, titulo: e.target.value } }))}
+              onChange={(e) =>
+                onCambio((d) => ({ ...d, encabezado: { ...d.encabezado, titulo: e.target.value } }))
+              }
             />
           </div>
           <div className="grid gap-1.5">
@@ -128,7 +159,12 @@ export function AjustesDocumento({ definicion, onCambio, onSubirLogo, subiendo, 
               value={enc.subtitulo}
               maxLength={200}
               disabled={ro}
-              onChange={(e) => onCambio((d) => ({ ...d, encabezado: { ...d.encabezado, subtitulo: e.target.value } }))}
+              onChange={(e) =>
+                onCambio((d) => ({
+                  ...d,
+                  encabezado: { ...d.encabezado, subtitulo: e.target.value },
+                }))
+              }
             />
           </div>
         </>

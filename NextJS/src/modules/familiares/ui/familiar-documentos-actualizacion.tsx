@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@/shared/ui/components/input";
 /**
  * Documentos del familiar dentro del diálogo de edición:
  * lista los documentos cargados (tipo, nombre y fecha), permite verlos con el
@@ -156,7 +157,7 @@ export function FamiliarDocumentosActualizacion({ familiarId }: { familiarId: nu
       )}
 
       {/* Un solo input oculto: el botón "Reemplazar" de cada fila lo dispara. */}
-      <input
+      <Input
         ref={inputReemplazo}
         type="file"
         accept="image/jpeg,image/png,application/pdf"

@@ -4,11 +4,21 @@ import { useCallback, useEffect, useMemo, useState, useTransition } from "react"
 import useSWR from "swr";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, Loader2, MapPin, Send, Shield, ShieldAlert, ShieldCheck, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  Loader2,
+  MapPin,
+  Send,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 import { reducirFoto } from "@/shared/components/captura-foto/reducir-foto";
 import { MAX_BYTES_FOTO } from "@/shared/components/captura-foto/validar-foto";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/shared/ui/components/checkbox";
 import { cn } from "@/lib/utils";
 import { aplicarErroresServidor } from "@/shared/ui/forms/aplicar-errores-servidor";
 import type { OrigenFoto } from "@/shared/components/captura-foto/captura-foto";
@@ -63,14 +73,32 @@ const TITULOS: Record<Paso, string> = {
 };
 
 /** Campos cuyo error pertenece a cada paso: al guardar, el asistente lleva al paso que los corrige. */
-const CAMPOS_CONTACTO = ["telefono_movil", "telefono_habitacion", "correo_alternativo", "tiene_hijos"] as const;
+const CAMPOS_CONTACTO = [
+  "telefono_movil",
+  "telefono_habitacion",
+  "correo_alternativo",
+  "tiene_hijos",
+] as const;
 const CAMPOS_VIVIENDA = [
-  "pais_id", "ciudad_region", "estado_id", "municipio_id", "parroquia_id",
-  "codigo_postal_id", "direccion_exacta", "condicion_vivienda_id",
+  "pais_id",
+  "ciudad_region",
+  "estado_id",
+  "municipio_id",
+  "parroquia_id",
+  "codigo_postal_id",
+  "direccion_exacta",
+  "condicion_vivienda_id",
 ] as const;
 const CAMPOS_FAMILIAR = [
-  "parentesco_id", "fecha_nacimiento", "sexo_id", "cedula_familiar",
-  "primer_nombre", "segundo_nombre", "primer_apellido", "segundo_apellido", "orden_hijo",
+  "parentesco_id",
+  "fecha_nacimiento",
+  "sexo_id",
+  "cedula_familiar",
+  "primer_nombre",
+  "segundo_nombre",
+  "primer_apellido",
+  "segundo_apellido",
+  "orden_hijo",
 ] as const;
 const CAMPOS_FOTO = ["evidencia", "foto", "archivo"] as const;
 
@@ -119,10 +147,7 @@ export function FormularioFeDeVida({
     error,
     isLoading: loadingFicha,
     mutate,
-  } = useSWR(
-    esPresencial ? null : "mi-expediente-fe-de-vida",
-    () => getMiExpedienteAction(),
-  );
+  } = useSWR(esPresencial ? null : "mi-expediente-fe-de-vida", () => getMiExpedienteAction());
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
   const ficha = (esPresencial ? fichaInicial : dataFicha) as NonNullable<typeof dataFicha>;
   const isLoading = !esPresencial && loadingFicha;
@@ -135,7 +160,9 @@ export function FormularioFeDeVida({
   const [mensajeSubida, setMensajeSubida] = useState<string | undefined>(undefined);
   const [guiaAbierta, setGuiaAbierta] = useState(false);
   useRegistrarGuia(() => setGuiaAbierta(true));
-  const [erroresContacto, setErroresContacto] = useState<Record<string, string[]> | undefined>(undefined);
+  const [erroresContacto, setErroresContacto] = useState<Record<string, string[]> | undefined>(
+    undefined,
+  );
   const [opcionesPresencial, setOpcionesPresencial] = useState<{
     sinCorreoAlternativo: boolean;
     justificacionSinCorreo: string;
@@ -278,7 +305,9 @@ export function FormularioFeDeVida({
       } catch {
         // F2-09: fallo de transporte al llamar la Server Action; se conserva lo editado.
         setItems(nuevos);
-        toast.error("No se pudo guardar: revise su conexión e intente de nuevo. Lo escrito se conserva en esta pantalla.");
+        toast.error(
+          "No se pudo guardar: revise su conexión e intente de nuevo. Lo escrito se conserva en esta pantalla.",
+        );
       }
     });
   }
@@ -461,8 +490,14 @@ export function FormularioFeDeVida({
               <span>Ejemplo de contacto y vivienda:</span>
             </p>
             <ul className="list-disc pl-5 text-xs text-muted-foreground flex flex-col gap-1">
-              <li><strong>Contacto de emergencia:</strong> Familiar o persona de confianza (nombres, apellidos y teléfono activo).</li>
-              <li><strong>Dirección de habitación:</strong> Estado, municipio, parroquia, avenida/calle y número de casa o edificio.</li>
+              <li>
+                <strong>Contacto de emergencia:</strong> Familiar o persona de confianza (nombres,
+                apellidos y teléfono activo).
+              </li>
+              <li>
+                <strong>Dirección de habitación:</strong> Estado, municipio, parroquia,
+                avenida/calle y número de casa o edificio.
+              </li>
             </ul>
           </div>
 
@@ -506,7 +541,8 @@ export function FormularioFeDeVida({
               <span>Ejemplo de registro de hijos:</span>
             </p>
             <p className="text-xs text-muted-foreground">
-              Indique la cédula (si tiene), nombres, apellidos y fecha de nacimiento de sus hijos menores de edad o dependientes directos.
+              Indique la cédula (si tiene), nombres, apellidos y fecha de nacimiento de sus hijos
+              menores de edad o dependientes directos.
             </p>
           </div>
 
@@ -585,10 +621,14 @@ export function FormularioFeDeVida({
                   : "border-primary/25 bg-primary/5 hover:border-primary/50 hover:shadow-md",
               )}
             >
-              <input
-                type="checkbox"
-                className="mt-1 size-5 accent-success transition-transform group-hover:scale-110"
-                {...confirmacion.register("declaro")}
+              <Checkbox
+                className="mt-1 transition-transform group-hover:scale-110"
+                checked={confirmacion.watch("declaro")}
+                onCheckedChange={(estado) =>
+                  confirmacion.setValue("declaro", (estado === true) as true, {
+                    shouldValidate: true,
+                  })
+                }
               />
               <div className="flex flex-col gap-1">
                 <span className="flex items-center gap-2 text-base font-semibold text-foreground">

@@ -150,7 +150,7 @@ export function DetalleAuditoriaModal({
         }
       }}
     >
-      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto p-6 gap-6">
+      <DialogContent className="max-h-[90vh] max-w-3xl p-6 gap-6">
         <DialogHeader className="space-y-1.5 border-b pb-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <DialogTitle className="text-xl font-semibold tracking-tight">

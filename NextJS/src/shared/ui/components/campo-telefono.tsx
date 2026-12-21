@@ -9,6 +9,7 @@
  * - Ayuda dinámica: muestra el ejemplo y cantidad de dígitos esperados del país elegido en tiempo real.
  * Emite el valor en E.164 (`+584121234567`) o "" si está vacío; la validación la hace `telefonoZod`.
  */
+import { Button } from "@/shared/ui/components/button";
 import { useMemo, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import type { CountryCode } from "libphonenumber-js/max";
@@ -71,10 +72,7 @@ const CLASE_BOTON = cn(
   "disabled:cursor-not-allowed disabled:opacity-50",
 );
 
-function estadoDesde(
-  valor: string | null | undefined,
-  paisInicial: CountryCode = "VE",
-): Estado {
+function estadoDesde(valor: string | null | undefined, paisInicial: CountryCode = "VE"): Estado {
   if (!(valor ?? "").trim()) return { pais: paisInicial, prefijo: "", numero: "" };
   const { pais, nacional } = separarTelefono(valor);
   if (pais === "VE") return { pais, ...separarPrefijoVE(nacional) };
@@ -153,11 +151,13 @@ export function CampoTelefono({
   const codigosFijo = tipo === "movil" ? [] : Object.entries(ZONAS_VE);
   const descripcionPrefijo = OPERADORAS_VE[estado.prefijo] ?? ZONAS_VE[estado.prefijo];
 
-  const exPais = useMemo(() => (!esVE ? obtenerEjemploTelefono(estado.pais) : null), [esVE, estado.pais]);
+  const exPais = useMemo(
+    () => (!esVE ? obtenerEjemploTelefono(estado.pais) : null),
+    [esVE, estado.pais],
+  );
 
   const placeholderDinamico =
-    placeholder ??
-    (esVE ? "1234567" : exPais ? exPais.ejemplo : "Número");
+    placeholder ?? (esVE ? "1234567" : exPais ? exPais.ejemplo : "Número");
 
   const ayudaCalculada = useMemo(
     () => ayudaPersonalizada ?? obtenerAyudaTelefono(estado.pais, tipo),
@@ -172,8 +172,9 @@ export function CampoTelefono({
         {/* Selector de País */}
         <Popover open={paisAbierto} onOpenChange={setPaisAbierto}>
           <PopoverTrigger asChild>
-            <button
+            <Button
               type="button"
+              variant="outline"
               disabled={disabled}
               aria-label={`Código de país: ${actual?.nombre ?? estado.pais} (${actual?.prefijo ?? ""})`}
               title={actual ? `${actual.nombre} (${actual.prefijo})` : undefined}
@@ -187,7 +188,7 @@ export function CampoTelefono({
                 {actual?.prefijo ?? "+"}
               </span>
               <ChevronDown className="size-3.5 sm:size-4 opacity-60 shrink-0" aria-hidden />
-            </button>
+            </Button>
           </PopoverTrigger>
           <PopoverContent className="w-72 p-0" align="start">
             <Command>
@@ -204,7 +205,10 @@ export function CampoTelefono({
                     }}
                   >
                     <Check
-                      className={cn("size-4", p.codigo === estado.pais ? "opacity-100" : "opacity-0")}
+                      className={cn(
+                        "size-4",
+                        p.codigo === estado.pais ? "opacity-100" : "opacity-0",
+                      )}
                       aria-hidden
                     />
                     <span className="flex-1 truncate">{p.nombre}</span>
@@ -220,8 +224,9 @@ export function CampoTelefono({
         {esVE ? (
           <Popover open={prefijoAbierto} onOpenChange={setPrefijoAbierto}>
             <PopoverTrigger asChild>
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 disabled={disabled}
                 aria-label={
                   estado.prefijo
@@ -243,7 +248,7 @@ export function CampoTelefono({
                   {estado.prefijo || "Cód."}
                 </span>
                 <ChevronDown className="size-3.5 sm:size-4 opacity-60 shrink-0" aria-hidden />
-              </button>
+              </Button>
             </PopoverTrigger>
             <PopoverContent className="w-80 p-0" align="start">
               <Command>

@@ -27,7 +27,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { CriterioColor, ReglasColorConfig, SugerenciasReglasColor } from "../../../domain/entities/disenador";
+import type {
+  CriterioColor,
+  ReglasColorConfig,
+  SugerenciasReglasColor,
+} from "../../../domain/entities/disenador";
 import {
   aplicarColoresAValores,
   cambiarCriterioColor,
@@ -44,7 +48,7 @@ import {
 interface DisenadorReglasColorPanelProps {
   reglasColor: ReglasColorConfig;
   onActualizarReglasColor: (
-    actualizar: ReglasColorConfig | ((prev: ReglasColorConfig) => ReglasColorConfig)
+    actualizar: ReglasColorConfig | ((prev: ReglasColorConfig) => ReglasColorConfig),
   ) => void;
   nuevoValorNombre: string;
   onCambiarNuevoValorNombre: (valor: string) => void;
@@ -75,11 +79,9 @@ export function DisenadorReglasColorPanel({
   const filtradas = busquedaValor.trim()
     ? entradas.filter(([k]) => k.toLowerCase().includes(busquedaValor.trim().toLowerCase()))
     : entradas;
-  const sugerencias = sugerenciasCriterio(
-    criterio,
-    tiposExternos,
-    sugerenciasReglasColor,
-  ).filter((v) => !(v in reglasColor.valores));
+  const sugerencias = sugerenciasCriterio(criterio, tiposExternos, sugerenciasReglasColor).filter(
+    (v) => !(v in reglasColor.valores),
+  );
   const soportado = (c: string) => (CRITERIOS_COLOR_SOPORTADOS as readonly string[]).includes(c);
 
   const marcadosVigentes = marcados.filter((k) => k in reglasColor.valores);
@@ -190,7 +192,7 @@ export function DisenadorReglasColorPanel({
             <div className="min-w-0">
               <span className="text-[10px] text-muted-foreground block mb-1">Primario</span>
               <div className="flex flex-col items-start gap-0.5">
-                <input
+                <Input
                   type="color"
                   className="size-6 rounded border cursor-pointer p-0 shrink-0"
                   value={reglasColor.respaldo.primario}
@@ -201,13 +203,15 @@ export function DisenadorReglasColorPanel({
                     }))
                   }
                 />
-                <span className="text-[10px] font-mono truncate max-w-full">{reglasColor.respaldo.primario}</span>
+                <span className="text-[10px] font-mono truncate max-w-full">
+                  {reglasColor.respaldo.primario}
+                </span>
               </div>
             </div>
             <div className="min-w-0">
               <span className="text-[10px] text-muted-foreground block mb-1">Acento</span>
               <div className="flex flex-col items-start gap-0.5">
-                <input
+                <Input
                   type="color"
                   className="size-6 rounded border cursor-pointer p-0 shrink-0"
                   value={reglasColor.respaldo.acento}
@@ -218,13 +222,15 @@ export function DisenadorReglasColorPanel({
                     }))
                   }
                 />
-                <span className="text-[10px] font-mono truncate max-w-full">{reglasColor.respaldo.acento}</span>
+                <span className="text-[10px] font-mono truncate max-w-full">
+                  {reglasColor.respaldo.acento}
+                </span>
               </div>
             </div>
             <div className="min-w-0">
               <span className="text-[10px] text-muted-foreground block mb-1">Texto</span>
               <div className="flex flex-col items-start gap-0.5">
-                <input
+                <Input
                   type="color"
                   className="size-6 rounded border cursor-pointer p-0 shrink-0"
                   value={reglasColor.respaldo.texto}
@@ -235,7 +241,9 @@ export function DisenadorReglasColorPanel({
                     }))
                   }
                 />
-                <span className="text-[10px] font-mono truncate max-w-full">{reglasColor.respaldo.texto}</span>
+                <span className="text-[10px] font-mono truncate max-w-full">
+                  {reglasColor.respaldo.texto}
+                </span>
               </div>
             </div>
           </div>
@@ -264,7 +272,7 @@ export function DisenadorReglasColorPanel({
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="flex items-center gap-1.5 text-xs font-medium">
                     Primario
-                    <input
+                    <Input
                       type="color"
                       aria-label="Color primario para aplicar"
                       className="size-6 cursor-pointer rounded border p-0"
@@ -274,7 +282,7 @@ export function DisenadorReglasColorPanel({
                   </label>
                   <label className="flex items-center gap-1.5 text-xs font-medium">
                     Acento
-                    <input
+                    <Input
                       type="color"
                       aria-label="Color de acento para aplicar"
                       className="size-6 cursor-pointer rounded border p-0"
@@ -365,7 +373,7 @@ export function DisenadorReglasColorPanel({
                   </label>
                   <div className="flex items-center gap-2">
                     <div className="flex items-center gap-1" title="Color Primario">
-                      <input
+                      <Input
                         type="color"
                         className="size-5 rounded border cursor-pointer p-0"
                         value={cols.primario}
@@ -382,7 +390,7 @@ export function DisenadorReglasColorPanel({
                       />
                     </div>
                     <div className="flex items-center gap-1" title="Color de Acento">
-                      <input
+                      <Input
                         type="color"
                         className="size-5 rounded border cursor-pointer p-0"
                         value={cols.acento}
@@ -419,15 +427,22 @@ export function DisenadorReglasColorPanel({
             )}
             <div className="flex flex-wrap items-center gap-1 pt-1">
               <Input
-                placeholder={criterio === "nomina" ? "Nuevo valor (ej. Pasante)" : "Nuevo valor (ej. Analista)"}
+                placeholder={
+                  criterio === "nomina" ? "Nuevo valor (ej. Pasante)" : "Nuevo valor (ej. Analista)"
+                }
                 list="sugerencias-criterio-color"
+                maxLength={120}
                 className="h-7 min-w-[110px] flex-1 text-xs"
                 value={nuevoValorNombre}
                 onChange={(e) => onCambiarNuevoValorNombre(e.target.value)}
               />
               <datalist id="sugerencias-criterio-color">
                 {sugerencias.map((v) => (
-                  <option key={v} value={v} label={etiquetaSugerencia(v, tiposExternos) ?? undefined} />
+                  <option
+                    key={v}
+                    value={v}
+                    label={etiquetaSugerencia(v, tiposExternos) ?? undefined}
+                  />
                 ))}
               </datalist>
               <Button
@@ -439,9 +454,7 @@ export function DisenadorReglasColorPanel({
                 title="Añadir todos los valores sugeridos con el color de respaldo"
                 onClick={() => {
                   onActualizarReglasColor((prev) => cargarValoresSugeridos(prev, sugerencias));
-                  toast.success(
-                    `${sugerencias.length} valores cargados con el color de respaldo.`,
-                  );
+                  toast.success(`${sugerencias.length} valores cargados con el color de respaldo.`);
                 }}
               >
                 {cargandoSugerencias ? "Cargando…" : `Cargar todos (${sugerencias.length})`}
@@ -468,7 +481,7 @@ export function DisenadorReglasColorPanel({
             onClick={() => {
               onActualizarReglasColor(REGLAS_COLOR_DEFECTO);
               toast.info(
-                "Reglas restablecidas a los valores institucionales (Funcionario azul marino)."
+                "Reglas restablecidas a los valores institucionales (Funcionario azul marino).",
               );
             }}
           >

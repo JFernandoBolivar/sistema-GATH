@@ -375,7 +375,7 @@ export function DialogoVacantes({
   return (
     <>
       <Dialog open onOpenChange={(a) => (!a && reservando === null ? onCerrar() : undefined)}>
-        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-4xl">
+        <DialogContent className="max-h-[92vh] sm:max-w-4xl">
           <DialogHeader>
             <DialogTitle>{titulo}</DialogTitle>
             <DialogDescription>

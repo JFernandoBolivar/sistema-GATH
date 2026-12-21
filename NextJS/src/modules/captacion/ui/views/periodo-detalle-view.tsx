@@ -188,7 +188,7 @@ export function FormularioPuesto({
 
   return (
     <Dialog open onOpenChange={(v) => (!v && !pendiente ? onCerrar() : undefined)}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-[92dvh] sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{puesto ? "Editar cargo" : "Agregar cargo al período"}</DialogTitle>
           <DialogDescription>
@@ -422,7 +422,7 @@ export function FormularioRequisito({
 
   return (
     <Dialog open onOpenChange={(v) => (!v && !pendiente ? onCerrar() : undefined)}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90dvh] sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{requisito ? "Editar requisito" : "Agregar requisito"}</DialogTitle>
           <DialogDescription>
@@ -816,7 +816,7 @@ function FormularioDocumento({
 
   return (
     <Dialog open onOpenChange={(v) => (!v && !pendiente ? onCerrar() : undefined)}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[92dvh] sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>
             {documento ? "Editar documento" : "Agregar documento requerido"}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/shared/ui/components/button";
 import { useEffect } from "react";
 import { AlertTriangle } from "lucide-react";
 
@@ -16,10 +17,7 @@ export default function Error({
   useEffect(() => {
     // Pestaña abierta durante un despliegue: recargar trae el build nuevo.
     if (recargarSiVersionDesfasada(error)) return;
-    if (
-      error.name === "AuthSessionExpiredError" ||
-      error.message?.includes("Sesión expirada")
-    ) {
+    if (error.name === "AuthSessionExpiredError" || error.message?.includes("Sesión expirada")) {
       limpiarCookiesAuthAction().then(({ destino }) => {
         window.location.href = destino;
       });
@@ -41,27 +39,23 @@ export default function Error({
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/20 flex items-center justify-center">
             <AlertTriangle className="size-8 text-red-300" aria-hidden="true" />
           </div>
-          <h1 className="text-2xl font-bold text-white mb-2">
-            No pudimos cargar la página
-          </h1>
+          <h1 className="text-2xl font-bold text-white mb-2">No pudimos cargar la página</h1>
           <p className="text-slate-300 mb-6 text-sm">
-            Ocurrió un error inesperado al cargar la página. Puede deberse a una
-            sesión expirada o a datos inconsistentes. Intente de nuevo; si el
-            problema continúa, vuelva a iniciar sesión.
+            Ocurrió un error inesperado al cargar la página. Puede deberse a una sesión expirada o a
+            datos inconsistentes. Intente de nuevo; si el problema continúa, vuelva a iniciar
+            sesión.
           </p>
           <div className="flex flex-col gap-3">
-            <button
-              onClick={() => reset()}
-              className="w-full min-h-11 flex items-center justify-center px-4 py-2.5 bg-blue-600 hover:bg-primary text-white rounded-lg font-medium transition-colors"
-            >
+            <Button variant="default" onClick={() => reset()} className="w-full min-h-11">
               Reintentar
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="destructive"
               onClick={handleClearAndReload}
-              className="w-full min-h-11 flex items-center justify-center px-4 py-2.5 bg-red-600/80 hover:bg-red-700 text-white rounded-lg font-medium transition-colors"
+              className="w-full min-h-11"
             >
               Cerrar sesión y volver al inicio
-            </button>
+            </Button>
           </div>
           {process.env.NODE_ENV === "development" && (
             <details className="mt-6 text-left">

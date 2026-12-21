@@ -68,7 +68,8 @@ export default function PersonalPage() {
   const puedeEditarEducacion = esAdmin || tienePermiso(permisos, "personal.editar_educacion");
   const puedeCorregirCedula = esAdmin || tienePermiso(permisos, "personal.corregir_cedula");
   const puedeEditarNacionalidad = esAdmin || tienePermiso(permisos, "personal.editar_nacionalidad");
-  const puedeGenerarDocumentos = esAdmin || tienePermiso(permisos, "documentos.generar_bajo_demanda");
+  const puedeGenerarDocumentos =
+    esAdmin || tienePermiso(permisos, "documentos.generar_bajo_demanda");
   const puedeVerMovimientos = esAdmin || tienePermiso(permisos, "movimientos.ver");
   const puedeVerOnboarding = esAdmin || tienePermiso(permisos, "postulacion.ver_bandeja");
   const puedeVerDetalle = esAdmin || tienePermiso(permisos, "personal.ver_detalle");
@@ -172,10 +173,10 @@ export default function PersonalPage() {
     startTransition(async () => {
       setError(null);
       try {
-        const { empleados: data, nominas: tipos } = await getInicioPersonalAction(
-          undefined,
-          { page: 1, pageSize: TAMANO_PAGINA },
-        );
+        const { empleados: data, nominas: tipos } = await getInicioPersonalAction(undefined, {
+          page: 1,
+          pageSize: TAMANO_PAGINA,
+        });
         if (consulta === ultimaConsultaRef.current) {
           setEmpleados(data.items);
           setTotal(data.total);
@@ -299,16 +300,19 @@ export default function PersonalPage() {
         const conteoFiltros = [
           formValores.cedulaidentidad?.trim(),
           formValores.codigo?.trim(),
-          formValores.tipo_nomina && formValores.tipo_nomina !== 0 ? formValores.tipo_nomina : undefined,
+          formValores.tipo_nomina && formValores.tipo_nomina !== 0
+            ? formValores.tipo_nomina
+            : undefined,
         ].filter(Boolean).length;
 
         return (
-          <FiltrosColapsables conteoActivos={conteoFiltros} titulo="Filtros de búsqueda" className="mb-4">
+          <FiltrosColapsables
+            conteoActivos={conteoFiltros}
+            titulo="Filtros de búsqueda"
+            className="mb-4"
+          >
             <Form {...form}>
-              <form
-                onSubmit={form.handleSubmit(onSearch)}
-                className="flex flex-col gap-3"
-              >
+              <form onSubmit={form.handleSubmit(onSearch)} className="flex flex-col gap-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   <FormField
                     name="cedulaidentidad"
@@ -317,11 +321,7 @@ export default function PersonalPage() {
                       <FormItem className="min-w-0">
                         <FormLabel>Buscar Cédula</FormLabel>
                         <FormControl>
-                          <Input
-                            type="text"
-                            placeholder="Buscar cédula..."
-                            {...field}
-                          />
+                          <Input type="text" placeholder="Buscar cédula..." {...field} />
                         </FormControl>
                       </FormItem>
                     )}
@@ -333,11 +333,7 @@ export default function PersonalPage() {
                       <FormItem className="min-w-0">
                         <FormLabel>Buscar Código De Trabajador</FormLabel>
                         <FormControl>
-                          <Input
-                            type="text"
-                            placeholder="Buscar código..."
-                            {...field}
-                          />
+                          <Input type="text" placeholder="Buscar código..." {...field} />
                         </FormControl>
                       </FormItem>
                     )}
@@ -358,7 +354,9 @@ export default function PersonalPage() {
                             <SelectTrigger className="w-full truncate">
                               <SelectValue
                                 placeholder={
-                                  cargandoNominas ? "Cargando Nóminas" : "Seleccione un Tipo de Nómina"
+                                  cargandoNominas
+                                    ? "Cargando Nóminas"
+                                    : "Seleccione un Tipo de Nómina"
                                 }
                               />
                             </SelectTrigger>
@@ -402,7 +400,7 @@ export default function PersonalPage() {
         </p>
       )}
 
-      <input
+      <Input
         ref={fileInputRef}
         type="file"
         accept="image/jpeg,image/png"

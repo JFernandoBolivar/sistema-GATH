@@ -1,5 +1,6 @@
 "use client";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { useState, useTransition } from "react";
 import { useSession } from "next-auth/react";
 import useSWR from "swr";
@@ -40,7 +41,11 @@ import {
 } from "@/components/ui/select";
 import { tienePermiso } from "@/shared/lib/evaluador-iam";
 import type { CampoCredencial, GrupoCampo } from "../../domain/entities/carnet";
-import { campoSinOrigen, etiquetaOrigenCampo, ORIGENES_CAMPO } from "../../domain/entities/origen-campo";
+import {
+  campoSinOrigen,
+  etiquetaOrigenCampo,
+  ORIGENES_CAMPO,
+} from "../../domain/entities/origen-campo";
 import {
   actualizarCampoPersonalizadoAction,
   crearCampoPersonalizadoAction,
@@ -81,7 +86,10 @@ export function RegistroCamposTab() {
   const [modalNuevoOpen, setModalNuevoOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const { data: session } = useSession();
-  const puedeGestionar = tienePermiso(session?.user?.permisos, "carnetizacion.campos_personalizados");
+  const puedeGestionar = tienePermiso(
+    session?.user?.permisos,
+    "carnetizacion.campos_personalizados",
+  );
 
   // Estados modal nuevo campo
   const [nuevoCodigo, setNuevoCodigo] = useState("");
@@ -198,7 +206,9 @@ export function RegistroCamposTab() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-lg border bg-card shadow-xs">
         <div className="flex flex-wrap items-center gap-2">
           <Filter className="size-4 text-muted-foreground mr-1" />
-          <span className="text-sm font-medium text-muted-foreground mr-2">Tipo de Credencial:</span>
+          <span className="text-sm font-medium text-muted-foreground mr-2">
+            Tipo de Credencial:
+          </span>
           <Button
             variant={tipoSeleccionado === "trabajador" ? "default" : "outline"}
             size="sm"
@@ -216,11 +226,7 @@ export function RegistroCamposTab() {
         </div>
 
         {puedeGestionar && (
-          <Button
-            onClick={() => setModalNuevoOpen(true)}
-            className="gap-2 shrink-0"
-            size="sm"
-          >
+          <Button onClick={() => setModalNuevoOpen(true)} className="gap-2 shrink-0" size="sm">
             <PlusCircle className="size-4" />
             Nuevo Campo Personalizado
           </Button>
@@ -231,9 +237,14 @@ export function RegistroCamposTab() {
       <div className="rounded-lg border border-amber-200 bg-amber-50/60 dark:bg-amber-950/20 p-4 text-amber-900 dark:text-amber-200 flex items-start gap-3 text-sm">
         <ShieldAlert className="size-5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
         <div>
-          <h4 className="font-semibold text-sm leading-tight">Política de Datos Sensibles en Carnets</h4>
+          <h4 className="font-semibold text-sm leading-tight">
+            Política de Datos Sensibles en Carnets
+          </h4>
           <p className="text-xs text-amber-800 dark:text-amber-300 mt-1">
-            Los datos marcados como <span className="font-semibold underline">Sensibles</span> (Cédula, Nacimiento, Tipo de Sangre, Alergias y Contactos de Emergencia) quedarán impresos a la vista en la credencial física. El diseñador Konva alertará antes de emitirlos.
+            Los datos marcados como <span className="font-semibold underline">Sensibles</span>{" "}
+            (Cédula, Nacimiento, Tipo de Sangre, Alergias y Contactos de Emergencia) quedarán
+            impresos a la vista en la credencial física. El diseñador Konva alertará antes de
+            emitirlos.
           </p>
         </div>
       </div>
@@ -268,7 +279,10 @@ export function RegistroCamposTab() {
                 <CardContent className="p-0 divide-y">
                   {camposDelGrupo.length === 0 ? (
                     <div className="p-6 text-center text-xs text-muted-foreground">
-                      No hay campos personalizados registrados aún.{puedeGestionar ? " Pulsa «Nuevo Campo Personalizado» para agregar variables dinámicas." : ""}
+                      No hay campos personalizados registrados aún.
+                      {puedeGestionar
+                        ? " Pulsa «Nuevo Campo Personalizado» para agregar variables dinámicas."
+                        : ""}
                     </div>
                   ) : (
                     camposDelGrupo.map((campo) => (
@@ -281,7 +295,10 @@ export function RegistroCamposTab() {
                             <span className="font-semibold text-sm text-foreground">
                               {campo.etiqueta}
                             </span>
-                            <Badge variant="secondary" className="font-mono text-[11px] px-1.5 py-0">
+                            <Badge
+                              variant="secondary"
+                              className="font-mono text-[11px] px-1.5 py-0"
+                            >
                               {`{{${campo.codigo}}}`}
                             </Badge>
                             {campo.sensible && (
@@ -291,11 +308,17 @@ export function RegistroCamposTab() {
                               </Badge>
                             )}
                             {campo.es_personalizado ? (
-                              <Badge variant="outline" className="text-[10px] border-primary/30 text-primary">
+                              <Badge
+                                variant="outline"
+                                className="text-[10px] border-primary/30 text-primary"
+                              >
                                 Personalizado
                               </Badge>
                             ) : (
-                              <Badge variant="outline" className="text-[10px] text-muted-foreground">
+                              <Badge
+                                variant="outline"
+                                className="text-[10px] text-muted-foreground"
+                              >
                                 Expediente
                               </Badge>
                             )}
@@ -317,7 +340,9 @@ export function RegistroCamposTab() {
 
                         <div className="flex items-center gap-4 shrink-0 justify-between sm:justify-end">
                           <div className="text-right">
-                            <span className="text-[11px] text-muted-foreground block">Ejemplo:</span>
+                            <span className="text-[11px] text-muted-foreground block">
+                              Ejemplo:
+                            </span>
                             <span className="text-xs font-medium text-foreground bg-muted/40 px-2 py-0.5 rounded border inline-block max-w-[200px] truncate">
                               {campo.valor_ejemplo || "—"}
                             </span>
@@ -364,7 +389,9 @@ export function RegistroCamposTab() {
         <DialogContent className="sm:max-w-[480px]">
           <form onSubmit={handleGuardarCampo}>
             <DialogHeader>
-              <DialogTitle>{campoAEditar ? "Editar Campo Personalizado" : "Nuevo Campo Personalizado"}</DialogTitle>
+              <DialogTitle>
+                {campoAEditar ? "Editar Campo Personalizado" : "Nuevo Campo Personalizado"}
+              </DialogTitle>
               <DialogDescription>
                 {campoAEditar
                   ? "Cambie la etiqueta o el origen del dato. El código no se puede modificar."
@@ -379,8 +406,11 @@ export function RegistroCamposTab() {
                   <Input
                     id="campo-codigo"
                     placeholder="ej: matricula_interna"
+                    maxLength={40}
                     value={nuevoCodigo}
-                    onChange={(e) => setNuevoCodigo(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))}
+                    onChange={(e) =>
+                      setNuevoCodigo(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))
+                    }
                     disabled={campoAEditar !== null}
                     required
                   />
@@ -391,6 +421,7 @@ export function RegistroCamposTab() {
                   <Input
                     id="campo-etiqueta"
                     placeholder="ej: Matrícula Interna"
+                    maxLength={80}
                     value={nuevaEtiqueta}
                     onChange={(e) => setNuevaEtiqueta(e.target.value)}
                     required
@@ -419,7 +450,11 @@ export function RegistroCamposTab() {
                 </div>
                 <div className="space-y-1.5">
                   <Label>Tipo de Credencial</Label>
-                  <Select value={nuevoTipo} onValueChange={setNuevoTipo} disabled={campoAEditar !== null}>
+                  <Select
+                    value={nuevoTipo}
+                    onValueChange={setNuevoTipo}
+                    disabled={campoAEditar !== null}
+                  >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
@@ -456,6 +491,7 @@ export function RegistroCamposTab() {
                 <Input
                   id="campo-ejemplo"
                   placeholder="ej: MI-90214"
+                  maxLength={120}
                   value={nuevoValorEjemplo}
                   onChange={(e) => setNuevoValorEjemplo(e.target.value)}
                 />
@@ -466,21 +502,24 @@ export function RegistroCamposTab() {
                 <Input
                   id="campo-desc"
                   placeholder="ej: Número de matrícula de activo fijo"
+                  maxLength={300}
                   value={nuevaDescripcion}
                   onChange={(e) => setNuevaDescripcion(e.target.value)}
                 />
               </div>
 
               <div className="flex items-center space-x-2 pt-2 border-t">
-                <input
-                  type="checkbox"
+                <Checkbox
                   id="campo-sensible"
                   checked={nuevoSensible}
-                  onChange={(e) => setNuevoSensible(e.target.checked)}
-                  className="rounded border-gray-300 text-primary focus:ring-primary size-4"
+                  onCheckedChange={(estado) => setNuevoSensible(estado === true)}
                 />
                 <Label htmlFor="campo-sensible" className="text-xs cursor-pointer">
-                  Marcar como <span className="font-semibold text-amber-700 dark:text-amber-400">Dato Sensible</span> (alertará al diseñador antes de imprimirlo)
+                  Marcar como{" "}
+                  <span className="font-semibold text-amber-700 dark:text-amber-400">
+                    Dato Sensible
+                  </span>{" "}
+                  (alertará al diseñador antes de imprimirlo)
                 </Label>
               </div>
             </div>
@@ -513,15 +552,13 @@ export function RegistroCamposTab() {
           <DialogHeader>
             <DialogTitle>¿Eliminar campo personalizado?</DialogTitle>
             <DialogDescription>
-              Se eliminará el campo <span className="font-semibold text-foreground">{campoAEliminar?.etiqueta}</span>. Las plantillas que utilicen esta variable dejarán de resolver su valor.
+              Se eliminará el campo{" "}
+              <span className="font-semibold text-foreground">{campoAEliminar?.etiqueta}</span>. Las
+              plantillas que utilicen esta variable dejarán de resolver su valor.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              variant="outline"
-              onClick={() => setCampoAEliminar(null)}
-              disabled={isPending}
-            >
+            <Button variant="outline" onClick={() => setCampoAEliminar(null)} disabled={isPending}>
               Cancelar
             </Button>
             <Button

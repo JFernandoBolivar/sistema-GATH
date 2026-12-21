@@ -114,7 +114,7 @@ export function FormularioPeriodo({
 
   return (
     <Dialog open={abierto} onOpenChange={(v) => (!v && !pendiente ? onCerrar() : undefined)}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[92dvh] sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{periodo ? "Editar período" : "Nuevo período de captación"}</DialogTitle>
           <DialogDescription>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@/shared/ui/components/input";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Camera, RefreshCw, RotateCcw, SwitchCamera, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -297,12 +298,12 @@ export function CapturaFoto({
               />
               {tactil ? (
                 <>
-                  <input
+                  <Input
                     ref={tactilRef}
                     type="file"
                     accept="image/*"
                     capture="user"
-                    className="sr-only"
+                    className="sr-only h-px w-px min-h-0 p-0"
                     tabIndex={-1}
                     aria-hidden
                     onChange={(e) => alElegirArchivo("CAMARA", e.target.files?.[0])}

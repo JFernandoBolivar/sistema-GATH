@@ -112,7 +112,7 @@ export function DialogoProrrogas({
 
   return (
     <Dialog open onOpenChange={(abierto) => (!abierto ? onCerrar() : undefined)}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[92dvh] sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Prórrogas · {proceso.nombre}</DialogTitle>
           <DialogDescription>

@@ -241,7 +241,7 @@ export function FormularioProceso({
 
   return (
     <Dialog open onOpenChange={(abierto) => (!abierto ? onCerrar() : undefined)}>
-      <DialogContent id="formulario-proceso" className="max-h-[92dvh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent id="formulario-proceso" className="max-h-[92dvh] sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{proceso ? "Editar proceso" : "Nuevo proceso de actualización"}</DialogTitle>
           <DialogDescription>

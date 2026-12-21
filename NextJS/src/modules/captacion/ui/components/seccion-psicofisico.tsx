@@ -113,13 +113,13 @@ function CampoInformePdf({
         <span id="psico-informe-ayuda" className="text-xs text-muted-foreground">
           PDF · máximo 10 MB
         </span>
-        <input
+        <Input
           ref={inputRef}
           key={clave}
           id="psico-informe"
           type="file"
           accept="application/pdf,.pdf"
-          className="sr-only"
+          className="sr-only h-px w-px min-h-0 p-0"
           onChange={(e) => elegir(e.target.files?.[0] ?? null)}
           aria-invalid={Boolean(error)}
           aria-describedby={

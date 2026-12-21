@@ -5,6 +5,7 @@
  * Dos bloques (ACTIVOS / PASIVOS) con interruptor y checklist de secciones. Los
  * valores son parámetros del sistema: cada guardado queda versionado y auditado.
  */
+import { Checkbox } from "@/shared/ui/components/checkbox";
 import { useMemo, useState, useTransition } from "react";
 import useSWR, { mutate as mutateGlobal } from "swr";
 import { useSession } from "next-auth/react";
@@ -90,10 +91,7 @@ export function ConfiguracionAutogestionPage() {
   const puedeEditar = tienePermiso(session?.user?.permisos, PERMISO_CONFIGURACION.editar);
   const { data, isLoading, mutate } = useSWR("parametros-sistema", listarParametrosAction);
 
-  const parametros = useMemo<ParametroDTO[]>(
-    () => (Array.isArray(data) ? data : []),
-    [data],
-  );
+  const parametros = useMemo<ParametroDTO[]>(() => (Array.isArray(data) ? data : []), [data]);
   const [error, setError] = useState<string | null>(null);
   const [guardando, iniciarGuardado] = useTransition();
 
@@ -143,7 +141,10 @@ export function ConfiguracionAutogestionPage() {
       ) : null}
 
       {error ? (
-        <p role="alert" className="mt-4 rounded-md bg-danger-soft p-3 text-sm font-medium text-danger">
+        <p
+          role="alert"
+          className="mt-4 rounded-md bg-danger-soft p-3 text-sm font-medium text-danger"
+        >
           {error}
         </p>
       ) : null}
@@ -238,7 +239,8 @@ function BloqueMiCarnet({
               <span>Credencial Digital (Mi carnet)</span>
             </CardTitle>
             <p className="text-sm text-muted-foreground">
-              Configure qué trabajadores tienen acceso a ver y solicitar su credencial digital en el portal de Autogestión.
+              Configure qué trabajadores tienen acceso a ver y solicitar su credencial digital en el
+              portal de Autogestión.
             </p>
           </div>
           <Button variant="outline" size="sm" asChild className="shrink-0 gap-1.5 h-9 text-xs">
@@ -385,12 +387,10 @@ function BloqueCondicion({
           {SECCIONES.map((seccion) => (
             <li key={seccion.codigo}>
               <label className="flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-1 text-sm hover:bg-accent/40">
-                <input
-                  type="checkbox"
-                  className="size-4 accent-primary"
+                <Checkbox
                   checked={bloque.secciones.includes(seccion.codigo)}
                   disabled={!puedeEditar || guardando}
-                  onChange={() => alternarSeccion(seccion.codigo)}
+                  onCheckedChange={() => alternarSeccion(seccion.codigo)}
                 />
                 <span>{seccion.nombre}</span>
               </label>

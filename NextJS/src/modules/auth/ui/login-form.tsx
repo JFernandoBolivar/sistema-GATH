@@ -58,14 +58,9 @@ export default function LoginForm() {
 
   return (
     <Form {...form}>
-      <form
-        className="flex flex-col gap-6"
-        onSubmit={form.handleSubmit(onSubmit)}
-      >
+      <form className="flex flex-col gap-6" onSubmit={form.handleSubmit(onSubmit)}>
         <div className="flex flex-col items-center gap-2 text-center">
-          <h1 className="text-2xl font-bold">
-            Inicia Sesión Con Tus Credenciales
-          </h1>
+          <h1 className="text-2xl font-bold">Inicia Sesión Con Tus Credenciales</h1>
         </div>
         <div className="grid gap-6">
           <div className="grid gap-3">
@@ -109,8 +104,10 @@ export default function LoginForm() {
                         {...field}
                       />
                     </FormControl>
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon"
                       onClick={() => setShowPassword((prev) => !prev)}
                       className="absolute right-3 text-slate-300 hover:text-white transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-400 rounded p-1 min-h-[36px] min-w-[36px] flex items-center justify-center"
                       tabIndex={-1}
@@ -118,7 +115,7 @@ export default function LoginForm() {
                       title={showPassword ? "Ocultar clave" : "Mostrar clave"}
                     >
                       {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                    </button>
+                    </Button>
                   </div>
                   <div className="flex items-center justify-end pt-1">
                     <Link

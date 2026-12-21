@@ -184,9 +184,9 @@ describe("LoteCredencialesView", () => {
 
     await waitFor(() => {
       expect(mockGenerarTrabajadores).toHaveBeenCalledWith(
-        [1],     // ids ordenados según cola
+        [1], // ids ordenados según cola
         "ninguno", // una cara por defecto
-        true,    // marcarImpresos por defecto
+        true, // marcarImpresos por defecto
       );
     });
 
@@ -206,10 +206,11 @@ describe("LoteCredencialesView", () => {
       expect(screen.getByText("GARCIA, PEDRO")).toBeTruthy();
     });
 
-    // Cambiar el selector nativo a "corto"
-    const selectDuplex = document.getElementById("modo-duplex") as HTMLSelectElement;
-    await user.selectOptions(selectDuplex, "corto");
-    expect(selectDuplex.value).toBe("corto");
+    // Cambiar el Select shadcn de dúplex a "corto"
+    const selectDuplex = screen.getByRole("combobox", { name: "Modo de impresión" });
+    await user.click(selectDuplex);
+    await user.click(screen.getByRole("option", { name: /Doble cara · borde corto/i }));
+    expect(selectDuplex).toHaveTextContent("Doble cara · borde corto");
 
     // Ir a la pestaña de externas
     await user.click(screen.getByRole("tab", { name: /visitantes y temporales/i }));
@@ -226,10 +227,7 @@ describe("LoteCredencialesView", () => {
     await user.click(btnGenerar);
 
     await waitFor(() => {
-      expect(mockGenerarExternas).toHaveBeenCalledWith(
-        ["ext-1"],
-        "corto",
-      );
+      expect(mockGenerarExternas).toHaveBeenCalledWith(["ext-1"], "corto");
     });
   });
 
@@ -259,7 +257,7 @@ describe("LoteCredencialesView", () => {
       expect(mockGenerarTrabajadores).toHaveBeenCalledWith(
         [1],
         "ninguno", // una cara por defecto
-        false,   // marcarImpresos desmarcado
+        false, // marcarImpresos desmarcado
       );
     });
   });

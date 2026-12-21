@@ -321,7 +321,7 @@ export function AsistenteRestablecimientoBloque({ abierto, onCerrar }: Props) {
   return (
     <Dialog open={abierto} onOpenChange={(a) => !a && cerrar()}>
       <DialogContent
-        className="flex max-h-[88vh] max-w-4xl flex-col overflow-y-auto"
+        className="flex max-h-[88vh] max-w-4xl flex-col"
         data-testid="asistente-restablecimiento-bloque"
       >
         <DialogHeader>

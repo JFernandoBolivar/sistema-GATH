@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@/shared/ui/components/input";
 import { useRef, useState } from "react";
 import { FileText, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -87,7 +88,7 @@ export function ZonaSubida({
       </div>
       {/* Fuera del `role="button"`: un control enfocable dentro de otro control
           interactivo es una violación de accesibilidad (nested-interactive). */}
-      <input
+      <Input
         ref={inputRef}
         type="file"
         accept={accept}
@@ -100,7 +101,7 @@ export function ZonaSubida({
           // Permite volver a elegir el mismo archivo tras quitarlo o corregirlo.
           e.target.value = "";
         }}
-        className="sr-only"
+        className="sr-only h-px w-px min-h-0 p-0"
       />
     </>
   );

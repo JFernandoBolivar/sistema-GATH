@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@/shared/ui/components/input";
 import { useRef, useState } from "react";
 import { FileUp, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -56,11 +57,11 @@ export function ZonaSubidaPdf({ nombreActual, numPaginas, subiendo, progreso, ma
         <p className="text-sm font-medium">Suba el PDF del formato oficial</p>
       )}
       <p className="text-xs text-muted-foreground">Arrastre el archivo aquí o elíjalo. Solo PDF, hasta 15 MB.</p>
-      <input
+      <Input
         ref={input}
         type="file"
         accept="application/pdf,.pdf"
-        className="sr-only"
+        className="sr-only h-px w-px min-h-0 p-0"
         aria-label="Elegir el PDF de fondo"
         onChange={(e) => {
           const f = e.target.files?.[0];

@@ -165,7 +165,7 @@ export function CrearPlantillaDialog({
 
   return (
     <Dialog open={abierto} onOpenChange={(v) => !v && !enviando && onCerrar()}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[92dvh] sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Nueva plantilla de documento</DialogTitle>
           <DialogDescription>

@@ -448,7 +448,7 @@ export function DisenadorCarnet({
               <div className="flex flex-col gap-2 rounded-lg border border-dashed p-3">
                 <Label className="text-xs font-semibold">Fotografía del Trabajador</Label>
                 <div className="flex flex-wrap items-center gap-2">
-                  <input
+                  <Input
                     type="file"
                     ref={fileInputRef}
                     accept="image/*"

@@ -40,7 +40,7 @@ export function DialogoAprobacion({ numeroPuntoCuenta, pendiente = false, error,
 
   return (
     <Dialog open onOpenChange={(a) => (!a && !pendiente ? onCancelar() : undefined)}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[92dvh] sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <PenLine className="size-5 text-primary" aria-hidden /> Registrar la aprobación firmada

@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/shared/ui/components/button";
+import { ScrollArea } from "@/shared/ui/components/scroll-area";
 import { X } from "lucide-react";
 import { Badge } from "@/shared/ui/components/badge";
 
@@ -34,41 +36,43 @@ export function ListaSeleccionados({
           {titulo} ({items.length})
         </span>
         {onQuitarTodos ? (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={onQuitarTodos}
             disabled={disabled}
-            className="min-h-9 rounded px-1.5 text-xs font-medium text-muted-foreground underline-offset-2 hover:text-destructive hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
+            className="min-h-9 px-1.5 text-xs font-medium text-muted-foreground hover:text-destructive"
           >
             Quitar todos
-          </button>
+          </Button>
         ) : null}
       </div>
-      <div
-        role="group"
-        aria-label={titulo}
-        className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto pr-1"
-      >
-        {items.map((item) => (
-          <Badge
-            key={item.id}
-            variant="secondary"
-            className="max-w-[18rem] gap-1 py-1"
-            title={item.etiqueta}
-          >
-            <span className="truncate">{item.etiqueta}</span>
-            <button
-              type="button"
-              onClick={() => onQuitar(item.id)}
-              aria-label={`Quitar ${item.etiqueta}`}
-              disabled={disabled}
-              className="shrink-0 rounded-full p-1.5 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none"
+      <ScrollArea className="max-h-24 w-full" role="group" aria-label={titulo}>
+        <div className="flex flex-wrap gap-1.5 pr-1">
+          {items.map((item) => (
+            <Badge
+              key={item.id}
+              variant="secondary"
+              className="max-w-[18rem] gap-1 py-1"
+              title={item.etiqueta}
             >
-              <X aria-hidden className="size-3" />
-            </button>
-          </Badge>
-        ))}
-      </div>
+              <span className="truncate">{item.etiqueta}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => onQuitar(item.id)}
+                aria-label={`Quitar ${item.etiqueta}`}
+                disabled={disabled}
+                className="size-6 shrink-0 rounded-full p-0 hover:text-destructive"
+              >
+                <X aria-hidden className="size-3" />
+              </Button>
+            </Badge>
+          ))}
+        </div>
+      </ScrollArea>
     </div>
   );
 }

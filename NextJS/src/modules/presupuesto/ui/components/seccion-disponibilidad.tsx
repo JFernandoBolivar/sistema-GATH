@@ -303,12 +303,12 @@ export function SeccionDisponibilidad({
                     <span id="constancia-adjunto-ayuda" className="text-xs text-muted-foreground">
                       Opcional · PDF hasta 10 MB
                     </span>
-                    <input
+                    <Input
                       key={clave}
                       id="constancia-adjunto"
                       type="file"
                       accept="application/pdf,.pdf"
-                      className="sr-only"
+                      className="sr-only h-px w-px min-h-0 p-0"
                       onChange={(e) => elegirAdjunto(e.target.files?.[0] ?? null)}
                       aria-invalid={Boolean(errores.adjunto)}
                       aria-describedby={

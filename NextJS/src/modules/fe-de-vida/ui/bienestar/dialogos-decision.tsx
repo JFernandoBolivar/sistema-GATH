@@ -3,9 +3,10 @@
 import { ContadorCampo } from "@/components/contador-caracteres";
 import { LIMITES_TEXTO } from "@/shared/validation/limites-texto";
 import { useEffect, useState, type ReactNode } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/shared/ui/components/checkbox";
 import { aplicarErroresServidor } from "@/shared/ui/forms/aplicar-errores-servidor";
 import {
   Dialog,
@@ -50,6 +51,7 @@ export function DialogoDevolver({
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors },
   } = form;
 
@@ -93,12 +95,27 @@ export function DialogoDevolver({
               </p>
             ) : null}
           </div>
-          <label className="flex min-h-11 items-center gap-3 text-base">
-            <input type="checkbox" className="size-5" {...register("requiereNuevaFoto")} />
-            Requiere una foto nueva
-          </label>
+          <Controller
+            control={control}
+            name="requiereNuevaFoto"
+            render={({ field }) => (
+              <label className="flex min-h-11 items-center gap-3 text-base">
+                <Checkbox
+                  checked={field.value}
+                  onCheckedChange={(estado) => field.onChange(estado === true)}
+                />
+                Requiere una foto nueva
+              </label>
+            )}
+          />
           <DialogFooter>
-            <Button type="button" variant="outline" className="min-h-11" onClick={onCerrar} disabled={pendiente}>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              onClick={onCerrar}
+              disabled={pendiente}
+            >
               Cancelar
             </Button>
             <Button type="submit" className="min-h-11" disabled={pendiente}>
@@ -156,7 +173,11 @@ export function DialogoTexto({
   return (
     <Dialog open={abierto} onOpenChange={(o) => !o && onCerrar()}>
       <DialogContent>
-        <form noValidate onSubmit={handleSubmit((v) => onConfirmar(v.texto))} className="flex flex-col gap-4">
+        <form
+          noValidate
+          onSubmit={handleSubmit((v) => onConfirmar(v.texto))}
+          className="flex flex-col gap-4"
+        >
           <DialogHeader>
             <DialogTitle>{titulo}</DialogTitle>
             <DialogDescription>{descripcion}</DialogDescription>
@@ -191,7 +212,13 @@ export function DialogoTexto({
             ) : null}
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" className="min-h-11" onClick={onCerrar} disabled={pendiente}>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              onClick={onCerrar}
+              disabled={pendiente}
+            >
               Cancelar
             </Button>
             <Button
@@ -242,12 +269,16 @@ export function DialogoRetirarCheck({
   return (
     <Dialog open={abierto} onOpenChange={(o) => !o && onCerrar()}>
       <DialogContent>
-        <form noValidate onSubmit={handleSubmit((v) => onConfirmar(v.motivo))} className="flex flex-col gap-4">
+        <form
+          noValidate
+          onSubmit={handleSubmit((v) => onConfirmar(v.motivo))}
+          className="flex flex-col gap-4"
+        >
           <DialogHeader>
             <DialogTitle>Retirar mi check</DialogTitle>
             <DialogDescription>
-              La solicitud volverá a quedar pendiente de revisión y se avisará a Bienestar Social. Quedará
-              registrado quién lo retiró y por qué.
+              La solicitud volverá a quedar pendiente de revisión y se avisará a Bienestar Social.
+              Quedará registrado quién lo retiró y por qué.
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-1.5">
@@ -261,7 +292,9 @@ export function DialogoRetirarCheck({
               mostrarContador={false}
               className="resize-none"
               aria-invalid={errors.motivo ? true : undefined}
-              aria-describedby={errors.motivo ? "ret-motivo-error ret-motivo-contador" : "ret-motivo-contador"}
+              aria-describedby={
+                errors.motivo ? "ret-motivo-error ret-motivo-contador" : "ret-motivo-contador"
+              }
               {...register("motivo")}
             />
             <p id="ret-motivo-contador" className="text-sm text-muted-foreground">
@@ -274,7 +307,13 @@ export function DialogoRetirarCheck({
             ) : null}
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" className="min-h-11" onClick={onCerrar} disabled={pendiente}>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              onClick={onCerrar}
+              disabled={pendiente}
+            >
               Cancelar
             </Button>
             <Button type="submit" className="min-h-11" disabled={pendiente}>
@@ -303,12 +342,18 @@ export function DialogoReenviarConstancia({
           <DialogHeader>
             <DialogTitle>Reenviar constancia de fe de vida</DialogTitle>
             <DialogDescription>
-              Se enviará la constancia validada al correo de acceso del pasivo (y copia a su correo alternativo si es distinto).
-              Recuerde que existe un límite de 5 reenvíos por día.
+              Se enviará la constancia validada al correo de acceso del pasivo (y copia a su correo
+              alternativo si es distinto). Recuerde que existe un límite de 5 reenvíos por día.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button type="button" variant="outline" className="min-h-11" onClick={onCerrar} disabled={pendiente}>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              onClick={onCerrar}
+              disabled={pendiente}
+            >
               Cancelar
             </Button>
             <Button type="button" className="min-h-11" onClick={onConfirmar} disabled={pendiente}>
@@ -339,17 +384,16 @@ export function DialogoRegenerarConstancia({
           <DialogHeader>
             <DialogTitle>Regenerar constancia de fe de vida</DialogTitle>
             <DialogDescription>
-              Se vuelve a crear el PDF con los datos y el formato actuales. Úsalo solo si la constancia salió
-              mal. Conserva el número y el código de verificación; el PDF anterior se reemplaza.
+              Se vuelve a crear el PDF con los datos y el formato actuales. Úsalo solo si la
+              constancia salió mal. Conserva el número y el código de verificación; el PDF anterior
+              se reemplaza.
             </DialogDescription>
           </DialogHeader>
           <div className="flex items-center gap-2 rounded-lg border p-3">
-            <input
-              type="checkbox"
+            <Checkbox
               id="chk-reenviar"
-              className="size-4 rounded border-gray-300"
               checked={reenviar}
-              onChange={(e) => setReenviar(e.target.checked)}
+              onCheckedChange={(estado) => setReenviar(estado === true)}
               disabled={pendiente}
             />
             <label htmlFor="chk-reenviar" className="text-sm font-medium cursor-pointer">
@@ -357,10 +401,21 @@ export function DialogoRegenerarConstancia({
             </label>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" className="min-h-11" onClick={onCerrar} disabled={pendiente}>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              onClick={onCerrar}
+              disabled={pendiente}
+            >
               Cancelar
             </Button>
-            <Button type="button" className="min-h-11" onClick={() => onConfirmar(reenviar)} disabled={pendiente}>
+            <Button
+              type="button"
+              className="min-h-11"
+              onClick={() => onConfirmar(reenviar)}
+              disabled={pendiente}
+            >
               {pendiente ? "Regenerando…" : reenviar ? "Regenerar y reenviar" : "Regenerar"}
             </Button>
           </DialogFooter>
@@ -369,4 +424,3 @@ export function DialogoRegenerarConstancia({
     </Dialog>
   );
 }
-

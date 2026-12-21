@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@/shared/ui/components/input";
 import { useState, useRef } from "react";
 import { UploadCloud, FileSpreadsheet, X, ArrowLeft, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -140,7 +141,7 @@ export function PasoSubirArchivo({
               : "border-border hover:border-primary/50 hover:bg-muted/40"
           }`}
         >
-          <input
+          <Input
             ref={inputRef}
             type="file"
             accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

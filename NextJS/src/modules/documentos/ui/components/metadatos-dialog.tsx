@@ -37,7 +37,7 @@ interface Props {
 export function MetadatosDialog({ abierto, onCerrar, borrador, publicada, soloLectura, errores, procesos, onCambioProceso, errorProceso, onCambio }: Props) {
   return (
     <Dialog open={abierto} onOpenChange={(v) => !v && onCerrar()}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[92dvh] sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Datos de la plantilla</DialogTitle>
           <DialogDescription>Los cambios se guardan con el borrador (botón «Guardar borrador»).</DialogDescription>

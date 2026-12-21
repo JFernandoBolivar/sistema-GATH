@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@/shared/ui/components/input";
 import { useState, useCallback } from "react";
 import { Upload, X, FileText } from "lucide-react";
 import { Button } from "@/shared/ui/components/button";
@@ -99,7 +100,7 @@ export function FileUpload({
           <span className="font-medium text-blue-600">Click para seleccionar</span> o arrastrar y soltar
         </p>
         <p className="text-xs text-gray-400">PDF, JPG o PNG</p>
-        <input
+        <Input
           id={inputId}
           type="file"
           accept={accept}

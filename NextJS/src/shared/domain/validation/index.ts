@@ -54,8 +54,7 @@ export const NAME_MSG = "Solo letras y espacios (2 a 100 caracteres)";
  */
 export const NOMBRE_PROPIO =
   /^[a-zA-ZáéíóúüñàèìòùâêîôûäëïöüÁÉÍÓÚÜÑÀÈÌÒÙÂÊÎÔÛÄËÏÖÜ\s'’`\-.()]{2,100}$/;
-export const NOMBRE_PROPIO_MSG =
-  "Solo letras, espacios y signos como - ' ( ) . (sin números)";
+export const NOMBRE_PROPIO_MSG = "Solo letras, espacios y signos como - ' ( ) . (sin números)";
 
 /**
  * Igual que NAME pero admite el punto de las iniciales del legado ("JOSE A.").
@@ -73,8 +72,7 @@ export const SAFE_TEXT_MSG = "Contiene caracteres no permitidos";
  * letras, números y signos propios de un nombre. Sin emojis ni símbolos raros.
  */
 export const TEXTO_INSTITUCIONAL = /^[a-zA-Z0-9áéíóúüñÁÉÍÓÚÜÑ\s.,'()&/-]+$/;
-export const TEXTO_INSTITUCIONAL_MSG =
-  "Solo letras, números y signos como . , ' ( ) & / -";
+export const TEXTO_INSTITUCIONAL_MSG = "Solo letras, números y signos como . , ' ( ) & / -";
 
 /**
  * Condiciones médicas (discapacidad, patología, alergia): admite cifras y
@@ -101,8 +99,9 @@ export const limpiarCodigo = (valor: string): string =>
 
 /** Limpia lo que no pertenece a un nombre de catálogo (sin cifras). */
 export const limpiarNombrePropio = (valor: string): string =>
-  valor.replace(/[^a-zA-ZáéíóúüñàèìòùâêîôûäëïöüÁÉÍÓÚÜÑÀÈÌÒÙÂÊÎÔÛÄËÏÖÜ\s'’`\-.()]/g, "").toUpperCase();
-
+  valor
+    .replace(/[^a-zA-ZáéíóúüñàèìòùâêîôûäëïöüÁÉÍÓÚÜÑÀÈÌÒÙÂÊÎÔÛÄËÏÖÜ\s'’`\-.()]/g, "")
+    .toUpperCase();
 
 // --- Seguridad ---
 
@@ -129,6 +128,64 @@ export const CEDULA_NUM_MSG = "La cédula solo admite números (5 a 10 dígitos)
 /** Teléfono: solo dígitos (10 u 11), sin letras. */
 export const TELEFONO_NUM = /^\d{10,11}$/;
 export const TELEFONO_NUM_MSG = "El teléfono solo admite números (10 u 11 dígitos)";
+
+/**
+ * Utilidades puras de saneamiento al escribir (se aplican en el `Input`
+ * compartido y en formularios especializados). No sustituyen la validación
+ * Zod del submit: la complementan para que el usuario ni siquiera pueda
+ * introducir caracteres del tipo equivocado.
+ */
+const CARACTERES_NOMBRE = "a-zA-ZáéíóúüñàèìòùâêîôûäëïöüÁÉÍÓÚÜÑÀÈÌÒÙÂÊÎÔÛÄËÏÖÜ";
+const REGEX_NO_NOMBRE = new RegExp("[^" + CARACTERES_NOMBRE + "\\s'’`.-]", "g");
+const REGEX_NO_NOMBRE_CLAVE = new RegExp("^[" + CARACTERES_NOMBRE + "\\s'’`.-]*$", "u");
+
+export function limpiarDigitos(valor: string): string {
+  return valor.replace(/\D/g, "");
+}
+
+export function limpiarEntero(valor: string, permitirNegativo = false): string {
+  const sinInvalidos = valor.replace(/[^\d-]/g, "");
+  if (!permitirNegativo) return sinInvalidos.replace(/-/g, "");
+  const negativo = sinInvalidos.trimStart().startsWith("-");
+  const digitos = sinInvalidos.replace(/-/g, "");
+  return `${negativo && digitos ? "-" : ""}${digitos}`;
+}
+
+export function limpiarDecimal(valor: string, permitirNegativo = false): string {
+  const negativo = permitirNegativo && valor.trimStart().startsWith("-");
+  const normalizado = valor.replace(/,/g, ".").replace(/[^\d.]/g, "");
+  const [entero, ...resto] = normalizado.split(".");
+  const decimales = resto.join("");
+  return `${negativo ? "-" : ""}${entero}${resto.length > 0 ? `.${decimales}` : ""}`;
+}
+
+export function limpiarTelefono(valor: string): string {
+  return valor.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "");
+}
+
+export function limpiarHexadecimal(valor: string): string {
+  const sinAlmohadilla = valor.startsWith("#") ? valor.slice(1) : valor;
+  const hex = sinAlmohadilla.replace(/[^0-9a-fA-F]/g, "").slice(0, 6);
+  return `#${hex.toUpperCase()}`;
+}
+
+export function limpiarSoloLetras(valor: string): string {
+  return valor.replace(REGEX_NO_NOMBRE, "").replace(/\s{2,}/g, " ");
+}
+
+export function esSoloLetras(valor: string): boolean {
+  return REGEX_NO_NOMBRE_CLAVE.test(valor);
+}
+
+export function esEnteroValido(valor: string, permitirNegativo = false): boolean {
+  const patron = permitirNegativo ? /^-?\d+$/ : /^\d+$/;
+  return patron.test(valor.trim());
+}
+
+export function esDecimalValido(valor: string, permitirNegativo = false): boolean {
+  const patron = permitirNegativo ? /^-?\d+(\.\d+)?$/ : /^\d+(\.\d+)?$/;
+  return patron.test(valor.trim());
+}
 
 // --- Fechas ---
 

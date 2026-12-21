@@ -6,6 +6,7 @@ import { aplicarErroresServidor } from "@/shared/ui/forms/aplicar-errores-servid
 import { zodResolver } from "@hookform/resolvers/zod";
 import useSWR from "swr";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/shared/ui/components/checkbox";
 import { Input } from "@/components/ui/input";
 import {
   Dialog,
@@ -44,7 +45,13 @@ interface Props {
 }
 
 /** Crear o editar un proceso: nombre, fechas, alcance por tipos de pensión y días de recordatorio. */
-export function FormularioProceso({ proceso, pendiente, erroresServidor, onCerrar, onGuardar }: Props) {
+export function FormularioProceso({
+  proceso,
+  pendiente,
+  erroresServidor,
+  onCerrar,
+  onGuardar,
+}: Props) {
   const tipos = useSWR("fe-de-vida-tipos-pension", async () => {
     const res = await listarTiposPensionAction();
     if (!res.ok) throw new Error(res.mensaje);
@@ -82,9 +89,13 @@ export function FormularioProceso({ proceso, pendiente, erroresServidor, onCerra
   const elegidos = useWatch({ control, name: "tiposNomina" });
 
   function alternar(id: number, marcado: boolean) {
-    setValue("tiposNomina", marcado ? [...new Set([...elegidos, id])] : elegidos.filter((x) => x !== id), {
-      shouldValidate: true,
-    });
+    setValue(
+      "tiposNomina",
+      marcado ? [...new Set([...elegidos, id])] : elegidos.filter((x) => x !== id),
+      {
+        shouldValidate: true,
+      },
+    );
   }
 
   const error = (campo: keyof ProcesoValores, id: string) =>
@@ -97,45 +108,87 @@ export function FormularioProceso({ proceso, pendiente, erroresServidor, onCerra
   return (
     <Dialog open onOpenChange={(o) => !o && onCerrar()}>
       <DialogContent className="max-h-[90vh] overflow-hidden">
-        <form noValidate onSubmit={handleSubmit((v) => onGuardar(valoresADatosProceso(v)))} className="flex flex-col gap-4">
+        <form
+          noValidate
+          onSubmit={handleSubmit((v) => onGuardar(valoresADatosProceso(v)))}
+          className="flex flex-col gap-4"
+        >
           <DialogHeader>
             <DialogTitle>{proceso ? "Editar proceso" : "Nuevo proceso de fe de vida"}</DialogTitle>
-            <DialogDescription>El proceso se crea en preparación; luego puede abrirlo.</DialogDescription>
+            <DialogDescription>
+              El proceso se crea en preparación; luego puede abrirlo.
+            </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="p-nombre" className="text-base font-medium">Nombre</label>
-            <Input id="p-nombre" maxLength={160} aria-invalid={errors.nombre ? true : undefined} aria-describedby="p-nombre-e" {...register("nombre")} />
+            <label htmlFor="p-nombre" className="text-base font-medium">
+              Nombre
+            </label>
+            <Input
+              id="p-nombre"
+              maxLength={160}
+              aria-invalid={errors.nombre ? true : undefined}
+              aria-describedby="p-nombre-e"
+              {...register("nombre")}
+            />
             {error("nombre", "p-nombre-e")}
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="p-apertura" className="text-base font-medium">Apertura</label>
-              <Input id="p-apertura" type="datetime-local" maxLength={35} aria-describedby="p-apertura-e" {...register("apertura")} />
+              <label htmlFor="p-apertura" className="text-base font-medium">
+                Apertura
+              </label>
+              <Input
+                id="p-apertura"
+                type="datetime-local"
+                maxLength={35}
+                aria-describedby="p-apertura-e"
+                {...register("apertura")}
+              />
               {error("apertura", "p-apertura-e")}
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="p-cierre" className="text-base font-medium">Cierre</label>
-              <Input id="p-cierre" type="datetime-local" maxLength={35} aria-describedby="p-cierre-e" {...register("cierre")} />
+              <label htmlFor="p-cierre" className="text-base font-medium">
+                Cierre
+              </label>
+              <Input
+                id="p-cierre"
+                type="datetime-local"
+                maxLength={35}
+                aria-describedby="p-cierre-e"
+                {...register("cierre")}
+              />
               {error("cierre", "p-cierre-e")}
             </div>
           </div>
           <fieldset className="flex flex-col gap-2">
             <legend className="text-base font-medium">Alcance: tipos de pensión</legend>
-            <label className="flex min-h-11 items-center gap-3 text-base">
-              <input type="checkbox" className="size-5" {...register("todos")} />
-              Todos los pasivos
-            </label>
+            <Controller
+              control={control}
+              name="todos"
+              render={({ field }) => (
+                <label className="flex min-h-11 items-center gap-3 text-base">
+                  <Checkbox
+                    checked={field.value}
+                    onCheckedChange={(estado) => field.onChange(estado === true)}
+                  />
+                  Todos los pasivos
+                </label>
+              )}
+            />
             {!todos ? (
               <div className="flex flex-col gap-1">
                 {tipos.isLoading ? <VistaCargando mensaje="Cargando tipos…" /> : null}
-                {tipos.error ? <VistaError mensaje="No se pudieron cargar los tipos." onReintentar={() => tipos.mutate()} /> : null}
+                {tipos.error ? (
+                  <VistaError
+                    mensaje="No se pudieron cargar los tipos."
+                    onReintentar={() => tipos.mutate()}
+                  />
+                ) : null}
                 {tipos.data?.map((t) => (
                   <label key={t.id} className="flex min-h-11 items-center gap-3 text-base">
-                    <input
-                      type="checkbox"
-                      className="size-5"
+                    <Checkbox
                       checked={elegidos.includes(t.id)}
-                      onChange={(e) => alternar(t.id, e.target.checked)}
+                      onCheckedChange={(estado) => alternar(t.id, estado === true)}
                     />
                     {t.nombre}
                   </label>
@@ -156,8 +209,18 @@ export function FormularioProceso({ proceso, pendiente, erroresServidor, onCerra
             )}
           />
           <DialogFooter>
-            <Button type="button" variant="outline" className="min-h-11" onClick={onCerrar} disabled={pendiente}>Cancelar</Button>
-            <Button type="submit" className="min-h-11" disabled={pendiente}>{pendiente ? "Guardando…" : "Guardar"}</Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              onClick={onCerrar}
+              disabled={pendiente}
+            >
+              Cancelar
+            </Button>
+            <Button type="submit" className="min-h-11" disabled={pendiente}>
+              {pendiente ? "Guardando…" : "Guardar"}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
+import { Textarea } from "@/components/ui/textarea";
 import type { ElementoKonva } from "../../../domain/entities/disenador";
 import {
   generarPathDesdePuntos,
@@ -85,7 +86,9 @@ function VistaPreviaEsquinas({ el, radios }: { el: ElementoKonva; radios: readon
  */
 function RadiosEsquinas({ elemento: el, onActualizarElemento }: Omit<Props, "control">) {
   const porEsquina = el.t === "rect";
-  const radios = porEsquina ? radiosEsquinasMm(el) : ([el.rad || 0, el.rad || 0, el.rad || 0, el.rad || 0] as const);
+  const radios = porEsquina
+    ? radiosEsquinasMm(el)
+    : ([el.rad || 0, el.rad || 0, el.rad || 0, el.rad || 0] as const);
   const [candado, setCandado] = useState(radios.every((r) => r === radios[0]));
   const [vivo, setVivo] = useState<number | null>(null);
   const etiquetas = ["Sup. izquierda", "Sup. derecha", "Inf. derecha", "Inf. izquierda"];
@@ -111,7 +114,9 @@ function RadiosEsquinas({ elemento: el, onActualizarElemento }: Omit<Props, "con
         <VistaPreviaEsquinas el={el} radios={radiosVista} />
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-muted-foreground">{candado ? "Todas iguales" : "Una por esquina"}</span>
+            <span className="text-muted-foreground">
+              {candado ? "Todas iguales" : "Una por esquina"}
+            </span>
             <span className="font-mono">{todas.toFixed(1)} mm</span>
           </div>
           <div className="flex gap-1" role="group" aria-label="Valores rápidos de radio">
@@ -136,7 +141,9 @@ function RadiosEsquinas({ elemento: el, onActualizarElemento }: Omit<Props, "con
                 className="size-7 shrink-0"
                 aria-pressed={candado}
                 title={candado ? "Desbloquear: un radio por esquina" : "Bloquear: todas iguales"}
-                aria-label={candado ? "Desbloquear: un radio por esquina" : "Bloquear: todas iguales"}
+                aria-label={
+                  candado ? "Desbloquear: un radio por esquina" : "Bloquear: todas iguales"
+                }
                 onClick={() => {
                   const siguiente = !candado;
                   setCandado(siguiente);
@@ -208,7 +215,7 @@ export function CodigoSvgAvanzado({ elemento: el, control, onActualizarElemento 
       </summary>
       <div className="space-y-2 border-t p-2.5">
         <div className="flex items-start gap-2">
-          <textarea
+          <Textarea
             aria-label="Código SVG de la forma (caja 0–100)"
             aria-invalid={!validacion.valido}
             className={`h-24 min-w-0 flex-1 resize-none rounded-md border bg-background p-2 font-mono text-[11px] leading-relaxed focus:outline-none focus:ring-1 ${
@@ -237,7 +244,8 @@ export function CodigoSvgAvanzado({ elemento: el, control, onActualizarElemento 
         {generadoDesdePuntos ? (
           <div className="space-y-1.5">
             <p className="text-[10px] text-muted-foreground">
-              Generado desde los puntos (solo lectura). Para escribirlo a mano hay que dejar de usar puntos.
+              Generado desde los puntos (solo lectura). Para escribirlo a mano hay que dejar de usar
+              puntos.
             </p>
             <Button
               type="button"
@@ -268,19 +276,25 @@ export function CodigoSvgAvanzado({ elemento: el, control, onActualizarElemento 
 }
 
 /** Radio del vértice seleccionado y acciones del modo «Editar puntos». */
-function EdicionPuntos({ elemento: el, control }: { elemento: ElementoKonva; control: ControlForma }) {
+function EdicionPuntos({
+  elemento: el,
+  control,
+}: {
+  elemento: ElementoKonva;
+  control: ControlForma;
+}) {
   const indice = control.edicionPuntos?.indice ?? null;
   const puntos = el.puntos ?? [];
   const [vivo, setVivo] = useState<{ i: number; v: number } | null>(null);
   const maximo = indice === null ? 0 : radioMaximoMm(puntos, indice, el.w, el.h);
-  const actual = indice === null ? 0 : puntos[indice]?.r ?? 0;
+  const actual = indice === null ? 0 : (puntos[indice]?.r ?? 0);
   const valor = vivo && vivo.i === indice ? vivo.v : actual;
 
   return (
     <div className="space-y-2 rounded-md border border-primary/40 bg-primary/5 p-2.5">
       <p className="text-[11px] leading-snug text-muted-foreground">
-        Arrastra los puntos. Clic en un borde agrega un punto; Supr o Retroceso quita el seleccionado
-        (mínimo 3). Esc o «Listo» para salir.
+        Arrastra los puntos. Clic en un borde agrega un punto; Supr o Retroceso quita el
+        seleccionado (mínimo 3). Esc o «Listo» para salir.
       </p>
       {indice === null ? (
         <p className="text-[11px] font-medium">Selecciona un punto para curvar su esquina.</p>
@@ -317,7 +331,12 @@ function EdicionPuntos({ elemento: el, control }: { elemento: ElementoKonva; con
           </Button>
         </div>
       )}
-      <Button type="button" size="sm" className="h-8 w-full gap-1.5 text-xs" onClick={control.onTerminarEdicion}>
+      <Button
+        type="button"
+        size="sm"
+        className="h-8 w-full gap-1.5 text-xs"
+        onClick={control.onTerminarEdicion}
+      >
         <Check className="size-3.5" aria-hidden />
         Listo
       </Button>
@@ -358,26 +377,31 @@ export function DisenadorPropiedadesForma({ elemento: el, control, onActualizarE
             <EdicionPuntos elemento={el} control={control} />
           ) : (
             <>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-9 w-full justify-start gap-2 text-xs"
-              onClick={() => control.onEditarPuntos(el.id)}
-            >
-              <PenTool className="size-4" aria-hidden />
-              Editar puntos
-            </Button>
-            <p className="text-[11px] leading-snug text-muted-foreground">
-              Arrastra los puntos para cambiar la forma; cada punto puede tener su esquina redondeada.
-            </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-9 w-full justify-start gap-2 text-xs"
+                onClick={() => control.onEditarPuntos(el.id)}
+              >
+                <PenTool className="size-4" aria-hidden />
+                Editar puntos
+              </Button>
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                Arrastra los puntos para cambiar la forma; cada punto puede tener su esquina
+                redondeada.
+              </p>
             </>
           )}
         </SeccionPropiedades>
       )}
 
       {el.t === "path" && !editando && (
-        <CodigoSvgAvanzado elemento={el} control={control} onActualizarElemento={onActualizarElemento} />
+        <CodigoSvgAvanzado
+          elemento={el}
+          control={control}
+          onActualizarElemento={onActualizarElemento}
+        />
       )}
     </>
   );

@@ -85,7 +85,7 @@ function DialogoNuevaTarea({
 
   return (
     <Dialog open onOpenChange={(v) => (!v && !pendiente ? onCerrar() : undefined)}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[92dvh] sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Nueva tarea de incorporación</DialogTitle>
           <DialogDescription>

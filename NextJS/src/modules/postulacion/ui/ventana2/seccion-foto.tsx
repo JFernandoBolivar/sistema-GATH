@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@/shared/ui/components/input";
 import { useEffect, useRef, useState } from "react";
 /* eslint-disable @next/next/no-img-element */
 import { AlertCircle, ArrowLeft, Camera, CheckCircle2, ImagePlus, Loader2, UploadCloud } from "lucide-react";
@@ -107,8 +108,8 @@ export function SeccionFoto({ foto, onSubida, onContinuar, onAnterior, onSesionC
                 </li>
               ))}
             </ul>
-            <input ref={entrada} type="file" accept="image/jpeg,image/png" className="sr-only" tabIndex={-1} data-testid="foto-archivo" aria-label="Elegir foto desde el equipo" onChange={(e) => { void elegir(e.target.files?.[0]); e.target.value = ""; }} />
-            <input ref={camara} type="file" accept="image/*" capture="user" className="sr-only" tabIndex={-1} data-testid="foto-camara" aria-hidden="true" onChange={(e) => { void elegir(e.target.files?.[0]); e.target.value = ""; }} />
+            <Input ref={entrada} type="file" accept="image/jpeg,image/png" className="sr-only h-px w-px min-h-0 p-0" tabIndex={-1} data-testid="foto-archivo" aria-label="Elegir foto desde el equipo" onChange={(e) => { void elegir(e.target.files?.[0]); e.target.value = ""; }} />
+            <Input ref={camara} type="file" accept="image/*" capture="user" className="sr-only h-px w-px min-h-0 p-0" tabIndex={-1} data-testid="foto-camara" aria-hidden="true" onChange={(e) => { void elegir(e.target.files?.[0]); e.target.value = ""; }} />
             <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
               <Button type="button" variant="outline" size="lg" onClick={() => entrada.current?.click()} disabled={subiendo}>
                 <ImagePlus aria-hidden /> {foto.tiene || archivo ? "Elegir otra" : "Elegir foto"}

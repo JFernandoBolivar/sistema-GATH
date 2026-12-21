@@ -139,13 +139,21 @@ export function DisenadorPropiedadesEstilo({
               }}
               className="h-9"
             >
-              <ToggleGroupItem value="left" aria-label="Alinear a la izquierda" className="h-9 w-9 px-0">
+              <ToggleGroupItem
+                value="left"
+                aria-label="Alinear a la izquierda"
+                className="h-9 w-9 px-0"
+              >
                 <AlignLeft className="size-3.5" />
               </ToggleGroupItem>
               <ToggleGroupItem value="center" aria-label="Centrar" className="h-9 w-9 px-0">
                 <AlignCenter className="size-3.5" />
               </ToggleGroupItem>
-              <ToggleGroupItem value="right" aria-label="Alinear a la derecha" className="h-9 w-9 px-0">
+              <ToggleGroupItem
+                value="right"
+                aria-label="Alinear a la derecha"
+                className="h-9 w-9 px-0"
+              >
                 <AlignRight className="size-3.5" />
               </ToggleGroupItem>
             </ToggleGroup>
@@ -182,7 +190,7 @@ export function DisenadorPropiedadesEstilo({
           >
             <Plus className="size-3.5" />
           </button>
-          <input
+          <Input
             ref={selectorColorRef}
             type="color"
             tabIndex={-1}
@@ -213,7 +221,7 @@ export function DisenadorPropiedadesEstilo({
         {/* Campo único: cuadro de color integrado + hex */}
         {!esRegla && (
           <div className="relative">
-            <input
+            <Input
               type="color"
               aria-label="Selector de color"
               value={/^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : "#16264a"}
@@ -222,6 +230,9 @@ export function DisenadorPropiedadesEstilo({
             />
             <Input
               className="h-9 pl-9 font-mono text-xs"
+              aria-label="Color hexadecimal"
+              maxLength={7}
+              soloHexadecimal
               value={el.fill}
               onChange={(e) => onActualizarElemento(el.id, { fill: e.target.value })}
             />

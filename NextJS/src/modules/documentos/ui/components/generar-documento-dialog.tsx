@@ -135,7 +135,7 @@ export function GenerarDocumentoDialog({ abierto, onCerrar, trabajadorCedula, pl
 
   return (
     <Dialog open={abierto} onOpenChange={(v) => !v && cerrar()}>
-      <DialogContent className="max-h-[calc(100dvh-1rem)] overflow-y-auto p-4 sm:max-w-xl sm:p-6">
+      <DialogContent className="max-h-[calc(100dvh-1rem)] p-4 sm:max-w-xl sm:p-6">
         <DialogHeader className="pr-8">
           <DialogTitle>Generar documento</DialogTitle>
           <DialogDescription>Elija la plantilla; el documento se arma con los datos actuales del trabajador.</DialogDescription>

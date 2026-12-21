@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@/shared/ui/components/input";
 import { useState } from "react";
 import { FileSpreadsheet } from "lucide-react";
 import {
@@ -105,7 +106,7 @@ export function InvitadosImportarDialog({
 
           {!resumen && (
             <div className="border-2 border-dashed rounded-lg p-8 text-center space-y-4">
-              <input
+              <Input
                 type="file"
                 id="csv-upload"
                 accept=".xlsx,.csv"

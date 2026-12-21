@@ -4,7 +4,15 @@ import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { CheckCircle2, AlertCircle, ArrowLeft, KeyRound, ShieldCheck, Eye, EyeOff } from "lucide-react";
+import {
+  CheckCircle2,
+  AlertCircle,
+  ArrowLeft,
+  KeyRound,
+  ShieldCheck,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 import { aplicarErroresServidor } from "@/shared/ui/forms/aplicar-errores-servidor";
 
 import { Button } from "@/shared/ui/components/button";
@@ -28,7 +36,9 @@ interface RestablecerPasswordFormProps {
   tokenInicial?: string;
 }
 
-export default function RestablecerPasswordForm({ tokenInicial = "" }: RestablecerPasswordFormProps) {
+export default function RestablecerPasswordForm({
+  tokenInicial = "",
+}: RestablecerPasswordFormProps) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState(false);
@@ -57,11 +67,15 @@ export default function RestablecerPasswordForm({ tokenInicial = "" }: Restablec
             No se ha encontrado el token de recuperación en el enlace recibido.
           </p>
           <p className="text-xs text-slate-300 mt-2">
-            Asegúrese de abrir el enlace completo que llegó a su correo institucional o solicite uno nuevo.
+            Asegúrese de abrir el enlace completo que llegó a su correo institucional o solicite uno
+            nuevo.
           </p>
         </div>
         <Link href="/recuperar-password" className="w-full">
-          <Button variant="outline" className="w-full min-h-11 text-base text-slate-900 bg-white hover:bg-slate-100">
+          <Button
+            variant="outline"
+            className="w-full min-h-11 text-base text-slate-900 bg-white hover:bg-slate-100"
+          >
             Solicitar Nuevo Enlace
           </Button>
         </Link>
@@ -144,8 +158,10 @@ export default function RestablecerPasswordForm({ tokenInicial = "" }: Restablec
                       className="min-h-11 text-base sm:text-sm pr-10 placeholder:text-slate-300 text-white hover:bg-slate-900/20"
                     />
                   </FormControl>
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon"
                     onClick={() => setShowPasswordNuevo((prev) => !prev)}
                     className="absolute right-3 text-slate-300 hover:text-white transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-400 rounded p-1 min-h-[36px] min-w-[36px] flex items-center justify-center"
                     tabIndex={-1}
@@ -153,7 +169,7 @@ export default function RestablecerPasswordForm({ tokenInicial = "" }: Restablec
                     title={showPasswordNuevo ? "Ocultar clave" : "Mostrar clave"}
                   >
                     {showPasswordNuevo ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                  </button>
+                  </Button>
                 </div>
                 <FormDescription className="text-xs text-slate-200">
                   Debe tener al menos 8 caracteres, números y letras.
@@ -180,16 +196,22 @@ export default function RestablecerPasswordForm({ tokenInicial = "" }: Restablec
                       className="min-h-11 text-base sm:text-sm pr-10 placeholder:text-slate-300 text-white hover:bg-slate-900/20"
                     />
                   </FormControl>
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon"
                     onClick={() => setShowPasswordConfirmacion((prev) => !prev)}
                     className="absolute right-3 text-slate-300 hover:text-white transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-400 rounded p-1 min-h-[36px] min-w-[36px] flex items-center justify-center"
                     tabIndex={-1}
                     aria-label={showPasswordConfirmacion ? "Ocultar clave" : "Mostrar clave"}
                     title={showPasswordConfirmacion ? "Ocultar clave" : "Mostrar clave"}
                   >
-                    {showPasswordConfirmacion ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                  </button>
+                    {showPasswordConfirmacion ? (
+                      <EyeOff className="size-4" />
+                    ) : (
+                      <Eye className="size-4" />
+                    )}
+                  </Button>
                 </div>
                 <FormMessage />
               </FormItem>
