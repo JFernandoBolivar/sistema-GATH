@@ -22,7 +22,13 @@ import type { ReporteGraficoDTO } from "../../application/dtos/reporte-dto";
 import { getReportesGraficosPanelAction } from "../../infrastructure/actions/reportes-actions";
 import type { FiltrosGraficoTipo } from "../schema/schema-filtros-graficos";
 import { ChartCard } from "./chart-card";
-import { construirDatosGrafico, formatearNumero, formatearPorcentaje } from "./chart-data";
+import {
+  construirDatosGrafico,
+  formatearNumero,
+  formatearPorcentaje,
+  TOP_BARRAS_GRAFICO,
+  TOP_DONA_GRAFICO,
+} from "./chart-data";
 import { FiltrosPanel } from "./filtros-panel";
 import { GraficoBarrasLazy, GraficoDonaLazy } from "./graficos-lazy";
 import { KpiReporte } from "./kpi-reporte";
@@ -49,7 +55,7 @@ const TARJETAS: TarjetaPanel[] = [
   {
     clave: "cargo",
     titulo: "Cargos con más personal",
-    descripcion: "Quince cargos con mayor conteo.",
+    descripcion: "Cargos con mayor conteo.",
     tipo: "barra",
     seccion: "cargos",
   },
@@ -84,7 +90,7 @@ const TARJETAS: TarjetaPanel[] = [
   {
     clave: "municipio",
     titulo: "Municipios con más personal",
-    descripcion: "Quince municipios con mayor conteo.",
+    descripcion: "Municipios con mayor conteo.",
     tipo: "barra",
     seccion: "municipio",
   },
@@ -414,7 +420,10 @@ export function PanelGraficosPage({ condicion }: { condicion: "activo" | "pasivo
                     indice === grupo.claves.length - 1 && grupo.claves.length % 2 === 1;
                   const valor = panel?.[clave];
                   const errorTarjeta = valor && "error" in valor ? valor.error : null;
-                  const grafico = datosDe(clave, tarjeta.tipo === "dona" ? 6 : 12);
+                  const grafico = datosDe(
+                    clave,
+                    tarjeta.tipo === "dona" ? TOP_DONA_GRAFICO : TOP_BARRAS_GRAFICO,
+                  );
                   const tabla = datosDe(clave, 0);
                   return (
                     <div

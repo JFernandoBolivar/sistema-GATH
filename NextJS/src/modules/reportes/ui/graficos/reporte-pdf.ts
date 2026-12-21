@@ -3,7 +3,7 @@
  * por cada tarjeta, su gráfico de barras y la tabla de detalle. Se dibuja con
  * jsPDF (vectorial) para que sea nítido y liviano.
  */
-import type { ConteoDatum } from "./chart-data";
+import { construirDatosGrafico, TOP_BARRAS_GRAFICO, type ConteoDatum } from "./chart-data";
 import type { MarcaPdf } from "./marca-pdf";
 
 const A4 = { ancho: 210, alto: 297 } as const;
@@ -59,8 +59,7 @@ function formatoImagen(dataUrl: string): "PNG" | "JPEG" {
 async function medirImagen(dataUrl: string): Promise<Caja | null> {
   return new Promise((resolver) => {
     const imagen = new Image();
-    imagen.onload = () =>
-      resolver({ ancho: imagen.naturalWidth, alto: imagen.naturalHeight });
+    imagen.onload = () => resolver({ ancho: imagen.naturalWidth, alto: imagen.naturalHeight });
     imagen.onerror = () => resolver(null);
     imagen.src = dataUrl;
   });
@@ -248,7 +247,7 @@ export async function descargarReporteGraficosPdf(datos: ReportePdfDatos): Promi
     doc.setTextColor(...COLOR.texto);
   };
 
-  const dibujarBarras = (datos: ConteoDatum[]) => {
+  const dibujarBarras = (datos: ConteoDatum[], totalPersonas: number) => {
     if (datos.length === 0) {
       doc.setFontSize(9);
       doc.setTextColor(...COLOR.gris);
@@ -256,7 +255,14 @@ export async function descargarReporteGraficosPdf(datos: ReportePdfDatos): Promi
       y += 6;
       return;
     }
-    const visibles = datos.slice(0, 12);
+    // Resumen visual: Top 12 + «Otros»; la tabla inferior conserva todas las categorías.
+    const resumen = construirDatosGrafico(
+      datos.map(({ etiqueta, total }) => ({ etiqueta, total })),
+      totalPersonas,
+      TOP_BARRAS_GRAFICO,
+    );
+    const visibles = resumen.datos;
+    const mostradas = resumen.totalCategorias - resumen.restantes;
     const maximo = Math.max(...visibles.map((barra) => barra.total), 1);
     const altoFila = 6.5;
     const anchoEtiqueta = 62;
@@ -265,7 +271,11 @@ export async function descargarReporteGraficosPdf(datos: ReportePdfDatos): Promi
 
     visibles.forEach((barra) => {
       if (y + altoFila > A4.alto - 22) nuevaPagina();
-      const etiqueta = doc.splitTextToSize(barra.etiqueta, anchoEtiqueta - 2)[0] as string;
+      const lineasEtiqueta = doc.splitTextToSize(barra.etiqueta, anchoEtiqueta - 2) as string[];
+      const etiqueta =
+        lineasEtiqueta.length > 1
+          ? `${(lineasEtiqueta[0] ?? "").slice(0, -1)}…`
+          : (lineasEtiqueta[0] ?? "");
       doc.setTextColor(...COLOR.texto);
       doc.setFont("helvetica", "normal");
       doc.setFontSize(7.8);
@@ -297,41 +307,42 @@ export async function descargarReporteGraficosPdf(datos: ReportePdfDatos): Promi
       y += altoFila;
     });
 
-    if (datos.length > visibles.length) {
+    if (resumen.restantes > 0) {
       doc.setTextColor(...COLOR.gris);
       doc.setFont("helvetica", "italic");
       doc.setFontSize(7);
-      doc.text(
-        `Se muestran las ${visibles.length} categorías principales de ${datos.length}.`,
-        MARGEN,
-        y + 3,
-      );
-      y += 6;
+      const nota = doc.splitTextToSize(
+        `El gráfico muestra las ${mostradas} categorías con más personal y agrupa las ${resumen.restantes} restantes en «Otros». La tabla siguiente incluye las ${resumen.totalCategorias} categorías.`,
+        ANCHO_UTIL,
+      ) as string[];
+      doc.text(nota, MARGEN, y + 3);
+      y += nota.length * 3.6 + 3;
     }
     y += 2;
   };
 
   const dibujarTabla = (datos: ConteoDatum[]) => {
     if (datos.length === 0) return;
-    const visibles = datos.slice(0, 25);
-    const altoFila = 5.6;
+    const altoCabecera = 5.6;
     const columnas = { categoria: MARGEN, personas: MARGEN + 120, porcentaje: A4.ancho - MARGEN };
 
     const cabecera = () => {
       doc.setFillColor(...COLOR.navy);
-      doc.rect(MARGEN, y, ANCHO_UTIL, altoFila, "F");
+      doc.rect(MARGEN, y, ANCHO_UTIL, altoCabecera, "F");
       doc.setTextColor(...COLOR.blanco);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(7);
       doc.text("Categoría", columnas.categoria + 2, y + 3.8);
       doc.text("Personas", columnas.personas, y + 3.8, { align: "right" });
       doc.text("%", columnas.porcentaje, y + 3.8, { align: "right" });
-      y += altoFila;
+      y += altoCabecera;
     };
 
-    asegurarEspacio(altoFila * 3);
+    asegurarEspacio(altoCabecera * 3);
     cabecera();
-    visibles.forEach((fila, indice) => {
+    datos.forEach((fila, indice) => {
+      const lineasEtiqueta = doc.splitTextToSize(fila.etiqueta, 112) as string[];
+      const altoFila = Math.max(5.6, lineasEtiqueta.length * 3.2 + 2.2);
       if (y + altoFila > A4.alto - 20) {
         nuevaPagina();
         cabecera();
@@ -343,26 +354,13 @@ export async function descargarReporteGraficosPdf(datos: ReportePdfDatos): Promi
       doc.setTextColor(...COLOR.texto);
       doc.setFont("helvetica", "normal");
       doc.setFontSize(7.2);
-      const etiqueta = doc.splitTextToSize(fila.etiqueta, 112)[0] as string;
-      doc.text(etiqueta, columnas.categoria + 2, y + 3.8);
+      doc.text(lineasEtiqueta, columnas.categoria + 2, y + 3.8);
       doc.text(fila.total.toLocaleString("es-VE"), columnas.personas, y + 3.8, { align: "right" });
       doc.text(`${fila.porcentaje.toFixed(1)}%`, columnas.porcentaje, y + 3.8, {
         align: "right",
       });
       y += altoFila;
     });
-
-    if (datos.length > visibles.length) {
-      doc.setTextColor(...COLOR.gris);
-      doc.setFont("helvetica", "italic");
-      doc.setFontSize(7);
-      doc.text(
-        `Se muestran las ${visibles.length} categorías principales de ${datos.length}.`,
-        MARGEN,
-        y + 3,
-      );
-      y += 5;
-    }
     y += 2;
   };
 
@@ -417,7 +415,7 @@ export async function descargarReporteGraficosPdf(datos: ReportePdfDatos): Promi
   // Secciones: gráfico + tabla
   datos.secciones.forEach((seccion) => {
     tituloSeccion(seccion.titulo);
-    dibujarBarras(seccion.datos);
+    dibujarBarras(seccion.datos, datos.total);
     dibujarTabla(seccion.datos);
   });
 

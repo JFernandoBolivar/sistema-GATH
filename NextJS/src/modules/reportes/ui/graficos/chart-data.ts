@@ -27,6 +27,11 @@ export interface DatosGrafico {
 
 const SIN_ESPECIFICAR = "Sin especificar";
 
+/** Top de categorías que dibuja el gráfico de barras (tarjeta y PDF). */
+export const TOP_BARRAS_GRAFICO = 12;
+/** Top de categorías que dibuja la dona en pantalla. */
+export const TOP_DONA_GRAFICO = 6;
+
 function normalizarEtiqueta(etiqueta: string): string {
   const limpia = (etiqueta ?? "").trim();
   return limpia.length > 0 ? limpia : SIN_ESPECIFICAR;
