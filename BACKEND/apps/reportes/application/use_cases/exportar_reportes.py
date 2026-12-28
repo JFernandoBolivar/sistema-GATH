@@ -8,13 +8,13 @@ partir del tipo de reporte (no de las columnas visibles).
 """
 from dataclasses import dataclass
 
-from apps.personal.shared.domain.services.tiempo_servicio import formatear_tiempo_servicio
 from apps.reportes.application.catalogos.columnas_reporte import (
     DefinicionColumna,
     definiciones_resueltas,
     formatear_filas_para_exportacion,
     resolver_columnas_reporte,
 )
+from core.domain.formato_tiempo_servicio import formatear_tiempo_servicio
 
 SIN_FECHA_INGRESO = '—'
 

@@ -6,13 +6,19 @@ incompletos) y `notificada_en` garantiza que el aviso se emita una sola vez.
 """
 from django.db import models
 
+from apps.personal.domain.services.jubilacion import (
+    ESTADO_ALERTA_ATENDIDA,
+    ESTADO_ALERTA_DESCARTADA,
+    ESTADO_ALERTA_PENDIENTE,
+    construir_clave_alerta,
+)
 from core.infrastructure.models.base import BaseModel
 
 
 class AlertaJubilacionModel(BaseModel):
-    ESTADO_PENDIENTE = 'PENDIENTE'
-    ESTADO_ATENDIDA = 'ATENDIDA'
-    ESTADO_DESCARTADA = 'DESCARTADA'
+    ESTADO_PENDIENTE = ESTADO_ALERTA_PENDIENTE
+    ESTADO_ATENDIDA = ESTADO_ALERTA_ATENDIDA
+    ESTADO_DESCARTADA = ESTADO_ALERTA_DESCARTADA
     ESTADOS = (
         (ESTADO_PENDIENTE, 'Pendiente'),
         (ESTADO_ATENDIDA, 'Atendida'),
@@ -59,5 +65,4 @@ class AlertaJubilacionModel(BaseModel):
 
     @staticmethod
     def construir_clave(empleado_id, hito: str, fecha_elegibilidad) -> str:
-        fecha = fecha_elegibilidad.isoformat() if fecha_elegibilidad else 'SIN_FECHA'
-        return f'{empleado_id}:{hito}:{fecha}'[:180]
+        return construir_clave_alerta(empleado_id, hito, fecha_elegibilidad)

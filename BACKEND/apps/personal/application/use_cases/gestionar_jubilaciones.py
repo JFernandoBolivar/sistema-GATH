@@ -2,6 +2,19 @@
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 
+from apps.personal.domain.services.jubilacion import (
+    ESTADO_ALERTA_ATENDIDA,
+    ESTADO_ALERTA_DESCARTADA,
+    ESTADO_ALERTA_PENDIENTE,
+    HITO_ANTECEDENTES_INCOMPLETOS,
+    HITO_DATOS_INCOMPLETOS,
+    HITO_ELEGIBLE,
+    HITO_LEJOS,
+    CriteriosJubilacion,
+    ResultadoJubilacion,
+    construir_clave_alerta,
+    evaluar_jubilacion,
+)
 from core.domain.configuracion import (
     CLAVE_JUBILACION_ALERTAS_HABILITADAS,
     CLAVE_JUBILACION_ANIOS_SERVICIO_HOMBRE,
@@ -17,16 +30,6 @@ from core.domain.configuracion import (
 )
 from core.domain.exceptions import ValidationError
 from core.domain.notificaciones import CorreoSolicitado, SolicitudNotificacion
-from apps.personal.domain.services.jubilacion import (
-    CriteriosJubilacion,
-    HITO_ANTECEDENTES_INCOMPLETOS,
-    HITO_DATOS_INCOMPLETOS,
-    HITO_ELEGIBLE,
-    HITO_LEJOS,
-    ResultadoJubilacion,
-    evaluar_jubilacion,
-)
-from apps.personal.infrastructure.models.jubilacion_models import AlertaJubilacionModel
 
 TIPO_JUBILACION_PROXIMA = 'JUBILACION_PROXIMA'
 TIPO_JUBILACION_DATOS_INCOMPLETOS = 'JUBILACION_DATOS_INCOMPLETOS'
@@ -72,7 +75,7 @@ class EvaluacionJubilacion:
 
     @property
     def clave(self) -> str:
-        return AlertaJubilacionModel.construir_clave(
+        return construir_clave_alerta(
             self.candidato.id, self.resultado.hito, self.resultado.fecha_elegibilidad
         )
 
@@ -114,7 +117,7 @@ def _dto(evaluacion: EvaluacionJubilacion) -> dict:
     return {
         'clave': evaluacion.clave,
         'alerta_id': str(a.id) if a else None,
-        'alerta_estado': a.estado if a else AlertaJubilacionModel.ESTADO_PENDIENTE,
+        'alerta_estado': a.estado if a else ESTADO_ALERTA_PENDIENTE,
         'atendida_por_cedula': a.atendida_por_cedula if a else '',
         'atendida_en': a.atendida_en.isoformat() if a and a.atendida_en else None,
         'motivo_alerta': a.motivo if a else '',
@@ -168,11 +171,11 @@ def listar_jubilaciones(
             for e in evaluaciones
         ),
         'atendidas': sum(
-            bool(e.alerta) and e.alerta.estado == AlertaJubilacionModel.ESTADO_ATENDIDA
+            bool(e.alerta) and e.alerta.estado == ESTADO_ALERTA_ATENDIDA
             for e in evaluaciones
         ),
         'descartadas': sum(
-            bool(e.alerta) and e.alerta.estado == AlertaJubilacionModel.ESTADO_DESCARTADA
+            bool(e.alerta) and e.alerta.estado == ESTADO_ALERTA_DESCARTADA
             for e in evaluaciones
         ),
     }
@@ -198,7 +201,7 @@ def listar_jubilaciones(
         if dependencia_id is not None and evaluacion.candidato.dependencia_id != dependencia_id:
             continue
         if alerta_estado:
-            actual = evaluacion.alerta.estado if evaluacion.alerta else AlertaJubilacionModel.ESTADO_PENDIENTE
+            actual = evaluacion.alerta.estado if evaluacion.alerta else ESTADO_ALERTA_PENDIENTE
             if actual != alerta_estado:
                 continue
         filtradas.append(evaluacion)
@@ -256,9 +259,9 @@ def marcar_jubilacion(
         alerta = repo.reabrir_alerta(alerta)
     else:
         estado = (
-            AlertaJubilacionModel.ESTADO_ATENDIDA
+            ESTADO_ALERTA_ATENDIDA
             if accion == ACCION_ATENDER
-            else AlertaJubilacionModel.ESTADO_DESCARTADA
+            else ESTADO_ALERTA_DESCARTADA
         )
         alerta = repo.marcar_alerta(
             alerta, estado=estado, actor_cedula=actor_cedula, motivo=motivo,
@@ -309,7 +312,7 @@ def sincronizar_alertas(
             detalle=_dto(evaluacion),
         )
         creadas += int(creada)
-        if notificador is None or alerta.estado != AlertaJubilacionModel.ESTADO_PENDIENTE:
+        if notificador is None or alerta.estado != ESTADO_ALERTA_PENDIENTE:
             continue
         if alerta.notificada_en is not None:
             continue

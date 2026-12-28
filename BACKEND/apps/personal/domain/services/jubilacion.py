@@ -15,7 +15,9 @@ condiciones deben cumplirse.
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from apps.personal.shared.domain.services.tiempo_servicio import dias_comerciales_de_periodos
+from apps.personal.shared.domain.services.tiempo_servicio import (
+    dias_comerciales_de_periodos,
+)
 
 ESTADO_ELEGIBLE = 'ELEGIBLE'
 ESTADO_PROXIMO = 'PROXIMO'
@@ -27,6 +29,17 @@ HITO_ELEGIBLE = 'ELEGIBLE'
 HITO_LEJOS = 'LEJOS'
 HITO_DATOS_INCOMPLETOS = 'DATOS_INCOMPLETOS'
 HITO_ANTECEDENTES_INCOMPLETOS = 'ANTECEDENTES_INCOMPLETOS'
+
+
+ESTADO_ALERTA_PENDIENTE = 'PENDIENTE'
+ESTADO_ALERTA_ATENDIDA = 'ATENDIDA'
+ESTADO_ALERTA_DESCARTADA = 'DESCARTADA'
+
+
+def construir_clave_alerta(empleado_id, hito: str, fecha_elegibilidad) -> str:
+    """Clave estable de la alerta persistida (una por empleado, hito y fecha)."""
+    fecha = fecha_elegibilidad.isoformat() if fecha_elegibilidad else 'SIN_FECHA'
+    return f'{empleado_id}:{hito}:{fecha}'[:180]
 
 DIAS_POR_ANIO = 360  # método comercial 30E/360
 MAX_DIAS_PROYECCION = 366 * 60  # tope de seguridad al buscar la fecha de servicio
@@ -119,8 +132,7 @@ def _dias_hasta(periodos: list[PeriodoServicio], corte: date) -> int:
     recortados: list[tuple[date, date]] = []
     for periodo in periodos:
         fin = periodo.fin or corte
-        if fin > corte:
-            fin = corte
+        fin = min(fin, corte)
         if periodo.inicio > corte or fin < periodo.inicio:
             continue
         recortados.append((periodo.inicio, fin))
@@ -281,10 +293,23 @@ def evaluar_jubilacion(
 
 
 __all__ = [
+    'ESTADO_ALERTA_ATENDIDA',
+    'ESTADO_ALERTA_DESCARTADA',
+    'ESTADO_ALERTA_PENDIENTE',
+    'ESTADO_ANTECEDENTES_INCOMPLETOS',
+    'ESTADO_DATOS_INCOMPLETOS',
+    'ESTADO_ELEGIBLE',
+    'ESTADO_LEJOS',
+    'ESTADO_PROXIMO',
+    'HITO_ANTECEDENTES_INCOMPLETOS',
+    'HITO_DATOS_INCOMPLETOS',
+    'HITO_ELEGIBLE',
+    'HITO_LEJOS',
     'CriteriosJubilacion',
     'PeriodoServicio',
     'ResultadoJubilacion',
     'calcular_edad',
+    'construir_clave_alerta',
     'evaluar_jubilacion',
     'hito_para_fecha',
     'hito_para_meses',
@@ -292,13 +317,4 @@ __all__ = [
     'normalizar_sexo',
     'sumar_anios',
     'sumar_meses',
-    'ESTADO_ELEGIBLE',
-    'ESTADO_PROXIMO',
-    'ESTADO_LEJOS',
-    'ESTADO_DATOS_INCOMPLETOS',
-    'ESTADO_ANTECEDENTES_INCOMPLETOS',
-    'HITO_ELEGIBLE',
-    'HITO_LEJOS',
-    'HITO_DATOS_INCOMPLETOS',
-    'HITO_ANTECEDENTES_INCOMPLETOS',
 ]

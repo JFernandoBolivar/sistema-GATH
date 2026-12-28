@@ -2,7 +2,7 @@ import { tienePermiso } from "@/shared/lib/evaluador-iam";
 
 /**
  * Perfiles de navegación derivados de permisos por código (R16), no del
- * nombre del rol. Los códigos son los que existen en BD (ver PERMISOS.md):
+ * nombre del rol. Los códigos son los que existen en BD (ver docs/anexos/MATRIZ_PERMISOS.md):
  *
  * - Autogestión: tiene permisos de censo propio y NO ve personal.
  * - Recepcionista (solo consulta): ve personal pero no crea ni accede a

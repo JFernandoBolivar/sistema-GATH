@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import useSWR from "swr";
 import { Briefcase, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -9,7 +9,16 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { StatusBadge } from "@/shared/ui/components/status-badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/components/select";
+import type { CargosPostulanteDTO } from "../application/dtos/postulacion-dto";
 import { guardarMisCargosAction, misCargosAction } from "../infrastructure/actions/postulacion-actions";
+
+function claveSeleccion(data: CargosPostulanteDTO): string {
+  const activas = data.postulaciones
+    .filter((p) => p.estado === "ACTIVA")
+    .map((p) => `${p.id}:${p.puestoId}:${p.prioridad}`)
+    .join("|");
+  return `${activas}#${data.puedeElegir ? 1 : 0}`;
+}
 
 /**
  * Selección de cargo del postulante (A4). Solo se muestra el selector si el período tiene
@@ -21,17 +30,6 @@ export function SeleccionCargos() {
     if (!r.ok) throw new Error(r.mensaje);
     return r.datos;
   });
-  const [principal, setPrincipal] = useState("");
-  const [alternativas, setAlternativas] = useState<string[]>([]);
-  const [errorGuardado, setErrorGuardado] = useState<string | null>(null);
-  const [pendiente, iniciar] = useTransition();
-
-  useEffect(() => {
-    if (!data) return;
-    const activas = data.postulaciones.filter((p) => p.estado === "ACTIVA");
-    setPrincipal(activas.find((p) => p.prioridad === "PRINCIPAL")?.puestoId ?? "");
-    setAlternativas(activas.filter((p) => p.prioridad !== "PRINCIPAL").map((p) => p.puestoId));
-  }, [data]);
 
   if (isLoading) {
     return <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" aria-hidden /> Cargando cargos…</p>;
@@ -43,8 +41,32 @@ export function SeleccionCargos() {
     return <p className="rounded-lg border border-border/70 bg-muted/20 p-3 text-sm text-muted-foreground">{data.motivo}</p>;
   }
 
+  return (
+    <SeleccionCargosFormulario
+      key={claveSeleccion(data)}
+      data={data}
+      onGuardado={() => { void mutate(); }}
+    />
+  );
+}
+
+function SeleccionCargosFormulario({
+  data,
+  onGuardado,
+}: {
+  data: CargosPostulanteDTO;
+  onGuardado: () => void;
+}) {
   const activas = data.postulaciones.filter((p) => p.estado === "ACTIVA");
   const alternativasActivas = activas.filter((p) => p.prioridad !== "PRINCIPAL");
+  const [principal, setPrincipal] = useState(
+    () => activas.find((p) => p.prioridad === "PRINCIPAL")?.puestoId ?? "",
+  );
+  const [alternativas, setAlternativas] = useState<string[]>(
+    () => activas.filter((p) => p.prioridad !== "PRINCIPAL").map((p) => p.puestoId),
+  );
+  const [errorGuardado, setErrorGuardado] = useState<string | null>(null);
+  const [pendiente, iniciar] = useTransition();
 
   function guardar() {
     setErrorGuardado(null);
@@ -59,7 +81,7 @@ export function SeleccionCargos() {
         return;
       }
       toast.success("Cargos guardados.");
-      void mutate();
+      onGuardado();
     });
   }
 
