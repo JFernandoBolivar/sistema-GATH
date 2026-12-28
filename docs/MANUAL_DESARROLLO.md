@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="assets/cintillo-conatel.png" alt="Cintillo institucional de la República Bolivariana de Venezuela" width="100%">
+  <img src="assets/logo-conatel.png" alt="Ministerio del Poder Popular para la Comunicación e Información — CONATEL" width="620">
 </p>
 
 <p align="center">
-  <img src="assets/logo-conatel.png" alt="Ministerio del Poder Popular para la Comunicación e Información — CONATEL" width="560">
+  <img src="assets/cintillo-conatel.png" alt="Cintillo institucional de la República Bolivariana de Venezuela" width="280">
 </p>
 
 # Manual de Desarrollo y Documentación del Código — GATH
@@ -1611,7 +1611,7 @@ Pruebas: colocar `mi-entidad.test.ts(x)` junto al archivo (dominio/use case/mapp
 ---
 
 <p align="center">
-  <img src="assets/cintillo-conatel.png" alt="Cintillo institucional de la República Bolivariana de Venezuela" width="100%">
+  <img src="assets/cintillo-conatel.png" alt="Cintillo institucional de la República Bolivariana de Venezuela" width="280">
 </p>
 
 <p align="center"><sub>GATH — Manual de Desarrollo · CONATEL · Diciembre de 2026</sub></p>

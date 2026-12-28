@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="docs/assets/cintillo-conatel.png" alt="Cintillo institucional de la República Bolivariana de Venezuela" width="100%">
+  <img src="docs/assets/logo-conatel.png" alt="Ministerio del Poder Popular para la Comunicación e Información — CONATEL" width="620">
 </p>
 
 <p align="center">
-  <img src="docs/assets/logo-conatel.png" alt="Ministerio del Poder Popular para la Comunicación e Información — CONATEL" width="620">
+  <img src="docs/assets/cintillo-conatel.png" alt="Cintillo institucional de la República Bolivariana de Venezuela" width="280">
 </p>
 
 # GATH — Sistema de Gestión Administrativa de Talento Humano
@@ -201,5 +201,5 @@ Para la continuidad del desarrollo se dejan identificados los siguientes puntos,
 - Para reportar incidencias o realizar cambios, utilice las ramas de trabajo y los controles descritos en el manual de desarrollo; evite publicar directamente en `main`, `dev` o `qa`.
 
 <p align="center">
-  <img src="docs/assets/cintillo-conatel.png" alt="Cintillo institucional de la República Bolivariana de Venezuela" width="100%">
+  <img src="docs/assets/cintillo-conatel.png" alt="Cintillo institucional de la República Bolivariana de Venezuela" width="280">
 </p>

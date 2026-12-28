@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="assets/cintillo-conatel.png" alt="Cintillo institucional de la República Bolivariana de Venezuela" width="100%">
+  <img src="assets/logo-conatel.png" alt="Ministerio del Poder Popular para la Comunicación e Información — CONATEL" width="620">
 </p>
 
 <p align="center">
-  <img src="assets/logo-conatel.png" alt="Ministerio del Poder Popular para la Comunicación e Información — CONATEL" width="520">
+  <img src="assets/cintillo-conatel.png" alt="Cintillo institucional de la República Bolivariana de Venezuela" width="280">
 </p>
 
 # Documentación del sistema GATH
