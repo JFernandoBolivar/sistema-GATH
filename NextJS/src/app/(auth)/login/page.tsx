@@ -1,8 +1,10 @@
 import LoginForm from "@/modules/auth/ui/login-form";
 import { Card } from "@/shared/ui/components/card";
-import Image from "next/image";
+import { getIdentidadPublica, urlVersionada } from "@/modules/configuracion/infrastructure/http/identidad-publica";
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  const identidad = await getIdentidadPublica();
+  const logo = urlVersionada(identidad.imagenes.logoLogin, identidad.version);
   return (
     <main className="relative flex h-full w-full flex-col items-center justify-center gap-4">
       <Card className="grid w-full max-w-sm sm:max-w-md lg:max-w-4xl min-h-[460px] lg:grid-cols-2 p-0 backdrop-blur-3xl bg-slate-400/55 text-white border-0 shadow-2xl rounded-2xl overflow-hidden">
@@ -14,11 +16,10 @@ export default function LoginPage() {
           </div>
         </div>
         <div className="relative hidden overflow-hidden rounded-2xl bg-slate-950 lg:block">
-          <Image
-            height={2000}
-            width={2000}
-            src="/logoLogin.png"
-            alt="CONATEL"
+          {/* eslint-disable-next-line @next/next/no-img-element -- imagen configurable desde la interfaz */}
+          <img
+            src={logo}
+            alt={`Logo de ${identidad.textos.nombreInstitucion}`}
             className="rounded-br-lg rounded-tr-lg absolute inset-0 h-full w-full object-cover object-center dark:brightness-[0.2] dark:grayscale"
           />
         </div>

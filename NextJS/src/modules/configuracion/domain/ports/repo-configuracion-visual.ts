@@ -3,12 +3,15 @@
  */
 import type { ConfiguracionVisual, TipoCintillo, VersionImagenCintillo } from "../entities/configuracion-visual";
 
-export type CampoLogo = "logo_principal_clave" | "logo_secundario_clave" | "cintillo_pie_clave";
+import type { CampoImagenConfiguracion } from "../entities/configuracion-visual";
+
+export type CampoLogo = CampoImagenConfiguracion;
 
 export interface ActualizarConfiguracionVisualInput {
   tipoCintillo?: TipoCintillo;
   nombreEmpresa?: string | null;
   colorFondo?: string | null;
+  textosWeb?: Record<string, string>;
 }
 
 export interface RepoConfiguracionVisual {
@@ -17,4 +20,5 @@ export interface RepoConfiguracionVisual {
   subirLogo(campo: CampoLogo, archivo: File): Promise<ConfiguracionVisual>;
   listarVersiones(campo: CampoLogo): Promise<VersionImagenCintillo[]>;
   restaurarVersion(campo: CampoLogo, versionId: string): Promise<ConfiguracionVisual>;
+  restablecerLogo(campo: CampoLogo): Promise<ConfiguracionVisual>;
 }

@@ -27,8 +27,10 @@ import { Input } from "@/shared/ui/components/input";
 import { loginFormSchema, type LoginFormType } from "./schema/schema-login";
 import { destinoPostLogin } from "./destino-post-login";
 import { loginAction } from "../infrastructure/actions/auth-actions";
+import { useIdentidad } from "@/shared/ui/components/identidad-provider";
 
 export default function LoginForm() {
+  const { textos } = useIdentidad();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -60,7 +62,7 @@ export default function LoginForm() {
     <Form {...form}>
       <form className="flex flex-col gap-6" onSubmit={form.handleSubmit(onSubmit)}>
         <div className="flex flex-col items-center gap-2 text-center">
-          <h1 className="text-2xl font-bold">Inicia Sesión Con Tus Credenciales</h1>
+          <h1 className="text-2xl font-bold">{textos.tituloLogin}</h1>
         </div>
         <div className="grid gap-6">
           <div className="grid gap-3">
@@ -100,22 +102,20 @@ export default function LoginForm() {
                         type={showPassword ? "text" : "password"}
                         placeholder="Tu Contraseña"
                         maxLength={128}
-                        className="min-h-11 text-base sm:text-sm pr-10 hover:bg-slate-900/20 placeholder:text-white"
+                        className="min-h-11 text-base sm:text-sm pr-12 hover:bg-slate-900/20 placeholder:text-white"
                         {...field}
                       />
                     </FormControl>
-                    <Button
+                    <button
                       type="button"
-                      variant="ghost"
-                      size="icon"
                       onClick={() => setShowPassword((prev) => !prev)}
-                      className="absolute right-3 text-slate-300 hover:text-white transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-400 rounded p-1 min-h-[36px] min-w-[36px] flex items-center justify-center"
-                      tabIndex={-1}
+                      className="absolute right-2 flex size-11 items-center justify-center rounded-lg bg-transparent p-0 text-slate-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:bg-transparent focus-visible:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 active:bg-white/15"
                       aria-label={showPassword ? "Ocultar clave" : "Mostrar clave"}
+                      aria-pressed={showPassword}
                       title={showPassword ? "Ocultar clave" : "Mostrar clave"}
                     >
                       {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                    </Button>
+                    </button>
                   </div>
                   <div className="flex items-center justify-end pt-1">
                     <Link

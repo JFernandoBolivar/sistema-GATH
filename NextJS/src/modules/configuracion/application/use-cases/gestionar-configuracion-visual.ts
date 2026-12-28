@@ -25,6 +25,25 @@ function aDTO(e: Awaited<ReturnType<RepoConfiguracionVisual["obtener"]>>): Confi
     colorFondo: e.colorFondo,
     actualizadoPorId: e.actualizadoPorId,
     actualizadoEn: e.actualizadoEn,
+    textosWeb: e.textosWeb,
+    logoSistemaClave: e.logoSistemaClave,
+    logoSistemaUrl: e.logoSistemaUrl,
+    logoLoginClave: e.logoLoginClave,
+    logoLoginUrl: e.logoLoginUrl,
+    fondoLoginClave: e.fondoLoginClave,
+    fondoLoginUrl: e.fondoLoginUrl,
+    fondoDashboardClave: e.fondoDashboardClave,
+    fondoDashboardUrl: e.fondoDashboardUrl,
+    faviconClave: e.faviconClave,
+    faviconUrl: e.faviconUrl,
+    moduloAdminClave: e.moduloAdminClave,
+    moduloAdminUrl: e.moduloAdminUrl,
+    moduloTrabajadoresClave: e.moduloTrabajadoresClave,
+    moduloTrabajadoresUrl: e.moduloTrabajadoresUrl,
+    moduloCarnetizacionClave: e.moduloCarnetizacionClave,
+    moduloCarnetizacionUrl: e.moduloCarnetizacionUrl,
+    moduloAutogestionClave: e.moduloAutogestionClave,
+    moduloAutogestionUrl: e.moduloAutogestionUrl,
   };
 }
 
@@ -62,4 +81,11 @@ export async function restaurarVersionImagen(
   versionId: string,
 ): Promise<ConfiguracionVisualDTO> {
   return aDTO(await repo.restaurarVersion(campo, versionId));
+}
+
+export async function restablecerLogoConfiguracion(
+  repo: RepoConfiguracionVisual,
+  campo: Parameters<RepoConfiguracionVisual["restablecerLogo"]>[0],
+): Promise<ConfiguracionVisualDTO> {
+  return aDTO(await repo.restablecerLogo(campo));
 }

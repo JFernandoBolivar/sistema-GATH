@@ -73,3 +73,7 @@ class RepoVersionesImagenCintilloORM:
         fila.es_vigente = True
         fila.save(update_fields=['es_vigente', 'updated_at'])
         return _a_entidad(fila, _nombres([fila.subido_por_cedula]))
+
+    @transaction.atomic
+    def marcar_ninguna_vigente(self, campo: str):
+        VersionImagenCintilloModel.objects.filter(campo=campo, es_vigente=True).update(es_vigente=False)

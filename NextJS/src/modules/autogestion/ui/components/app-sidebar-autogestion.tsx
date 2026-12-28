@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import Image from "next/image";
 import { Home } from "lucide-react";
 import {
   Sidebar,
@@ -22,6 +21,7 @@ import { ControlTamanoTexto } from "../shell/control-tamano-texto";
 import { usePoliticaAutogestion } from "../solicitudes/use-politica-autogestion";
 import { useAccesoMiCarnet } from "../shell/use-acceso-mi-carnet";
 import { ContadorMenuNotificaciones } from "@/modules/notificaciones/ui/contador-menu-notificaciones";
+import { LogoInstitucional } from "@/shared/ui/components/logo-institucional";
 
 /**
  * Menú de Autogestión con el mismo sidebar shadcn de los demás módulos.
@@ -49,11 +49,7 @@ export function AppSidebarAutogestion() {
       <SidebarContent className="flex flex-col justify-between">
         <SidebarGroup>
           <SidebarGroupLabel className="w-full h-fit">
-            <Image
-              src="/logoOAC.png"
-              alt="Logo CONATEL"
-              width={150}
-              height={98}
+            <LogoInstitucional
               className="h-full w-full object-cover rounded-2xl"
             />
           </SidebarGroupLabel>

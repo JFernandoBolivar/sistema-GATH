@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import RestablecerPasswordForm from "@/modules/auth/ui/restablecer-password-form";
 import { Card } from "@/shared/ui/components/card";
-import Image from "next/image";
+import { getIdentidadPublica, urlVersionada } from "@/modules/configuracion/infrastructure/http/identidad-publica";
 
 interface RestablecerPasswordPageProps {
   searchParams: Promise<{ token?: string }>;
@@ -12,6 +12,8 @@ export default async function RestablecerPasswordPage({
 }: RestablecerPasswordPageProps) {
   const params = await searchParams;
   const token = params?.token ?? "";
+  const identidad = await getIdentidadPublica();
+  const logo = urlVersionada(identidad.imagenes.logoLogin, identidad.version);
 
   return (
     <main className="relative flex h-full w-full flex-col items-center justify-center gap-4">
@@ -32,13 +34,11 @@ export default async function RestablecerPasswordPage({
           </div>
         </div>
         <div className="bg-muted relative hidden overflow-hidden rounded-2xl lg:block">
-          <Image
-            height={2000}
-            width={2000}
-            src="/logoLogin.png"
-            alt="Logo CONATEL"
-            priority
-            className="rounded-br-lg rounded-tr-lg absolute inset-0 h-full w-full dark:brightness-[0.2] dark:grayscale object-cover"
+          {/* eslint-disable-next-line @next/next/no-img-element -- imagen configurable */}
+          <img
+            src={logo}
+            alt={`Logo de ${identidad.textos.nombreInstitucion}`}
+            className="rounded-br-lg rounded-tr-lg absolute inset-0 h-full w-full object-cover dark:brightness-[0.2] dark:grayscale"
           />
         </div>
       </Card>

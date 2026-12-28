@@ -8,7 +8,9 @@ from core.domain.exceptions import ValidationError
 from apps.configuracion.domain.ports.repo_configuracion_visual import RepoConfiguracionVisual
 from .obtener_configuracion_visual import _a_dto
 
-CAMPOS_LOGO = ('logo_principal_clave', 'logo_secundario_clave', 'cintillo_pie_clave')
+from apps.configuracion.domain.entities.version_imagen_cintillo import CAMPOS_IMAGEN_PDF, CAMPOS_IMAGEN_WEB
+
+CAMPOS_LOGO = CAMPOS_IMAGEN_PDF + CAMPOS_IMAGEN_WEB
 
 
 def guardar_logo_configuracion(
@@ -18,7 +20,7 @@ def guardar_logo_configuracion(
         raise ValidationError(f"Campo de imagen inválido: {campo}")
 
     actual = repo.obtener()
-    if actual.tipo_cintillo == 'GENERICO':
+    if campo in CAMPOS_IMAGEN_PDF and actual.tipo_cintillo == 'GENERICO':
         raise ValidationError(
             'El cintillo genérico es de solo lectura: no se pueden subir '
             'imágenes mientras esté seleccionado (RN-009-01).'

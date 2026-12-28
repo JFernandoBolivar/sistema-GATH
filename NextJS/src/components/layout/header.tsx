@@ -17,6 +17,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SelectorGestionPersonal } from "@/components/layout/selector-gestion-personal";
 import { NOMBRE_ADMINISTRACION, SECCION_POR_RUTA } from "@/shared/lib/administracion-sistema";
+import { useIdentidad } from "@/shared/ui/components/identidad-provider";
 
 /**
  * Cabecera fija del shell. El nombre del área se muestra como contexto (nunca
@@ -56,14 +57,15 @@ export function HeaderLayout({
   /** Acciones propias del módulo (por ejemplo, el botón único de guía). */
   acciones?: React.ReactNode;
 }>) {
+  const { textos } = useIdentidad();
   const pathName = usePathname().split("/");
   const seccionAdministracion = SECCION_POR_RUTA[pathName[1] ?? ""];
   const areaIngreso =
     pathName[1] === "personal" && pathName[2] === "ingreso"
       ? AREAS_INGRESO.ingreso
       : AREAS_INGRESO[pathName[1] ?? ""];
-  const tituloEfectivo = areaIngreso?.titulo ?? title;
-  const subtituloEfectivo = areaIngreso?.subtitulo ?? subtitle;
+  const tituloEfectivo = areaIngreso?.titulo ?? textos.tituloCabecera ?? title;
+  const subtituloEfectivo = areaIngreso?.subtitulo ?? textos.subtituloCabecera ?? subtitle;
 
   return (
     <header className="sticky top-0 z-50 flex w-full items-center justify-between gap-2 border-b border-border bg-blue-900 px-2 py-2 shadow-sm sm:px-6 sm:py-4">

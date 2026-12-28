@@ -8,7 +8,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import Image from "next/image";
 import { useMemo, useState } from "react";
 import {
   BarChart3,
@@ -44,6 +43,7 @@ import { SelectorGestionPersonal } from "@/components/layout/selector-gestion-pe
 import { Skeleton } from "@/components/ui/skeleton";
 import { filtrarMenuPorPermisos } from "@/shared/lib/permiso-menu";
 import { ContadorMenuNotificaciones, moduloDeRutaNotificaciones } from "@/modules/notificaciones/ui/contador-menu-notificaciones";
+import { LogoInstitucional } from "@/shared/ui/components/logo-institucional";
 
 type SubMenuItem = {
   title: string;
@@ -219,11 +219,7 @@ export function AppSidebarPasivos() {
       <SidebarContent className="flex flex-col justify-between">
         <SidebarGroup>
           <SidebarGroupLabel className="w-full h-fit">
-            <Image
-              src="/logoOAC.png"
-              alt="Logo CONATEL"
-              width={150}
-              height={98}
+            <LogoInstitucional
               className="h-full w-full object-cover rounded-2xl"
             />
           </SidebarGroupLabel>

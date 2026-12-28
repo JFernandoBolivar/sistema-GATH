@@ -1,12 +1,17 @@
-export default function AuthLayout({
+import { getIdentidadPublica, urlVersionada } from "@/modules/configuracion/infrastructure/http/identidad-publica";
+
+export default async function AuthLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // El fondo fotográfico queda solo en las pantallas de acceso (login y recuperación);
-  // las pantallas de trabajo usan superficie plana (PLAN_REDISENO §2.1, principio 1).
+  const identidad = await getIdentidadPublica();
+  const fondo = urlVersionada(identidad.imagenes.fondoLogin, identidad.version);
   return (
-    <div className="grid min-h-dvh p-4 place-items-center bg-[url('/bg.jpg')] bg-cover bg-center bg-no-repeat">
+    <div
+      className="grid min-h-dvh p-4 place-items-center bg-cover bg-center bg-no-repeat"
+      style={{ backgroundImage: `url("${fondo}")` }}
+    >
       {children}
     </div>
   );

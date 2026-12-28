@@ -13,11 +13,12 @@ import { DJANGO_API_SERVER } from "@/shared/commons/api";
  * lista blanca: no es un proxy genérico del backend.
  */
 const RUTAS_PERMITIDAS: readonly RegExp[] = [
-  /^configuracion\/visual\/logo\/(logo-principal|logo-secundario|cintillo-pie)\/?$/,
+  /^configuracion\/visual\/logo\/(logo-principal|logo-secundario|cintillo-pie|logo-sistema|logo-login|fondo-login|fondo-dashboard|favicon|modulo-admin|modulo-trabajadores|modulo-carnetizacion|modulo-autogestion)\/?$/,
+  /^configuracion\/identidad\/archivo\/(logo-sistema|logo-login|fondo-login|fondo-dashboard|favicon|modulo-admin|modulo-trabajadores|modulo-carnetizacion|modulo-autogestion)\/?$/,
   // Assets de respaldo que usa el PDF cuando aún no se ha cargado una imagen.
   /^configuracion\/visual\/logo\/(logo-principal|logo-secundario|cintillo-pie)\/predeterminado\/?$/,
   // Miniaturas de «Versiones anteriores» del cintillo (Django exige sesión).
-  /^configuracion\/visual\/logo\/(logo-principal|logo-secundario|cintillo-pie)\/versiones\/[0-9a-f-]{36}\/?$/,
+  /^configuracion\/visual\/logo\/(logo-principal|logo-secundario|cintillo-pie|logo-sistema|logo-login|fondo-login|fondo-dashboard|favicon|modulo-admin|modulo-trabajadores|modulo-carnetizacion|modulo-autogestion)\/versiones\/[0-9a-f-]{36}\/?$/,
   /^personal\/[^/]+\/foto\/?$/,
   /^familiares\/[^/]+\/documentos\/[^/]+\/archivo\/?$/,
   /^carnetizacion\/plantillas\/\d+\/imagen\/?$/,
@@ -64,15 +65,18 @@ export async function GET(
     return NextResponse.json({ detail: "Ruta no permitida." }, { status: 404 });
   }
 
+  // Los assets de la identidad web se sirven sin sesión (login público). El
+  // resto exige token y se reenvía como Bearer.
+  const esPublico = ruta.startsWith("configuracion/identidad/archivo/");
   let token = req.cookies.get("dj_access")?.value;
-  if (!token) {
+  if (!esPublico && !token) {
     try {
       token = (await refreshTokens()) ?? undefined;
     } catch {
       token = undefined;
     }
   }
-  if (!token) {
+  if (!esPublico && !token) {
     return NextResponse.json({ detail: "No autenticado." }, { status: 401 });
   }
 
@@ -80,10 +84,10 @@ export async function GET(
     path.length ? "/" : ""
   }${req.nextUrl.search}`;
 
-  const pedirAlBackend = async (accessToken: string): Promise<Response> =>
+  const pedirAlBackend = async (accessToken?: string): Promise<Response> =>
     fetch(destino, {
       method: "GET",
-      headers: { Authorization: `Bearer ${accessToken}` },
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
       cache: "no-store",
       redirect: "manual",
     });

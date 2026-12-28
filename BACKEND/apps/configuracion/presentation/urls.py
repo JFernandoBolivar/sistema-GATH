@@ -2,7 +2,10 @@ from django.urls import path
 
 from apps.configuracion.presentation.views.configuracion_visual_views import (
     ConfiguracionVisualLogoPredeterminadoView,
+    ConfiguracionVisualLogoRestablecerView,
     ConfiguracionVisualLogoView,
+    IdentidadArchivoPublicoView,
+    IdentidadPublicaView,
     ConfiguracionVisualVersionesView,
     ConfiguracionVisualVersionRestaurarView,
     ConfiguracionVisualVersionView,
@@ -43,6 +46,9 @@ app_name = 'configuracion'
 urlpatterns = [
     path('visual/', ConfiguracionVisualView.as_view(), name='configuracion_visual'),
     path('visual/logo/<slug:campo>/', ConfiguracionVisualLogoView.as_view(), name='configuracion_visual_logo'),
+    path('visual/logo/<slug:campo>/restablecer/', ConfiguracionVisualLogoRestablecerView.as_view(), name='configuracion_visual_logo_restablecer'),
+    path('identidad-publica/', IdentidadPublicaView.as_view(), name='identidad_publica'),
+    path('identidad/archivo/<slug:campo>/', IdentidadArchivoPublicoView.as_view(), name='identidad_archivo_publico'),
     path(
         'visual/logo/<slug:campo>/predeterminado/',
         ConfiguracionVisualLogoPredeterminadoView.as_view(),

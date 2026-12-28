@@ -2,7 +2,6 @@
 
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useSession } from "next-auth/react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -26,6 +25,7 @@ import {
   moduloDeRutaNotificaciones,
 } from "@/modules/notificaciones/ui/contador-menu-notificaciones";
 import { MENU_PERSONAL } from "./menu-personal-activo";
+import { LogoInstitucional } from "@/shared/ui/components/logo-institucional";
 
 export function AppSidebarPersonal() {
   const pathname = usePathname();
@@ -76,11 +76,7 @@ export function AppSidebarPersonal() {
       <SidebarContent className="flex flex-col justify-between">
         <SidebarGroup>
           <SidebarGroupLabel className="w-full h-fit">
-            <Image
-              src="/logoOAC.png"
-              alt="Logo CONATEL"
-              width={150}
-              height={98}
+            <LogoInstitucional
               className="h-full w-full object-cover rounded-2xl"
             />
           </SidebarGroupLabel>

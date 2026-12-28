@@ -8,6 +8,7 @@ ocurre en la vista; aquí solo se persisten referencias (patrón de
 from core.domain.exceptions import NotFoundError, ValidationError
 from apps.configuracion.domain.entities.version_imagen_cintillo import (
     CAMPOS_IMAGEN,
+    CAMPOS_IMAGEN_PDF,
     MAX_VERSIONES_IMAGEN,
     VersionImagenCintillo,
 )
@@ -55,7 +56,7 @@ def restaurar_version_imagen(
 ):
     """Devuelve (dto de configuración, versión restaurada, versión que era vigente o None)."""
     version = obtener_version_imagen(versiones, campo, version_id)
-    if repo.obtener().tipo_cintillo == 'GENERICO':
+    if campo in CAMPOS_IMAGEN_PDF and repo.obtener().tipo_cintillo == 'GENERICO':
         raise ValidationError(
             'El cintillo genérico es de solo lectura: no se pueden restaurar '
             'imágenes mientras esté seleccionado (RN-009-01).'
@@ -64,3 +65,22 @@ def restaurar_version_imagen(
     versiones.marcar_vigente(version.id)
     dto = guardar_logo_configuracion(repo, campo, version.clave, usuario_id)
     return dto, version, previa
+
+
+def restablecer_imagen(
+    repo: RepoConfiguracionVisual, versiones: RepoVersionesImagenCintillo,
+    campo: str, usuario_id: int | None = None,
+):
+    """Quita la imagen personalizada y deja el asset de respaldo del sistema."""
+    _validar_campo(campo)
+    if campo in CAMPOS_IMAGEN_PDF and repo.obtener().tipo_cintillo == 'GENERICO':
+        raise ValidationError(
+            'El cintillo genérico es de solo lectura: no se pueden restablecer '
+            'imágenes mientras esté seleccionado (RN-009-01).'
+        )
+    previa = next((v for v in versiones.listar(campo) if v.es_vigente), None)
+    dto = guardar_logo_configuracion(repo, campo, None, usuario_id)
+    marcar_ninguna = getattr(versiones, 'marcar_ninguna_vigente', None)
+    if marcar_ninguna:
+        marcar_ninguna(campo)
+    return dto, previa

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { LogoInstitucional } from "@/shared/ui/components/logo-institucional";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowLeft, Home } from "lucide-react";
@@ -58,14 +59,7 @@ export default function NotFound() {
         <div className="bg-blue-900 p-4 flex justify-center relative overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent animate-shimmer"></div>
           <div className="transform hover:scale-110 transition-transform duration-500 hover:rotate-3">
-            <Image
-              src="/logoLogin.png"
-              width={300}
-              height={120}
-              alt="Logo de CONATEL"
-              className="object-contain" // Mantiene la proporción dentro de los 300x150
-              priority // Agrega esto para que cargue rápido en reportes
-            />
+            <LogoInstitucional className="h-auto w-[300px] object-contain" width={300} height={120} />
           </div>
         </div>
 

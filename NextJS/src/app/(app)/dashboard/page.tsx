@@ -20,7 +20,6 @@ import { SignOut } from "@/components/signout-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Check } from "lucide-react";
 import { useSession } from "next-auth/react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { RUTA_RESUMEN_INGRESO } from "@/shared/lib/administracion-sistema";
 import { tienePermiso } from "@/shared/lib/evaluador-iam";
@@ -29,6 +28,8 @@ import Loading from "@/shared/ui/components/loading";
 import { useEffect, useState } from "react";
 
 import CambiarPasswordDialog from "@/modules/auth/ui/cambiar-password-dialog";
+import { useIdentidad } from "@/shared/ui/components/identidad-provider";
+import { urlVersionada } from "@/modules/configuracion/infrastructure/http/identidad-publica";
 
 type Modulo = {
   id: string;
@@ -113,6 +114,38 @@ const MODULOS: Modulo[] = [
 export default function Dashboard() {
   const { data: session, status, update: updateSession } = useSession();
   const router = useRouter();
+  const { textos, imagenes, version } = useIdentidad();
+  const modulosConfigurados: Modulo[] = MODULOS.map((modulo) => {
+    if (modulo.id === "Administracion") return {
+      ...modulo,
+      name: textos.moduloAdminNombre,
+      descripcion: textos.moduloAdminDescripcion,
+      alt: textos.moduloAdminAlt,
+      imageSrc: urlVersionada(imagenes.moduloAdmin, version),
+    };
+    if (modulo.id === "RAC") return {
+      ...modulo,
+      name: textos.moduloTrabajadoresNombre,
+      descripcion: textos.moduloTrabajadoresDescripcion,
+      alt: textos.moduloTrabajadoresAlt,
+      imageSrc: urlVersionada(imagenes.moduloTrabajadores, version),
+    };
+    if (modulo.id === "Carnetizacion") return {
+      ...modulo,
+      name: textos.moduloCarnetizacionNombre,
+      descripcion: textos.moduloCarnetizacionDescripcion,
+      alt: textos.moduloCarnetizacionAlt,
+      imageSrc: urlVersionada(imagenes.moduloCarnetizacion, version),
+    };
+    if (modulo.id === "AUTOGESTION") return {
+      ...modulo,
+      name: textos.moduloAutogestionNombre,
+      descripcion: textos.moduloAutogestionDescripcion,
+      alt: textos.moduloAutogestionAlt,
+      imageSrc: urlVersionada(imagenes.moduloAutogestion, version),
+    };
+    return modulo;
+  });
   const [showChangePassword, setShowChangePassword] = useState(false);
 
   useEffect(() => {
@@ -130,10 +163,10 @@ export default function Dashboard() {
     <>
       <div className="mb-10 mt-4 flex flex-col items-center px-4 text-center">
         <h1 className="mb-2 text-center text-2xl sm:text-3xl font-bold text-white">
-          Sistema de Información Integral
+          {textos.tituloDashboard}
         </h1>
         <p className="text-center text-lg sm:text-xl text-white">
-          Seleccione un módulo para acceder a sus funciones
+          {textos.subtituloDashboard}
         </p>
         <SignOut />
       </div>
@@ -142,7 +175,7 @@ export default function Dashboard() {
         data-testid="dashboard-modulos"
         className="mx-4 sm:mx-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4"
       >
-        {MODULOS.filter((modulo) => moduloVisible(modulo, session?.user?.permisos)).map(
+        {modulosConfigurados.filter((modulo) => moduloVisible(modulo, session?.user?.permisos)).map(
           (modulo) => (
             <Card
               key={modulo.id}
@@ -155,13 +188,13 @@ export default function Dashboard() {
               >
                 <Check size={18} aria-hidden="true" />
               </div>
-              <Image
-                height={150}
-                width={100}
+              {/* eslint-disable-next-line @next/next/no-img-element -- imagen configurable desde la interfaz */}
+              <img
                 src={modulo.imageSrc}
                 alt={modulo.alt}
-                unoptimized={modulo.imageSrc.endsWith(".svg")}
                 className="relative h-60 w-full overflow-hidden object-contain"
+                loading="lazy"
+                decoding="async"
               />
               <Card className="rounded bg-muted/25 text-center">
                 <CardHeader>

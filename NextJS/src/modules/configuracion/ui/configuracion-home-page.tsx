@@ -71,7 +71,7 @@ export function ConfiguracionHomePage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="text-sm text-muted-foreground">
-              Cintillo, logos y nombre institucional que usan los documentos en PDF.
+              Textos, logos, fondos e imágenes visibles del sistema, además de los cintillos de los documentos PDF.
             </CardContent>
           </Card>
         </Link>

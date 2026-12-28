@@ -15,6 +15,7 @@ import {
   actualizarConfiguracionVisual,
   obtenerConfiguracionVisual,
   listarVersionesImagen,
+  restablecerLogoConfiguracion,
   restaurarVersionImagen,
   subirLogoConfiguracion,
 } from "../../application/use-cases/gestionar-configuracion-visual";
@@ -126,5 +127,23 @@ export async function restaurarVersionImagenAction(campo: string, versionId: str
     await logAudit({ traceId, action: "restaurarVersionImagenAction", status: "FAILED", durationMs: Date.now() - startedAt });
     handleSessionExpired(error);
     return errorDeAccion(error, "No fue posible restaurar la imagen.");
+  }
+}
+
+export async function restablecerLogoConfiguracionAction(campo: string) {
+  const validacionCampo = campoLogoSchema.safeParse(campo);
+  if (!validacionCampo.success) {
+    return { error: "Imagen inválida." };
+  }
+  const traceId = generateTraceId();
+  const startedAt = Date.now();
+  try {
+    const result = await restablecerLogoConfiguracion(repoConfiguracionVisualApi, validacionCampo.data);
+    await logAudit({ traceId, action: "restablecerLogoConfiguracionAction", status: "SUCCESS", durationMs: Date.now() - startedAt });
+    return result;
+  } catch (error) {
+    await logAudit({ traceId, action: "restablecerLogoConfiguracionAction", status: "FAILED", durationMs: Date.now() - startedAt });
+    handleSessionExpired(error);
+    return errorDeAccion(error, "No fue posible restablecer la imagen.");
   }
 }

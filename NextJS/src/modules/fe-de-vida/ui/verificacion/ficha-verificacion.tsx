@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { CircleCheck, CircleX, TriangleAlert } from "lucide-react";
 import { StatusBadge } from "@/shared/ui/components/status-badge";
@@ -13,6 +12,7 @@ import {
 import type { ResultadoVerificacion } from "../../application/use-cases/verificar-constancia";
 import type { ConstanciaVerificadaEntity } from "../../domain/entities/verificacion-constancia";
 import { formatearSoloFecha } from "../comun/formato";
+import { LogoInstitucional } from "@/shared/ui/components/logo-institucional";
 
 export const TEXTOS_VERIFICACION = {
   institucion: "Comisión Nacional de Telecomunicaciones (CONATEL)",
@@ -101,14 +101,7 @@ export function FichaVerificacion({ resultado }: { resultado: ResultadoVerificac
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-5 px-4 py-6 sm:py-10">
       <header className="flex flex-col items-center gap-3 text-center">
-        <Image
-          src="/logoOAC.png"
-          alt="Logotipo de CONATEL"
-          width={96}
-          height={96}
-          priority
-          className="h-20 w-auto dark:brightness-110"
-        />
+        <LogoInstitucional className="h-24 w-24" width={96} height={96} alt="Logotipo institucional" />
         <h1 className="text-2xl font-bold tracking-tight text-foreground">
           {TEXTOS_VERIFICACION.titulo}
         </h1>

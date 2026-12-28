@@ -9,7 +9,7 @@ logos institucionales, sin que existan campos editables para ella. "FIJO" es
 la configuración institucional editable (nombre de empresa + hasta 3
 imágenes + color de fondo).
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 TipoCintillo = Literal['GENERICO', 'FIJO']
@@ -26,6 +26,16 @@ class ConfiguracionVisual:
     color_fondo: str | None
     actualizado_por_id: int | None
     actualizado_en: str | None
+    textos_web: dict = field(default_factory=dict)
+    logo_sistema_clave: str | None = None
+    logo_login_clave: str | None = None
+    fondo_login_clave: str | None = None
+    fondo_dashboard_clave: str | None = None
+    favicon_clave: str | None = None
+    modulo_admin_clave: str | None = None
+    modulo_trabajadores_clave: str | None = None
+    modulo_carnetizacion_clave: str | None = None
+    modulo_autogestion_clave: str | None = None
 
     @property
     def es_generico(self) -> bool:
