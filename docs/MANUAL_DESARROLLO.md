@@ -6,17 +6,18 @@
   <img src="assets/logo-conatel.png" alt="Ministerio del Poder Popular para la Comunicación e Información — CONATEL" width="560">
 </p>
 
-# Manual de Desarrollo — GATH
+# Manual de Desarrollo y Documentación del Código — GATH
 
 **Sistema de Gestión Administrativa de Talento Humano**  
 Comisión Nacional de Telecomunicaciones (CONATEL)
 
 | Campo | Detalle |
 |---|---|
-| Versión del documento | 1.0 |
+| Versión del documento | 1.1 |
 | Fecha de actualización | Diciembre de 2026 |
 | Rama de referencia | `feature/fase2-captacion-procesos` |
 | Público objetivo | Desarrolladores, ingenieros, soporte técnico y operaciones |
+| Alcance | Documentación del sistema, de la arquitectura y del código fuente |
 
 ---
 
@@ -37,13 +38,14 @@ Comisión Nacional de Telecomunicaciones (CONATEL)
 13. [Mantenimiento y contribución](#13-mantenimiento-y-contribución)
 14. [Solución de problemas frecuentes](#14-solución-de-problemas-frecuentes)
 15. [Deuda técnica y pendientes conocidos](#15-deuda-técnica-y-pendientes-conocidos)
-16. [Anexos](#16-anexos)
+16. [Documentación del código y referencia de implementación](#16-documentación-del-código-y-referencia-de-implementación)
+17. [Anexos](#17-anexos)
 
 ---
 
 ## 1. Presentación y autoría
 
-Este manual describe cómo está construido, configurado, probado y desplegado **GATH**. Está pensado para que un desarrollador nuevo pueda incorporarse sin depender de conocimiento oral.
+Este manual describe cómo está construido, configurado, probado y desplegado **GATH**, e incluye la documentación del código fuente a nivel de archivos, capas, símbolos, recorridos de implementación y plantillas de desarrollo. Está pensado para que un desarrollador nuevo pueda incorporarse, leer el código, modificarlo y desplegarlo sin depender de conocimiento oral.
 
 **Autoría y titularidad.** GATH fue concebido, diseñado y desarrollado de forma independiente con anterioridad a su incorporación a CONATEL. La autoría intelectual y la titularidad del sistema corresponden a los ingenieros **José Bolívar (C.I. 30.799.436)**, **Danjovit Villalba (C.I. 30.540.704)** e **Hitler Machado (C.I. 30.540.767)**. El sistema ya existía al llegar a la institución; en CONATEL se realizaron mejoras, adaptaciones e integraciones para su puesta en operación. El uso institucional y las mejoras posteriores no modifican esa autoría ni titularidad originaria.
 
@@ -241,6 +243,8 @@ Contratos automáticos en `BACKEND/.importlinter` (115 contratos, ejecutar desde
 - El correo sale por `notificaciones_evento_outbox` y se envía con Celery; si falla se reintenta con backoff configurable. En desarrollo, el outbox puede enviar correos reales: use direcciones `@ejemplo.invalid` en pruebas.
 - El calendario de Celery está definido en `GATH/settings.py` (`CELERY_BEAT_SCHEDULE`): vencimientos de préstamos, procesos de autogestión y fe de vida, períodos de captación, reservas vencidas, alertas de jubilación, barrido de claves iniciales, métricas de cola, retención de datos, limpieza de borradores, etc.
 
+> La referencia detallada de archivos, símbolos y plantillas de código backend está en la sección [16. Documentación del código](#16-documentación-del-código-y-referencia-de-implementación).
+
 ---
 
 ## 5. Frontend: arquitectura y convenciones
@@ -275,6 +279,8 @@ Contratos automáticos en `BACKEND/.importlinter` (115 contratos, ejecutar desde
 - Endpoints protegidos: `PUT /api/v1/configuracion/visual/`, subida/restablecimiento de imágenes, versiones y restauración; exigen `configuracion.editar` para escritura.
 - Validaciones de imagen: tipo MIME/extensión, tamaño máximo, dimensiones mínimas y relación de aspecto por uso (definidas en `configuracion_visual_views.py`), además de verificación con Pillow. Se guardan versiones y se audita cada cambio.
 - Frontend: el servidor lee la identidad en `root layout`, layouts de auth/dashboard y metadatos dinámicos; si Django no responde, usa los valores por defecto de `IDENTIDAD_PUBLICA_DEFECTO`.
+
+> La referencia detallada de archivos, módulos, rutas y patrones de código frontend está en la sección [16. Documentación del código](#16-documentación-del-código-y-referencia-de-implementación).
 
 ---
 
@@ -1005,7 +1011,490 @@ Pruebe periódicamente una **restauración completa** en un entorno aislado y do
 
 ---
 
-## 16. Anexos
+## 16. Documentación del código y referencia de implementación
+
+Esta sección es la guía **de código** propiamente dicha: cómo está organizado el código fuente, qué archivo hace qué, cómo se recorre una petición de principio a fin y cómo implementar cambios siguiendo las convenciones del proyecto. Está pensada para que un desarrollador pueda leer, depurar, extender y revisar el código sin depender de explicaciones externas.
+
+### 16.1 Cómo leer y navegar el código
+
+- **Fuente de verdad:** el código de `BACKEND/apps/`, `BACKEND/core/`, `NextJS/src/modules/` y `NextJS/src/shared/`. La documentación explica el diseño, pero ante una duda de comportamiento manda el código y sus pruebas.
+- **Lenguaje del código:** identificadores y nombres de archivos siguen las convenciones del framework (inglés para infraestructura/API y términos estándar; español para dominio, mensajes, comentarios y documentación). Mantener el idioma usado por el módulo que se está tocando.
+- **Backend:** cada módulo en `BACKEND/apps/<modulo>/` tiene cuatro capas: `domain/`, `application/`, `infrastructure/`, `presentation/`. El kernel compartido está en `BACKEND/core/` (no importa apps; las apps sí pueden importar `core`).
+- **Frontend:** cada dominio en `NextJS/src/modules/<modulo>/` replica las cuatro capas con TypeScript: `domain/`, `application/`, `infrastructure/`, `ui/`. Lo transversal está en `NextJS/src/shared/`; los componentes visuales de layout/legado están en `NextJS/src/components/`.
+- **Alias de importación:** en frontend usar siempre `@/...` (nunca rutas relativas de más de dos niveles). En backend usar `apps.<modulo>...`, `core...` o relativas dentro de la misma capa/módulo.
+- **Trazabilidad:** el `X-Trace-Id` viaja del navegador a Next.js y de Next.js a Django; se usa en `auditoria_log`, `logs/backend/audit_backend.txt`, `logs/frontend/audit_frontend.txt` y en errores. Al depurar, buscar primero el `trace_id`.
+- **Herramientas útiles:** `rg "símbolo" BACKEND NextJS`, `python manage.py shell`, `/api/docs/` (OpenAPI), pruebas del módulo con `pytest -k` / `pnpm test:unit -t`, y `git log -p` del archivo.
+
+### 16.2 Backend: mapa de archivos y responsabilidades
+
+#### 16.2.1 Configuración y puntos de entrada
+
+| Archivo | Responsabilidad |
+|---|---|
+| `BACKEND/GATH/settings.py` | Variables de entorno, `INSTALLED_APPS`, middlewares, `AUTH_USER_MODEL`, base de datos, JWT/cookies, `REST_FRAMEWORK` (autenticación, permisos, throttles, exception handler), `SPECTACULAR_SETTINGS`, correo, Celery/beat, caché, logging |
+| `BACKEND/GATH/urls.py` | Monta `/api/v1/<modulo>/`, `/api/schema/`, `/api/docs/`, `/api/redoc/`, health y media |
+| `BACKEND/GATH/celery.py` | App `Celery('gath')`, autodiscover de `apps.*.infrastructure.tasks`, sonda de latido del worker (`CELERY_HEARTBEAT_FILE`) |
+| `BACKEND/GATH/wsgi.py` / `asgi.py` | Puntos de entrada WSGI/ASGI (despliegue con Gunicorn en WSGI) |
+| `BACKEND/manage.py` | CLI de Django; comandos de gestión y pruebas |
+
+#### 16.2.2 Kernel compartido (`BACKEND/core/`)
+
+| Ruta | Qué contiene | Uso desde el código |
+|---|---|---|
+| `core/domain/exceptions.py` | `DomainError`, `NotFoundError`, `ValidationError`, `PermissionDeniedError`, `ConflictError`, `AlmacenamientoNoDisponible`, `ColaTareasNoDisponible` | Lanzar desde dominio/aplicación; el exception handler los traduce a HTTP |
+| `core/domain/ports.py` | Protocolos `Repository`, `UnitOfWork`, `FileStorage`, `Notificador`, `TaskQueue`, `AuditLogger`, `ReportGenerator`, `ResolutorPermisos`, `ResolutorCondicionTrabajador`, `ResolutorRolActor`, `LectorConfiguracion`, `ReportFieldRegistry` | Define contratos que `infrastructure` implementa y `application` recibe por parámetro |
+| `core/domain/configuracion.py` | Claves y helpers de parámetros del sistema | Leer configuración tipada desde casos de uso |
+| `core/domain/formato_tiempo_servicio.py` | `formatear_tiempo_servicio` puro | Compartido por personal y reportes (evita acoplamiento entre apps) |
+| `core/domain/auditoria.py`, `notificaciones.py`, `paginacion.py`, `secciones.py`, `tipos_soporte.py`, `validacion_texto.py`, `validacion_personas.py`, `limites_texto.py`, `catalogos.py`, `categorias_motivo.py`, `value_objects.py` | Value objects, validadores y catálogos puros | Reglas comunes sin Django |
+| `core/infrastructure/providers.py` | Registro de implementaciones de puertos transversales (`registrar_resolutor_permisos`, `obtener_notificador`, etc.) | Cada `AppConfig.ready()` registra la implementación de su app; sin registro se falla cerrado |
+| `core/infrastructure/storage/seaweedfs_storage.py` | `SeaweedFSStorage` (`subir`, `descargar`, `existe`, `eliminar`, `descargar_flujo`, `con_tiempos`) | Único adaptador de archivos; usa boto3 contra gateway S3 |
+| `core/infrastructure/storage/validacion_archivo.py` | `TipoArchivo`, `validar_archivo`, `clave_segura`, `extension_de` | Valida MIME/extensión/tamaño y genera claves opacas |
+| `core/infrastructure/storage/imagenes.py`, `antivirus.py` | Procesamiento/validación de imágenes y hook ClamAV | Apoyo a subidas |
+| `core/infrastructure/pdf/` | `pdf_styles.py`, `pdf_components.py`, `report_pdf.py`, `report_excel.py`, `tabla_columnas.py`, `fuentes.py`, `rasterizar_pdf.py`, `expediente_estilos.py`, `paleta.py` | Generación de PDF/Excel institucional; `generar_reporte_pdf`, `generar_reporte_excel`, `create_header`, `draw_footer`, `create_data_table` |
+| `core/infrastructure/tasks/celery_queue.py` | `CeleryTaskQueue.encolar(nombre_tarea, **kwargs)` | Publica tareas por nombre con `trace_id`; falla con `ColaTareasNoDisponible` si no hay broker |
+| `core/infrastructure/tasks/metricas_tasks.py`, `ping_tasks.py` | Tareas del kernel | Métricas de cola y ping |
+| `core/infrastructure/logging/` | `json_formatter.py`, `trace_context.py`, `handlers.py`, `rotator.py` | Logs JSON, `trace_id` por contexto y rotación |
+| `core/infrastructure/cache/redis_reutilizable.py` | Cliente Redis reutilizable | Caché/throttling cuando `REDIS_URL` está definido |
+| `core/infrastructure/reportes.py`, `report_field_registry.py` | Registro de campos para reportes | Metadatos de columnas/formatos |
+| `core/presentation/permissions.py` | `HasPermission`, `HasAnyPermission`, `RequiereCondicion`, `IsOwnerOrHasPermission`, `EsPropiaCedulaOTienePermiso` | Fábricas de permisos DRF; consultan `ResolutorPermisos`/`ResolutorCondicionTrabajador` |
+| `core/presentation/envelope.py` | `ok(data, message, status)`, `fail(message, status, data)` | Sobre único de respuesta `{status, message, data}` |
+| `core/presentation/exception_handler.py` | `custom_exception_handler`, `aplanar_errores` | Traduce excepciones de dominio/DRF a HTTP y al sobre C-1 |
+| `core/presentation/audit.py` | `registrar_auditoria(...)`, `origen_de_peticion(request)` | Inserta en `auditoria_log` y escribe `audit_backend.txt` |
+| `core/presentation/trace_middleware.py`, `auditoria_middleware.py`, `security_headers.py` | Middlewares de `trace_id`, contexto de origen y cabeceras | Se ejecutan en todo request |
+| `core/presentation/throttles.py`, `ip_cliente.py`, `cookies.py` | Throttling, IP tras proxies (`DJANGO_NUM_PROXIES`), cookies | Seguridad y límites |
+| `core/presentation/archivos.py`, `descargas.py`, `views/media_views.py` | Streaming de archivos y respuestas de descarga | Sirve binarios por streaming autenticado; `Cache-Control`, `nosniff` |
+| `core/presentation/health.py` | `health` | `GET /api/v1/health/` sin autenticación ni BD |
+
+#### 16.2.3 Plantilla de capas de una app backend
+
+Tomando `apps.configuracion` como ejemplo real:
+
+```
+apps/configuracion/
+├── domain/
+│   ├── entities/configuracion_visual.py      # dataclass frozen + invariantes
+│   ├── ports/repo_configuracion_visual.py    # Protocol / contrato
+│   ├── parametros.py, reglas_catalogos.py    # claves/reglas puras
+│   └── value_objects/paginacion.py
+├── application/
+│   ├── dtos/configuracion_visual_dto.py      # DTO de salida sin Django
+│   └── use_cases/obtener_configuracion_visual.py, actualizar_configuracion_visual.py, ...
+├── infrastructure/
+│   ├── models/configuracion_visual_model.py  # modelo ORM y constantes
+│   ├── mappers/mapper_configuracion_visual.py
+│   ├── repositories/repo_configuracion_visual_orm.py
+│   ├── serializers/...                       # validación de entrada/salida HTTP
+│   ├── tasks/...                             # tareas Celery
+│   └── pdf_config.py                         # lectura de config para PDFs
+└── presentation/
+    ├── urls.py                               # rutas /api/v1/configuracion/...
+    └── views/configuracion_visual_views.py   # vistas delgadas DRF
+```
+
+Reglas prácticas:
+
+- **`domain/`:** `@dataclass(frozen=True)` para entidades/value objects; validar invariantes en `__post_init__` o métodos; lanzar errores de `core.domain.exceptions`; no importar Django/DRF/ORM.
+- **`application/`:** funciones o clases de caso de uso que reciben repositorios/puertos por parámetro; devuelven DTOs; no conocen `request`, serializers ni modelos; los errores de negocio se lanzan como excepciones de dominio.
+- **`infrastructure/`:** modelos Django (`BaseModel` de `core.infrastructure.models.base`), repositorios ORM que implementan el `Protocol`, mappers modelo↔entidad, serializers DRF, tareas Celery y adaptadores externos. Aquí sí se permite importar otras apps si es necesario (contrato B16).
+- **`presentation/`:** vistas `APIView`/genéricas delgadas: validan con serializer, llaman al caso de uso, registran auditoría y responden con `ok()`/`fail()`. La URL siempre termina en `/` y usa minúsculas (`/api/v1/configuracion/visual/`).
+
+#### 16.2.4 Ciclo de una petición en backend
+
+1. **Middlewares** (`settings.MIDDLEWARE`): CORS, seguridad, `TraceIDMiddleware` (genera/lee `X-Trace-Id` y lo deja en `request.trace_id`), `OrigenAuditoriaMiddleware` (ContextVar con IP/UA/dispositivo), cabeceras de seguridad, sesión/CSRF/autenticación Django.
+2. **URLs:** `GATH/urls.py` incluye `apps.<modulo>.presentation.urls` bajo `/api/v1/<modulo>/`.
+3. **Autenticación DRF:** `CookieJWTAuthentication` lee `Authorization: Bearer` o cookie `dj_access`, valida firma/expiración y carga la cuenta con `permisos_version`. Una versión de permisos atrasada invalida el token.
+4. **Permisos:** `permission_classes` combina `IsAuthenticated` con `HasPermission('modulo.accion')`, `HasAnyPermission(...)`, `RequiereCondicion('PASIVO'|'ACTIVO')` o permisos de propiedad (`EsPropiaCedulaOTienePermiso`). `HasPermission` resuelve el permiso mediante el `ResolutorPermisos` registrado por `apps.identidad`; si no existe resolutor, deniega.
+5. **Serializers:** `serializer.is_valid(raise_exception=True)` valida forma/tipos; `custom_exception_handler` aplana errores por campo en `data.errores`.
+6. **Vista:** invoca el caso de uso; si hay escritura sensible, registra auditoría con `registrar_auditoria(...)` (actor, acción, módulo, recurso, estado previo/nuevo, IP/UA/dispositivo).
+7. **Caso de uso → dominio → puerto → repositorio ORM → PostgreSQL.** Las transacciones se delimitan con `transaction.atomic` en infraestructura o en el caso de uso cuando cruza varios repositorios.
+8. **Respuesta:** `ok(data, message)` o `fail(message, status, data)`; el cliente siempre recibe `{status, message, data}`. Los errores 500 no exponen trazas; se correlacionan por `trace_id` en logs.
+
+#### 16.2.5 Autenticación y sesión en código
+
+| Pieza | Archivo | Detalle |
+|---|---|---|
+| Emisión de tokens | `apps/identidad/application/use_cases/emitir_tokens_sesion.py` | Genera access/refresh con claims de cuenta y `permisos_version` |
+| Login/refresh/logout | `apps/identidad/presentation/views/auth_views.py` | Endpoints `/auth/login/`, `/refresh/`, `/logout/`, `/me/` |
+| Validación de token | `apps/identidad/infrastructure/auth/jwt_authentication.py` | `CookieJWTAuthentication`: header o cookie `dj_access`; verifica `permisos_version` |
+| Hash de contraseña | `apps/identidad/infrastructure/auth/hasher_argon2.py` | Argon2id con parámetros OWASP; fallback PBKDF2 configurado en `settings.PASSWORD_HASHERS` |
+| Resolución de permisos | `apps/identidad/domain/services/evaluador_permisos.py`, `apps/identidad/infrastructure/providers/resolutor_core.py` | Algoritmo AWS IAM: deny explícito > allow explícito > denegación implícita |
+| Condición del trabajador | `apps/identidad/infrastructure/providers/resolutor_core.py` (registro) | `ACTIVO`/`PASIVO` calculada en servidor desde la asignación laboral |
+| Sesión de postulante | `apps/postulacion/presentation/authentication.py` | `PostulanteJWTAuthentication` + `SesionPostulante` (sin permisos de empleado); `EsPostulante`, `ClaveAlDia` en `postulacion/presentation/permissions/` |
+| Recuperación/cambio de clave | `apps/identidad/application/use_cases/` (`solicitar_recuperacion_password.py`, `restablecer_password.py`, `cambiar_password.py`) y `presentation/views/auth_views.py` | Tokens de un solo uso, throttle y vencimiento de clave inicial |
+
+`apps/identidad/infrastructure/receivers.py` y `infrastructure/repositories/repo_cuentas_orm.py` sincronizan cuentas/roles con eventos de egreso/reingreso y gestionan bloqueos/intentos fallidos. Los proveedores transversales se registran en `AppConfig.ready()` y se consultan desde `core.infrastructure.providers`.
+
+#### 16.2.6 Datos, migraciones y rendimiento
+
+- **Modelos:** heredan de `core.infrastructure.models.base.BaseModel` (campos `created_at`/`updated_at` y convenciones comunes) cuando son tablas nuevas; las tablas legadas usan `managed = False` y `db_table`/`db_column` explícitos.
+- **Repositorios ORM:** en `infrastructure/repositories/repo_*_orm.py`. Reciben/retornan entidades de dominio mediante mappers (`infrastructure/mappers/`). Evitar consultas N+1 con `select_related`/`prefetch_related` y cargas por lote; hay pruebas de rendimiento/consultas en módulos como postulación y reportes.
+- **Migraciones:** en `apps/<modulo>/migrations/`; los datos semilla idempotentes suelen ir en migraciones de datos (`RunPython`) o comandos de gestión (`seed_permisos`, `preparar_produccion`). Verificar con `makemigrations --check --dry-run` y `scripts/verificar_migraciones.sh`.
+- **Tablas de solo lectura/legado:** si una tabla existente no debe alterarse, declarar el modelo con `managed=False` y no crear migraciones que la modifiquen; documentar el contrato en el código.
+
+#### 16.2.7 Archivos, PDF y tareas
+
+- **Subida:** la vista valida con `validar_archivo(archivo, TIPOS, MAX_BYTES)`, opcionalmente valida dimensiones con Pillow, genera clave con `clave_segura(prefijo, ext)` y llama `SeaweedFSStorage().subir(clave, contenido, mime)`. La clave se guarda en el modelo (no la URL pública).
+- **Descarga:** la vista autoriza con permisos/condición/dueño y responde con `FileResponse`/streaming usando `descargar_flujo()`; se establecen `Content-Type`, `Content-Disposition`, `Cache-Control`, `X-Content-Type-Options: nosniff`. El navegador accede por el proxy de Next.js (`/api/v1/[...path]`), nunca directo a S3.
+- **PDF/Excel:** `core/infrastructure/pdf/report_pdf.py::generar_reporte_pdf` y `report_excel.py::generar_reporte_excel`; componentes reutilizables en `pdf_components.py` (encabezado con cintillo/logos, tabla, estadísticas, pie con paginación). La configuración del cintillo se lee con `apps/configuracion/infrastructure/pdf_config.py` y `report_field_registry.py`.
+- **Tareas Celery:** declarar en `apps/<modulo>/infrastructure/tasks/` con `@shared_task(name='modulo.accion')`; encolar mediante `CeleryTaskQueue().encolar('modulo.accion', **kwargs)` en el caso de uso. Si se habilitan colas separadas (`CELERY_COLAS_SEPARADAS=1`), registrar la ruta en `CELERY_RUTAS_POR_COLA`; el test `tests/unit/core/test_colas_celery.py` exige que toda tarea esté clasificada.
+
+#### 16.2.8 Auditoría y logging
+
+- `registrar_auditoria(...)` en `core/presentation/audit.py` escribe en `auditoria_log` (append-only, con hash de cadena para verificación) y en el logger `audit_backend` (archivo rotado).
+- `origen_de_peticion(request)` obtiene IP (respetando proxies de confianza), user-agent y dispositivo; el middleware deja contexto para que los casos de uso no dependan de `request`.
+- Los logs usan `LOGGING` en `settings.py` con formatter JSON y `trace_id`; los errores no controlados se registran con `logger.exception('[TRACE:%s] ...')` y al cliente solo se devuelve un mensaje genérico.
+- Los eventos de auditoría relevantes se prueban en integración (`assert AuditoriaLog.objects.filter(accion=...).exists()`), como en `tests/integration/configuracion/test_identidad_visual_sistema.py`.
+
+### 16.3 Backend: mapa por módulo (archivos y símbolos clave)
+
+| Módulo | Dominio / reglas | Aplicación / casos de uso | Infraestructura / presentación | Pruebas |
+|---|---|---|---|---|
+| `identidad` | `domain/services/evaluador_permisos.py`, `politica_password_inicial.py`, `entities/politica_acceso.py`, `value_objects/codigo_permiso.py` | `use_cases/*` (login, tokens, usuarios, roles, permisos, recuperación, bloqueo, corrección de cédula) | `auth/jwt_authentication.py`, `hasher_argon2.py`, `providers/resolutor_core.py`, `repositories/repo_*_orm.py`, `presentation/views/auth_views.py`, `cuenta_views.py`, `rol_catalogo_views.py`, `permiso_views.py` | `tests/unit/identidad/`, `tests/integration/identidad/` |
+| `organizacion` | Entidades/reglas de dependencia, dirección general/línea, coordinación, organismo | Casos de uso de consulta/alta/edición | `infrastructure/models/organizacion_models.py`, repositorios y `presentation/views` | `tests/unit/organizacion/`, `tests/integration/organizacion/` |
+| `catalogos` | Reglas de catálogos maestros | Consultas/gestión | `catalogo_models.py`, repositorios, views/serializers | `tests/unit/catalogos/`, `tests/integration/catalogos/` |
+| `cargos` | Reglas de denominación, cargos específicos, asignaciones y préstamos; tareas de vencimiento | Casos de uso de cargos/asignaciones/préstamos | `models/cargo_models.py` (`AsigTrabajoModel`), `tasks/`, `repositories/`, views | `tests/unit/cargos/`, `tests/integration/cargos/` |
+| `personal` | `domain/services/jubilacion.py` (elegibilidad), `shared/domain/services/tiempo_servicio.py`, value objects/validaciones | Casos de uso de empleado, vivienda, salud, formación, jubilaciones, carga masiva, reportes de error | `models/personal_models.py`, `models/jubilacion_models.py`, `importadores/carga_masiva_expediente.py`, `tasks/jubilacion_tasks.py`, `repositories/repo_jubilacion_orm.py`, `presentation/views/` | `tests/unit/personal/`, `tests/integration/personal/` |
+| `familiares` | Reglas de parentesco/carga | Casos de uso de familiares y documentos | `EmployeefamilyModel`, `FamilyDocumentModel`, repositorios/views | `tests/unit/familiares/`, `tests/integration/familiares/` |
+| `movimientos` | Historial y transiciones laborales | Registro/consulta/exportación de movimientos | `EmployeeMovementHistoryModel`, repositorios y views | `tests/unit/movimientos/`, `tests/integration/movimientos/` |
+| `pasivos` | Reglas de egreso/pase a pasivo | Casos de uso de pasivos/egreso | `EmployeeEgresadoModel`, `CargoEgresadoModel`, repositorios/views | `tests/unit/pasivos/`, `tests/integration/pasivos/` |
+| `carnetizacion` | Reglas de plantilla, QR, privacidad, eventos; `domain/services/*`, `domain/entities/*` | Casos de uso de emisión, plantillas, biblioteca, solicitudes, eventos, credenciales externas | `infrastructure/pdf/carnet_pdf.py` (dibujador único), `models/carnetizacion_models.py`, `tasks/`, `presentation/views/evento_views.py`, `credenciales_externas_views.py` | `tests/unit/carnetizacion/`, `tests/integration/carnetizacion/` |
+| `autogestion` | `domain/entities/solicitud_actualizacion.py`, `proceso_actualizacion.py`, `domain/services/validacion_cambios.py`, `secciones.py` | `use_cases/solicitud_ciclo.py`, `procesos_actualizacion.py`, `decision_bienestar.py`, `obtener_mi_expediente.py`, `consultar_censo.py` | `models/actualizacion_models.py`, `proceso_actualizacion_models.py`, `repositories/repo_solicitudes_orm.py`, `aplicador_cambios_orm.py`, `tasks/`, views de solicitante y bienestar | `tests/unit/autogestion/`, `tests/integration/autogestion/` |
+| `fe_de_vida` | `domain/entities/solicitud.py`, `proceso.py`, `domain/value_objects/estados.py`, `services/reglas_proceso.py` | Casos de uso de proceso, solicitud, revisión, constancia, verificación, presencial, prórrogas | `models/`, `tasks/`, `pdf/`, repositories, `presentation/views/` | `tests/unit/fe_de_vida/`, `tests/integration/fe_de_vida/` |
+| `postulacion` | `domain/services/maquina_estados.py` (17 estados, guardas/actores), `entities/expediente.py`, `periodo.py`, `services/credencial.py`, `datos_ventana.py`, `evaluacion_requisitos.py` | `use_cases/transiciones.py`, `captacion.py`, `presupuesto.py`, `direccion.py`, `promocion.py`, `periodos.py`, `ventana2.py`, `credenciales.py`, `vencimientos.py`, `documentos_expediente.py` | `models/*_models.py`, `tokens/sesion_invitado.py`, `presentation/authentication.py`, `repositories/repo_postulacion_orm.py`, `repo_periodos_orm.py`, `tasks/vencimientos_tasks.py`, `periodos_tasks.py` | `tests/unit/postulacion/`, `tests/integration/postulacion/` |
+| `documentos` | Reglas de plantillas/campos/firma | Casos de uso de plantillas, versiones, generación, firma | `models/plantilla_models.py`, repositorios, PDF, views | `tests/unit/documentos/`, `tests/integration/documentos/` |
+| `notificaciones` | Entidades de notificación/outbox | Casos de uso de notificar, reintentar, marcar leída | `models/notificacion_model.py`, `outbox_model.py`, `tasks/`, `presentation/views/` | `tests/unit/notificaciones/`, `tests/integration/notificaciones/` |
+| `reportes` | `domain/services/filtros_reporte_personal.py`, `domain/entities/consulta_reporte.py` | `use_cases/generar_reportes.py`, `exportar_reportes.py`; catálogo `application/catalogos/columnas_reporte.py` | `infrastructure/exportacion.py`, `repositories/consultas_reporte.py`, `repo_reportes_orm.py`, `presentation/views/reportes_views.py` | `tests/unit/reportes/`, `tests/integration/reportes/` |
+| `exportaciones` | Entidades/estados de trabajo de exportación | Casos de uso de solicitar/consultar/purgar | `models/exportacion_models.py`, `tasks/`, `presentation/views/` | `tests/unit/exportaciones/`, `tests/integration/exportaciones/` |
+| `configuracion` | `domain/entities/configuracion_visual.py`, `parametro.py`, `version_imagen_cintillo.py`, `parametros.py`, `reglas_catalogos.py`, `correo_acceso.py` | `use_cases/obtener_configuracion_visual.py`, `actualizar_configuracion_visual.py`, `guardar_logo_configuracion.py`, `versiones_imagen_cintillo.py`, `gestionar_parametros.py`, `gestionar_reglas_catalogos.py`, `gestionar_politica_correo_acceso.py` | `models/configuracion_visual_model.py` (constantes `TEXTOS_WEB_DEFECTO`, `LIMITES_TEXTO_WEB`), `repositories/repo_configuracion_visual_orm.py`, `presentation/views/configuracion_visual_views.py` (`_validar_dimensiones`, `_dto_con_urls`, `IdentidadPublicaView`), `tasks/correo_acceso_tasks.py`, `retencion_tasks.py` | `tests/integration/configuracion/test_identidad_visual_sistema.py`, `tests/unit/configuracion/` |
+| `auditoria` | Consulta de bitácora | Casos de uso de listado/exportación | Repositorio de `AuditoriaLog`, views | `tests/unit/auditoria/`, `tests/integration/auditoria/` |
+| `carga_masiva` | Reglas de análisis/aplicación de cargas | Casos de uso de carga y aprobación | `models/carga_masiva.py`, `repositories/`, views | `tests/unit/carga_masiva/`, `tests/integration/carga_masiva/` |
+| `puntocuenta` | Configuración/secuencia de Puntos de Cuenta | Casos de uso de configuración y emisión | `models/`, `pdf`, views | `tests/unit/puntocuenta/`, `tests/integration/puntocuenta/` |
+| `registros` | Borradores de alta de trabajador/pasivo | Casos de uso de borrador/limpieza | Modelo `BorradorRegistro`, views, tarea de limpieza | `tests/unit/registros/`, `tests/integration/registros/` |
+
+### 16.4 Frontend: mapa de archivos y responsabilidades
+
+#### 16.4.1 App Router y layouts
+
+| Ruta / archivo | Responsabilidad |
+|---|---|
+| `src/app/layout.tsx` | Layout raíz: `generateMetadata()` con identidad, orden de providers (`IdentidadProvider` → `TemaProvider` → `SessionProvider` → `AuthController`, `PwaRegister`, `PwaInstallPrompt`), `ScrollArea` |
+| `src/app/(auth)/` | Login, recuperación y restablecimiento; layout con fondo de login desde identidad |
+| `src/app/(app)/` | Shell autenticado: `layout.tsx` (sesión, `Toaster`, `SkipLink`, limpieza de bloqueos), `app-nav.tsx`, layouts por módulo (`personal`, `pasivos`, `carnetizacion`, `autogestion`, `configuracion`, `reportes`, `usuarios`, etc.) |
+| `src/app/(app)/<modulo>/page.tsx` | Envoltura fina que importa la vista del módulo (`@/modules/<modulo>/ui/...`). La lógica vive en el módulo, no en la página |
+| `src/app/postulacion/` | Portal del postulante: acceso, activar, cambiar clave, página principal, recibido; route handlers `documento/[codigo]/route.ts` y `foto/route.ts` para servir archivos con token de invitado |
+| `src/app/carnet/[hash]/page.tsx` | Validación pública de carnet por QR |
+| `src/app/fe-de-vida/verificar/[codigo]/page.tsx` | Verificación pública de constancia de fe de vida |
+| `src/app/api/v1/[...path]/route.ts` | Proxy de lectura autenticada con lista blanca `RUTAS_PERMITIDAS`; reenvía `dj_access` como Bearer, renueva token si 401 y sirve assets públicos de identidad sin sesión |
+| `src/app/api/reports/pdf/route.ts` | Proxy de generación de reportes PDF con validación de categoría/filtros/columnas y propagación de errores/cabeceras `X-Reporte-*` |
+| `src/app/api/movimientos/[formato]/route.ts`, `api/auditoria/[formato]/route.ts`, `api/exportaciones/[id]/route.ts`, `api/carga-masiva/...` | Route handlers específicos para exportaciones, estado de trabajos y cargas |
+| `src/app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `offline/page.tsx` | Manejo de errores, 404 y modo offline PWA |
+| `next.config.ts` | `output: "standalone"`, cabeceras de seguridad (CSP base, HSTS en producción, `Permissions-Policy`, `X-Frame-Options`, etc.), redirect `/fe-de-vida` y `allowedDevOrigins` |
+
+#### 16.4.2 Capas de un módulo frontend
+
+Ejemplo real `src/modules/configuracion/`:
+
+```
+modules/configuracion/
+├── domain/
+│   ├── entities/configuracion-visual.ts        # tipos/entidades inmutables
+│   ├── ports/repo-configuracion-visual.ts      # interfaz de repositorio
+│   ├── value-objects/claves-parametros.ts
+│   ├── identidad-publica.ts                    # mapeo API→identidad y defaults
+│   └── proceso-ingreso.ts
+├── application/
+│   ├── dtos/configuracion-visual-dto.ts        # DTOs de entrada/salida
+│   └── use-cases/gestionar-configuracion-visual.ts, gestionar-parametros.ts, ...
+├── infrastructure/
+│   ├── http/configuracion-api.ts               # llamadas a apiClient + tipos API
+│   ├── mappers/mapper-configuracion-visual.ts  # snake_case API ↔ camelCase dominio
+│   ├── repositories/repo-configuracion-visual-api.ts
+│   ├── actions/configuracion-actions.ts        # Server Actions ("use server") con Zod + auditoría + sesión
+│   └── cache/...
+└── ui/
+    ├── configuracion-home-page.tsx
+    ├── configuracion-visual-page.tsx
+    ├── components/campo-logo.tsx, versiones-imagen-dialog.tsx
+    └── schema/schema-configuracion-visual.ts   # Zod del formulario
+```
+
+Convenciones:
+
+- **`domain/`:** tipos, entidades, value objects, reglas puras y tests unitarios; no importa React ni `infrastructure`.
+- **`application/`:** DTOs y casos de uso que reciben el repositorio/puerto por parámetro; no conocen `fetch`.
+- **`infrastructure/`:** `http/*-api.ts` (cliente HTTP), `mappers/` (conversión snake_case↔camelCase), `repositories/` (implementación del puerto), `actions/` (Server Actions) y `cache/`.
+- **`ui/`:** componentes de servidor/cliente, vistas, esquemas Zod y pruebas colocadas `*.test.ts(x)`. Los componentes de cliente que usan estado/hooks llevan `"use client"`.
+- **Server Actions:** toda acción empieza con `"use server"`, revalida la entrada con Zod (zero-trust), envuelve la llamada en auditoría (`generateTraceId`, `logAudit`), captura errores con `errorDeAccion(...)`, llama `handleSessionExpired(...)` y devuelve `{ success, message }` o `{ error, errores }`. Ver `src/modules/configuracion/infrastructure/actions/configuracion-actions.ts` y `src/modules/auth/infrastructure/actions/auth-actions.ts`.
+- **Cliente HTTP:** `src/shared/infrastructure/http/fetcher-api.ts` (`apiClient`) inyecta `X-Trace-Id`, `X-Forwarded-For`, `User-Agent`, adjunta `Authorization: Bearer` desde cookie, arma query params, soporta `FormData`, reintenta una vez tras refresh y convierte errores en `ApiHttpError`/`SessionExpiredError`. `src/lib/api-client.ts` mantiene `refreshTokens()` y `ensureValidAccessToken()` (rotación de cookies httpOnly con deduplicación de refrescos concurrentes).
+- **Formularios:** React Hook Form + `zodResolver`; los esquemas viven en `ui/schema/` o `shared/schemas/`; los errores del backend se mapean con `aplicarErroresServidor`/`errorDeAccion`.
+- **Datos y estado:** SWR para lecturas/revalidación (p. ej. `useSWR` con claves por módulo), `useTransition` para mutaciones, `useState`/`useMemo` para estado local. Evitar `setState` síncrono dentro de `useEffect` (regla de lint React Compiler); derivar o inicializar por props/`key`.
+- **Permisos en UI:** `src/shared/lib/evaluador-iam.ts` (`puede`, `tienePermiso`, `cumpleCondicion`, `puedeVerRuta`, `modulosAccesibles`, `REGLAS_RUTA`), `src/shared/lib/permiso-menu.ts` (`filtrarMenuPorPermisos`) y `roles-rutas.ts`; los sidebars filtran por código de permiso, nunca por nombre de rol en lógica nueva.
+- **Identidad visual:** `src/modules/configuracion/infrastructure/http/identidad-publica.ts` (`getIdentidadPublica` con `cache()` de React y fallback a `IDENTIDAD_PUBLICA_DEFECTO`), `src/shared/ui/components/identidad-provider.tsx` (`useIdentidad`) y `logo-institucional.tsx`. Las páginas SSR usan `urlVersionada(url, identifier.version)`.
+
+#### 16.4.3 Mapa de módulos frontend
+
+| Módulo | Rutas principales | Archivos/entradas clave |
+|---|---|---|
+| `auth` | `(auth)/login`, recuperar/restablecer | `ui/login-form.tsx`, `ui/schema/schema-login.ts`, `infrastructure/actions/auth-actions.ts`, `ui/cambiar-password-dialog.tsx` |
+| `identidad` | `/usuarios`, `/usuarios/roles`, `/usuarios/matriz`, `/usuarios/registrar`, `/usuarios/[id]` | `ui/` vistas de usuarios/roles/matriz, sidebars (`app-sidebar-security.tsx`), `modulos-permisos.ts` |
+| `configuracion` | `/configuracion/*` (parametros, visual, correo-acceso, reglas-catalogos, proceso-ingreso, autogestion, punto-cuenta, documentos) | `ui/configuracion-*-page.tsx`, `infrastructure/actions/*`, `domain/value-objects/claves-parametros.ts` |
+| `personal` | `/personal`, `/personal/registrar`, `/personal/consultar`, `/personal/carga-masiva`, `/personal/bienestar/*`, `/personal/censo/*`, `/personal/documentos/*` | `ui/personal-page.tsx`, `ui/personal-registrar-page.tsx`, `ui/registrar/*`, `ui/bienestar/jubilaciones-page.tsx`, `infrastructure/http/personal-api.ts` |
+| `pasivos` | `/pasivos/*` | `ui/` vistas de registro/consulta/egreso/fe de vida/reportes, `ui/components/app-sidebar-pasivos.tsx` |
+| `cargos` | `/cargos`, `/cargos/crear-codigo` | Vistas de catálogo/alta y API correspondiente |
+| `familiares` | `/familiares/*` | Vistas de registro/consulta y adjuntos |
+| `organizacion` | `/organizacion/*` | Vistas CRUD de estructura organizativa |
+| `movimientos` | `/movimientos/*` | Vistas de asignación/cambios/egreso/puntos de cuenta y servicios de exportación |
+| `captacion` | `/captacion/*`, `/captacion/periodos/[id]`, `/captacion/expedientes/[id]` | `ui/views/periodos-view.tsx`, `periodo-detalle-view.tsx`, `bandeja-expedientes-view.tsx`, `detalle-expediente-view.tsx`, `domain/expediente.ts` |
+| `presupuesto` | `/presupuesto/*` | `ui/views/bandeja-solicitudes-view.tsx`, `detalle-solicitud-view.tsx` |
+| `direccion` | `/direccion/ingresos/*` | `ui/views/bandeja-ingresos-view.tsx`, `detalle-ingreso-view.tsx`, `panel-decision.tsx` |
+| `ingreso` | `/ingreso`, resumen de ingreso | `ui/resumen-ingreso-view.tsx` |
+| `postulacion` | `/postulacion/*`, portal público/autenticado | `domain/expediente.ts`, `domain/ventana1.ts`, `domain/ventana2*.ts`, `ui/inicio-postulacion.tsx`, `ui/formulario-ventana1.tsx`, `ui/ventana2/*`, `ui/seleccion-cargos.tsx` |
+| `carnetizacion` | `/carnetizacion/*` | `ui/` emisión, solicitudes, plantillas/diseñador, eventos, control QR, credenciales externas; `ui/carnetizacion-columnas.tsx` |
+| `autogestion` | `/autogestion/*` | `ui/shell/nav-autogestion.ts`, `ui/shell/control-tamano-texto.tsx`, vistas de ficha/solicitudes/fe de vida/censo/mi carnet, `ui/estado-solicitud-ui.ts` |
+| `fe-de-vida` | `/fe-de-vida/verificar/[codigo]`, vistas de pasivos/personal/autogestión | `ui/verificacion/ficha-verificacion.tsx`, vistas de procesos/bandeja/cobertura/estadísticas/presencial |
+| `documentos` | `/documentos/plantillas/*`, `/configuracion/documentos` | Vistas de plantillas, diseñador, campos propios |
+| `reportes` | `/reportes/*`, `/pasivos/reportes/*` | `ui/reportes-page.tsx`, `report-employees.tsx`, `report-family.tsx`, `report-leaving.tsx`, `report-code.tsx`, `ui/graficos/panel-graficos-page.tsx`, `application/catalogos/columnas-reportes.ts`, `ui/components/selector-columnas-reporte.tsx` |
+| `notificaciones` | campana/contador y páginas de notificaciones | `ui/contador-menu-notificaciones.tsx`, API/acciones de notificaciones |
+| `auditoria` | `/auditoria` | Vista de bitácora y exportación |
+| `catalogos` | `/catalogos` | Vista de catálogos maestros y diálogos de ítem |
+| `puntocuenta` | `/movimientos/puntos-cuenta`, `/configuracion/punto-cuenta` | Configuración y consulta/PDF |
+| `carga-masiva` | `/personal/carga-masiva`, `/pasivos/carga-masiva` | Vistas/acciones de carga y plantilla Excel |
+| `retroalimentacion` | `/retroalimentacion` | Formulario/consulta de retroalimentación |
+| `compartido` (`src/shared/`) | Todas | `components/` (barra-filtros, data-table, dialogo-confirmacion, campo-telefono, file-upload, captura-foto, selector-persona-cedula...), `ui/components/` (shadcn), `domain/validation/`, `hooks/`, `lib/`, `infrastructure/` |
+
+### 16.5 Recorridos de código de referencia
+
+#### 16.5.1 Login y sesión
+
+1. `NextJS/src/modules/auth/ui/login-form.tsx` valida con `zodResolver(loginFormSchema)` y llama `loginAction` (`infrastructure/actions/auth-actions.ts`).
+2. `loginAction` revalida con Zod, llama `signIn("credentials")` (`NextAuth`) y registra auditoría frontend (`logAudit`).
+3. `NextJS/auth.config.ts` (`Credentials.authorize`) hace `POST /api/v1/identidad/auth/login/` al backend, guarda cookies `dj_access` (15 min) y `dj_refresh` (8 h) y consulta `/auth/me/` y roles para construir la sesión.
+4. Backend: `apps/identidad/presentation/views/auth_views.py` (`LoginView`) → caso de uso de login/emisión de tokens → valida hash Argon2, bloqueos/intentos (`repo_bloqueos_*`), genera tokens con `permisos_version` y devuelve `{usuario, tokens}`.
+5. `NextJS/auth.ts` personaliza `callbacks.jwt`/`session`: añade `role`, `permisos`, `condicionTrabajador`, datos organizativos y bandera `debeCambiarPassword`; en sesión de postulante guarda `token.postulante` (sin exponer token Django).
+6. Cada petición posterior de servidor usa `apiClient` (`shared/infrastructure/http/fetcher-api.ts`): lee cookie `dj_access`, llama a Django con Bearer, y si recibe 401 renueva con `refreshTokens()` (`src/lib/api-client.ts`) o redirige con `handleSessionExpired` si el refresh fue rechazado.
+
+#### 16.5.2 Identidad visual configurable (extremo a extremo)
+
+1. `BACKEND/apps/configuracion/infrastructure/models/configuracion_visual_model.py` define campos (`textos_web`, claves de imágenes) y defaults `TEXTOS_WEB_DEFECTO`/`LIMITES_TEXTO_WEB`.
+2. `application/use_cases/obtener_configuracion_visual.py` mapea entidad→DTO; `actualizar_configuracion_visual.py` aplica regla de cintillo genérico; `guardar_logo_configuracion.py` y `versiones_imagen_cintillo.py` gestionan logo/versiones.
+3. `infrastructure/serializers/configuracion_visual_escritura_serializers.py` valida textos (longitud, sin HTML, claves permitidas); `presentation/views/configuracion_visual_views.py` valida imágenes con `_validar_dimensiones` (Pillow) y tamaño/mime con `validar_archivo`, sube a SeaweedFS con `clave_segura`, registra versión y audita. Expone `GET /visual/`, `PUT /visual/`, `POST /visual/logo/<slug>/`, `POST .../restablecer/` y público `GET /identidad-publica/` + `GET /identidad/archivo/<slug>/`.
+4. Frontend: `configuracion-visual-page.tsx` (pestañas Sistema/PDF y pasos General/Inicio/Módulos/Imágenes) usa `configuracion-actions.ts` → `gestionar-configuracion-visual.ts` → `repo-configuracion-visual-api.ts` → `configuracion-api.ts` → `apiClient`.
+5. Servidor Next.js: `infrastructure/http/identidad-publica.ts::getIdentidadPublica()` consulta `GET /api/v1/configuracion/identidad-publica/` y `identidadDesdeApi()` normaliza a `IdentidadPublica`; `root layout`, layouts de auth/dashboard y metadatos la consumen; `IdentidadProvider` la distribuye a componentes cliente (`useIdentidad`, `LogoInstitucional`, `urlVersionada`).
+
+#### 16.5.3 Transición de expediente de postulación
+
+1. Vista DRF en `apps/postulacion/presentation/views/captacion_views.py` (`TransicionView`) o `presupuesto_views.py`/`direccion_views.py` valida permisos (`postulacion.*`) y datos.
+2. Caso de uso `apps/postulacion/application/use_cases/transiciones.py` construye `Actor`/`Hechos`, busca la transición en `domain/services/maquina_estados.py` (`TRANSICIONES`, `buscar_transicion`, guardas) y persiste el nuevo estado + `TransicionExpediente` mediante `repo_postulacion_orm.py`.
+3. Si la transición genera efectos (reserva, Punto de Cuenta, notificación, promoción), se ejecutan casos de uso/adaptadores (`promocion.py`, `reservas.py`, `punto_cuenta_ingreso.py`, `avisos.py`); la promoción a `Employee` ocurre en `infrastructure/promotor_empleado_orm.py` dentro de transacción atómica.
+4. Frontend: `modules/captacion`/`presupuesto`/`direccion` muestran solo `acciones[]`/`acciones_disponibles` calculadas por backend y llaman Server Actions/API; el postulante ve su estado en `modules/postulacion/ui/inicio-postulacion.tsx`.
+
+#### 16.5.4 Fe de vida: evidencia y aprobación
+
+1. Vistas del pasivo en `apps/fe_de_vida/presentation/views/` (permisos `fe_de_vida.*` + `RequiereCondicion('PASIVO')` + `Sesion` de cuenta) delegan en casos de uso (`solicitud`, `revision`, `constancia`, `presencial`, `procesos`).
+2. `domain/entities/solicitud.py` y `domain/value_objects/estados.py` definen estados/máquina y `acciones_disponibles(usuario)`; `domain/services/reglas_proceso.py` valida plazos/prórrogas.
+3. La evidencia se sube con `validar_archivo`/Pillow y `SeaweedFSStorage`; al consultarla se responde por streaming con permisos y auditoría (`EVIDENCIA_CONSULTADA`).
+4. Al validarse se genera `ConstanciaFeDeVida` (PDF con QR) y se expone verificación pública en `/api/v1/fe-de-vida/constancias/publica/<codigo>/` (sin sesión, throttle por IP, cédula enmascarada). Frontend público: `modules/fe-de-vida/ui/verificacion/ficha-verificacion.tsx`.
+
+#### 16.5.5 Reporte PDF/Excel y exportación asíncrona
+
+1. Formulario en `modules/reportes/ui/components/report-*.tsx` arma filtros y `columnas` (catálogo frontend `application/catalogos/columnas-reportes.ts`), envía a `POST /api/reports/pdf` (`src/app/api/reports/pdf/route.ts`).
+2. El route handler valida categoría, aplana filtros/fechas, valida `columnas` (lista de strings, no vacía), añade `agrupar_por`/`tipo_reporte` cuando aplica y llama `apiClient` hacia `/api/v1/reportes/.../pdf/` o `/excel/`.
+3. Backend: `apps/reportes/presentation/views/reportes_views.py` valida permisos `reportes.generar_pdf`/`excel`, consulta datos con filtros (`domain/services/filtros_reporte_personal.py`, `infrastructure/repositories/consultas_reporte.py`), resuelve columnas (`application/catalogos/columnas_reporte.py`) y genera con `core/infrastructure/pdf/report_pdf.py::generar_reporte_pdf` o `report_excel.py::generar_reporte_excel`.
+4. Si el reporte es grande, `apps/exportaciones` encola una tarea Celery (`exportaciones.generar`); la UI sigue el estado con `shared/lib/exportaciones-asincronas.ts::esperarYDescargarExportacion` y descarga por `/api/v1/exportaciones/<id>/`.
+5. Las cabeceras `X-Reporte-Total-Registros`, `X-Reporte-Limite` y `X-Reporte-Truncado` se propagan desde Django hasta la UI (`shared/lib/encabezados-reporte.ts`).
+
+### 16.6 Plantillas de implementación
+
+#### 16.6.1 Backend: nueva regla/entidad y caso de uso
+
+```python
+# apps/<modulo>/domain/entities/mi_entidad.py (sin Django)
+from dataclasses import dataclass
+from core.domain.exceptions import ValidationError
+
+@dataclass(frozen=True)
+class MiEntidad:
+    nombre: str
+    activo: bool = True
+
+    def __post_init__(self) -> None:
+        if not self.nombre.strip():
+            raise ValidationError("El nombre es obligatorio.")
+```
+
+```python
+# apps/<modulo>/domain/ports/repo_mi_entidad.py
+from typing import Protocol
+from ..entities.mi_entidad import MiEntidad
+
+class RepoMiEntidad(Protocol):
+    def obtener(self, id_: int) -> MiEntidad: ...
+    def guardar(self, entidad: MiEntidad, usuario_id: int | None = None) -> MiEntidad: ...
+```
+
+```python
+# apps/<modulo>/application/use_cases/registrar_mi_entidad.py
+from apps.<modulo>.domain.entities.mi_entidad import MiEntidad
+from apps.<modulo>.domain.ports.repo_mi_entidad import RepoMiEntidad
+
+def registrar_mi_entidad(repo: RepoMiEntidad, *, nombre: str, usuario_id: int | None = None) -> MiEntidad:
+    entidad = MiEntidad(nombre=nombre.strip())
+    return repo.guardar(entidad, usuario_id=usuario_id)
+```
+
+```python
+# apps/<modulo>/infrastructure/repositories/repo_mi_entidad_orm.py
+from django.db import transaction
+from apps.<modulo>.domain.entities.mi_entidad import MiEntidad
+from apps.<modulo>.infrastructure.models.mi_entidad_model import MiEntidadModel
+
+class RepoMiEntidadORM:
+    def obtener(self, id_: int) -> MiEntidad:
+        fila = MiEntidadModel.objects.get(pk=id_)
+        return MiEntidad(nombre=fila.nombre, activo=fila.activo)
+
+    @transaction.atomic
+    def guardar(self, entidad: MiEntidad, usuario_id: int | None = None) -> MiEntidad:
+        fila = MiEntidadModel.objects.create(nombre=entidad.nombre, activo=entidad.activo)
+        return MiEntidad(nombre=fila.nombre, activo=fila.activo)
+```
+
+```python
+# apps/<modulo>/presentation/views/mi_entidad_views.py
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.views import APIView
+from core.presentation.envelope import ok
+from core.presentation.permissions import HasPermission
+from apps.<modulo>.application.use_cases.registrar_mi_entidad import registrar_mi_entidad
+from apps.<modulo>.infrastructure.repositories.repo_mi_entidad_orm import RepoMiEntidadORM
+
+class RegistrarMiEntidadView(APIView):
+    permission_classes = [IsAuthenticated, HasPermission('modulo.crear')]
+
+    def post(self, request):
+        # Validar con serializer; nunca confiar en el cuerpo sin validar.
+        entidad = registrar_mi_entidad(RepoMiEntidadORM(), nombre=request.data.get('nombre', ''), usuario_id=request.user.pk)
+        return ok({'nombre': entidad.nombre}, 'Registro creado correctamente.', status=201)
+```
+
+Reglas aplicables: registrar la URL en `presentation/urls.py`, agregar permiso `('modulo.crear', '...')` en `seed_permisos.py`, agregar auditoría si corresponde, y escribir pruebas unitarias (dominio/caso de uso con repo falso) e integración (endpoint + permisos).
+
+#### 16.6.2 Frontend: nuevo módulo/recurso
+
+```ts
+// domain/entities/mi-entidad.ts
+export interface MiEntidad { id: number; nombre: string; activo: boolean; }
+```
+
+```ts
+// domain/ports/repo-mi-entidad.ts
+import type { MiEntidad } from "../entities/mi-entidad";
+export interface RepoMiEntidad {
+  obtener(id: number): Promise<MiEntidad>;
+  crear(datos: { nombre: string }): Promise<MiEntidad>;
+}
+```
+
+```ts
+// application/dtos/mi-entidad-dto.ts
+export interface MiEntidadDTO { id: number; nombre: string; activo: boolean; }
+```
+
+```ts
+// infrastructure/mappers/mapper-mi-entidad.ts
+import type { MiEntidad } from "../../domain/entities/mi-entidad";
+import type { MiEntidadApiItem } from "../http/mi-entidad-api";
+export function apiAEntidad(raw: MiEntidadApiItem): MiEntidad {
+  return { id: raw.id, nombre: raw.nombre, activo: raw.activo };
+}
+```
+
+```ts
+// infrastructure/actions/mi-entidad-actions.ts
+"use server";
+import { generateTraceId } from "@/shared/infrastructure/logging/trace-context";
+import { logAudit } from "@/shared/infrastructure/logging/logger-server";
+import { errorDeAccion, handleSessionExpired } from "@/shared/infrastructure/http/errors";
+import { z } from "zod";
+import { repoMiEntidadApi } from "../repositories/repo-mi-entidad-api";
+
+const esquema = z.object({ nombre: z.string().trim().min(2, "Indique el nombre.") });
+
+export async function crearMiEntidadAction(input: { nombre: string }) {
+  const validacion = esquema.safeParse(input);
+  if (!validacion.success) return { error: validacion.error.issues[0].message };
+  const traceId = generateTraceId();
+  const startedAt = Date.now();
+  try {
+    const resultado = await repoMiEntidadApi.crear(validacion.data);
+    await logAudit({ traceId, action: "crearMiEntidadAction", status: "SUCCESS", durationMs: Date.now() - startedAt });
+    return resultado;
+  } catch (error) {
+    await logAudit({ traceId, action: "crearMiEntidadAction", status: "FAILED", durationMs: Date.now() - startedAt });
+    handleSessionExpired(error);
+    return errorDeAccion(error, "No fue posible crear el registro.");
+  }
+}
+```
+
+Pruebas: colocar `mi-entidad.test.ts(x)` junto al archivo (dominio/use case/mapper/componente) usando Vitest + Testing Library; para flujos completos, agregar spec Playwright en `NextJS/e2e/`.
+
+### 16.7 Convenciones de código y estilo
+
+**Backend (Python/Django):**
+
+- Funciones y variables `snake_case`; clases `PascalCase`; constantes `MAYUSCULAS`; módulos en minúsculas.
+- Preferir `dataclass(frozen=True)` para entidades/value objects; validar invariantes al construir; evitar setters/estado mutable innecesario.
+- Los casos de uso reciben dependencias por argumento; no instanciar repositorios dentro de la lógica de dominio/aplicación.
+- No importar Django/DRF/ORM/Celery en `domain/` ni Django en `application/` (lo verifica `lint-imports`).
+- Las vistas no contienen reglas de negocio extensas: serializan, delegan, auditan y responden con `ok()`/`fail()`.
+- Todo endpoint de escritura valida entrada y permisos; toda consulta de datos propios usa la cédula de la sesión; toda descarga de archivo autoriza y audita.
+- Errores de negocio en español, claros para el usuario; detalles técnicos solo en logs con `trace_id`.
+- Docstrings breves en módulos/clases/funciones relevantes explicando el contrato y las reglas de negocio.
+- No usar `print`; usar `logging.getLogger(...)`; no dejar `TODO` sin contexto.
+- Orden de imports: stdlib, terceros, locales (`apps`, `core`); `ruff`/isort pueden ordenarlos en archivos nuevos.
+
+**Frontend (TypeScript/React):**
+
+- Componentes y tipos `PascalCase`; hooks `useDominio`; funciones/variables `camelCase`; archivos `kebab-case` (`configuracion-visual-page.tsx`, `gestionar-configuracion-visual.ts`).
+- TypeScript estricto: evitar `any` (existe `pnpm lint:any`); tipar respuestas de API (`*ApiItem`) y DTOs; validar entradas externas con Zod.
+- Separar componentes de servidor (sin `"use client"`) de componentes interactivos; las páginas de `src/app` son envolturas finas que importan vistas de `modules/`.
+- No importar `infrastructure` desde `domain`/`application`; la UI no llama `fetch` directo: usa Server Actions o repositorios/API del módulo.
+- Mantener el patrón de errores: `ApiHttpError`/`SessionExpiredError` → `handleSessionExpired` → `errorDeAccion`; nunca mostrar stacks ni mensajes técnicos al usuario.
+- Accesibilidad: etiquetas asociadas (`<label htmlFor>`/`FormLabel`), `aria-*` cuando corresponda, foco visible, contraste, navegación por teclado, `SkipLink`, textos alternativos; probar en móvil 390×844 y escritorio.
+- Evitar `setState` dentro de `useEffect`; derivar estado o inicializar en `useState(() => ...)`/usar `key` para reiniciar formularios cuando cambia la entidad.
+- Comentarios solo cuando expliquen una decisión o restricción no obvia (no repetir lo que dice el código).
+
+### 16.8 Pruebas y depuración a nivel de código
+
+- **Backend:** pruebas unitarias de dominio/casos de uso con dobles/fakes (sin BD) en `BACKEND/tests/unit/<app>/`; integración con `pytest.mark.django_db` y `APIClient` en `BACKEND/tests/integration/<app>/`. Para permisos, probar siempre el caso 403; para datos propios, el caso de cédula ajena (Zero-IDOR); para escrituras sensibles, verificar `AuditoriaLog`.
+- **Frontend:** pruebas colocadas `*.test.ts(x)` con Vitest + Testing Library; mockear Server Actions/HTTP en la capa correspondiente; probar schemas Zod, mappers, permisos de menú/ruta y componentes accesibles. Playwright en `NextJS/e2e/` cubre flujos de punta a punta (requiere backend/frontend levantados y `.env.test.local`).
+- **Comandos de depuración:**
+  - `cd BACKEND && python -m pytest tests/integration/<app>/test_x.py -q -s`
+  - `cd BACKEND && python -m pytest -k "texto" -q`
+  - `cd NextJS && pnpm test:unit --run src/modules/<modulo>/...`
+  - `cd NextJS && pnpm lint && pnpm exec tsc --noEmit`
+  - `cd BACKEND && /ruta/venv/bin/lint-imports` (debe ejecutarse desde `BACKEND/`)
+  - `python manage.py shell` para inspeccionar modelos/consultas; `dbshell` si se requiere SQL.
+- **Trazas:** en un error, correlacionar `trace_id` en respuesta/headers con `BACKEND/logs/backend/errors_backend.txt`, `audit_backend.txt` y `NextJS/logs/frontend/audit_frontend.txt`. Revisar también `auditoria_log` en BD.
+
+### 16.9 Checklist de revisión de código (Definition of Done)
+
+- [ ] La regla de negocio está en `domain`/`application` (backend) o `domain`/`application` del módulo (frontend), no en la vista ni en la página.
+- [ ] No se rompen los contratos de `import-linter` (backend) ni las fronteras de capas (frontend).
+- [ ] Endpoints protegidos con permiso explícito y, si aplica, condición/ownership; UI oculta acciones sin permiso.
+- [ ] Validación de entrada en servidor (serializer/Zod) y mensajes de error claros en español.
+- [ ] Escrituras sensibles auditadas (backend) y acciones de servidor con traza/auditoría (frontend).
+- [ ] Sin `any` injustificado, sin `setState` en `useEffect`, sin imports relativos profundos.
+- [ ] Pruebas unitarias/integración actualizadas y pasando; E2E si cambia un flujo crítico.
+- [ ] Migración incluida y reversible si cambia el esquema; sin secretos ni datos personales en el diff.
+- [ ] Accesibilidad y responsive revisados en los componentes tocados.
+- [ ] Documentación/manual actualizado si cambia el uso, la arquitectura o los permisos.
+- [ ] `pytest`, `lint-imports`, `makemigrations --check`, `vitest`, `tsc`, `lint` y `build` en verde antes de publicar.
+
+---
+
+## 17. Anexos
 
 - [Manual de Usuario](MANUAL_USUARIO.md)
 - [Matriz de permisos](anexos/MATRIZ_PERMISOS.md)
