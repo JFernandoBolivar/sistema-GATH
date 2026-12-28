@@ -47,6 +47,7 @@ capturas_sistema.zip
 
 # Documentación, evidencias y herramientas de IA fuera del repositorio de la app
 /*.md
+!README.md
 /*.html
 /*.odt
 /*.jpg
