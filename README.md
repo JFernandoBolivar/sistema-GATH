@@ -170,10 +170,10 @@ Estado verificado de la entrega: **4050 pruebas de backend aprobadas (1 omitida)
 
 ## Documentación
 
-| Documento | Contenido |
-|---|---|
-| [Manual de Usuario](docs/MANUAL_USUARIO.md) | Guía paso a paso para trabajadores, personal administrativo, administradores, postulantes y pasivos |
-| [Manual de Desarrollo](docs/MANUAL_DESARROLLO.md) | Arquitectura, diagramas de flujo, diagrama entidad-relación, documentación del código fuente, entorno, API, seguridad, pruebas, despliegue y mantenimiento |
+| Documento | Contenido | Formatos |
+|---|---|---|
+| [Manual de Usuario](docs/MANUAL_USUARIO.md) | Guía paso a paso para trabajadores, personal administrativo, administradores, postulantes y pasivos | [PDF](docs/MANUAL_USUARIO.pdf) · [Word](docs/MANUAL_USUARIO.docx) |
+| [Manual de Desarrollo](docs/MANUAL_DESARROLLO.md) | Arquitectura, diagramas de flujo, diagrama entidad-relación, documentación del código fuente, entorno, API, seguridad, pruebas, despliegue y mantenimiento | [PDF](docs/MANUAL_DESARROLLO.pdf) · [Word](docs/MANUAL_DESARROLLO.docx) |
 | [Índice de documentación](docs/README.md) | Organización de manuales, anexos y activos institucionales |
 | [Matriz de permisos](docs/anexos/MATRIZ_PERMISOS.md) | Catálogo de permisos y matriz de roles del sistema |
 | [Anexos de API](docs/anexos/) | Contratos específicos de fe de vida, censo de vivienda y códigos postales |

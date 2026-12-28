@@ -81,7 +81,7 @@ Dependencias principales:
 ### 3.1 Diagrama de arquitectura
 
 ```mermaid
-flowchart LR
+flowchart TB
     U["Navegador / PWA<br/>(usuario, trabajador, postulante)"] -->|HTTPS :3000/3001| N["Next.js 16<br/>App Router + Server Actions"]
     N -->|"Proxy /api/v1 y archivos<br/>Bearer / cookies"| D["Django 5.2 + DRF<br/>/api/v1"]
     D --> PG[("PostgreSQL<br/>datos y auditoría")]
@@ -290,55 +290,109 @@ Contratos automáticos en `BACKEND/.importlinter` (115 contratos, ejecutar desde
 
 ### 6.1 ER — Núcleo institucional, acceso y carnetización
 
+#### 6.1.1 Estructura organizativa y asignación del puesto
+
 ```mermaid
 erDiagram
     Dependencia ||--o{ DireccionGeneral : contiene
     DireccionGeneral ||--o{ DireccionLinea : contiene
     DireccionLinea ||--o{ Coordinacion : contiene
-
-    Employee ||--o{ AsigTrabajo : ocupa
     Dependencia ||--o{ AsigTrabajo : ubica
     DireccionGeneral ||--o{ AsigTrabajo : ubica
     DireccionLinea ||--o{ AsigTrabajo : ubica
     Coordinacion ||--o{ AsigTrabajo : ubica
-    DenominacionCargo ||--o{ AsigTrabajo : denomina
-    DenominacionCargoEspecifico ||--o{ AsigTrabajo : especializa
-    TipoNomina ||--o{ AsigTrabajo : clasifica
-    Estatus ||--o{ AsigTrabajo : estado
-    Grado ||--o{ AsigTrabajo : grado
-    TipoPersonal ||--o{ AsigTrabajo : tipo
-    OrganismoAdscrito ||--o{ AsigTrabajo : adscribe
+    Employee ||--o{ AsigTrabajo : ocupa
+```
 
+#### 6.1.2 Catálogos del puesto
+
+```mermaid
+erDiagram
+    AsigTrabajo }o--|| DenominacionCargo : denomina
+    AsigTrabajo }o--|| DenominacionCargoEspecifico : especializa
+    AsigTrabajo }o--|| TipoNomina : clasifica
+    AsigTrabajo }o--|| Estatus : estado
+```
+
+```mermaid
+erDiagram
+    AsigTrabajo }o--|| Grado : grado
+    AsigTrabajo }o--|| TipoPersonal : tipo
+    AsigTrabajo }o--|| OrganismoAdscrito : adscribe
+```
+
+#### 6.1.3 Familiares y documentos
+
+```mermaid
+erDiagram
     Employee ||--o{ Employeefamily : tiene
     Parentesco ||--o{ Employeefamily : parentesco
     Employeefamily ||--o{ FamilyDocument : documentos
+```
+
+#### 6.1.4 Datos personales, vivienda, salud y contacto
+
+```mermaid
+erDiagram
     Employee ||--o{ DatosVivienda : habita
     Employee ||--o{ PerfilSalud : salud
     Employee ||--o{ PerfilFisico : tallas
+    Employee ||--o{ ContactoEmergencia : contactos
+```
+
+#### 6.1.5 Formación, servicio y alertas de jubilación
+
+```mermaid
+erDiagram
     Employee ||--o{ FormacionAcademica : estudios
     Employee ||--o{ FormacionComplementaria : cursos
-    Employee ||--o{ ContactoEmergencia : contactos
     Employee ||--o{ AntecedenteServicio : servicios
     Employee ||--o{ AlertaJubilacion : alertas
+```
+
+#### 6.1.6 Movimientos, egreso y último cargo
+
+```mermaid
+erDiagram
     Employee ||--o{ EmployeeMovementHistory : movimientos
     TipoMovimiento ||--o{ EmployeeMovementHistory : motivo
     Cuenta ||--o{ EmployeeMovementHistory : ejecuta
     Employee ||--o| EmployeeEgresado : egreso
     TipoMovimiento ||--o{ EmployeeEgresado : motivo
     EmployeeEgresado ||--o{ CargoEgresado : ultimo_cargo
+```
 
+#### 6.1.7 Acceso, roles y permisos
+
+```mermaid
+erDiagram
     Employee ||--o| Cuenta : acceso
     Rol ||--o{ Cuenta : asigna
+    Departamento ||--o{ Cuenta : agrupa
+```
+
+```mermaid
+erDiagram
     Rol ||--o{ RolPermiso : tiene
     Permiso ||--o{ RolPermiso : incluido
     Cuenta ||--o{ UsuarioPermiso : excepcion
     Permiso ||--o{ UsuarioPermiso : permiso
-    Departamento ||--o{ Cuenta : agrupa
+```
 
+#### 6.1.8 Carnetización
+
+```mermaid
+erDiagram
     Employee ||--o{ CarnetEmitido : recibe
     PlantillaCarnet ||--o{ CarnetEmitido : genera
     PlantillaCarnet ||--o{ PlantillaCarnet : versiona
     CarnetEmitido ||--o{ CarnetCiclo : ciclo_fisico
+```
+
+#### 6.1.9 Eventos y control de acceso
+
+```mermaid
+erDiagram
     Evento ||--o{ EventoCategoria : categorias
     Evento ||--o{ EventoZona : zonas
     Evento ||--o{ EventoInvitado : invita
@@ -351,50 +405,100 @@ erDiagram
 
 ### 6.2 ER — Procesos de ingreso, autogestión, fe de vida y documentos
 
+#### 6.2.1 Período, puestos, requisitos y documentos
+
 ```mermaid
 erDiagram
-    Postulante ||--o{ ExpedientePostulacion : presenta
-    PeriodoCaptacion ||--o{ ExpedientePostulacion : convoca
     PeriodoCaptacion ||--o{ PuestoConvocado : oferta
     PeriodoCaptacion ||--o{ DocumentoRequerido : exige
     PuestoConvocado ||--o{ RequisitoCargo : requisitos
     PuestoConvocado ||--o{ DocumentoRequerido : exige
+```
+
+#### 6.2.2 Postulante y expediente
+
+```mermaid
+erDiagram
+    Postulante ||--o{ ExpedientePostulacion : presenta
+    PeriodoCaptacion ||--o{ ExpedientePostulacion : convoca
     PuestoConvocado ||--o{ PostulacionCargo : recibe
     ExpedientePostulacion ||--o{ PostulacionCargo : selecciona
+```
+
+#### 6.2.3 Ciclo del expediente, credencial y reserva
+
+```mermaid
+erDiagram
     ExpedientePostulacion ||--o{ TransicionExpediente : historial
     ExpedientePostulacion ||--o{ CredencialPostulante : credencial
     ExpedientePostulacion ||--o{ ReservaPuesto : reserva
     ExpedientePostulacion ||--o{ ConstanciaPresupuestaria : constancia
     ExpedientePostulacion ||--o{ PuntoCuentaIngreso : punto_cuenta
-    ExpedientePostulacion ||--o{ ResultadoPsicofisico : psicofisico
+```
+
+#### 6.2.4 Verificación documental y excepciones
+
+```mermaid
+erDiagram
     ExpedientePostulacion ||--o{ VerificacionDocumento : verifica
     DocumentoRequerido ||--o{ VerificacionDocumento : evaluado
-    ExpedientePostulacion ||--o{ TareaIncorporacion : incorporacion
     ExpedientePostulacion ||--o{ ExcepcionDocumental : excepcion
-    ExpedientePostulacion ||--o| Employee : promueve
+```
 
+#### 6.2.5 Psicofísico, incorporación y contratación
+
+```mermaid
+erDiagram
+    ExpedientePostulacion ||--o{ ResultadoPsicofisico : psicofisico
+    ExpedientePostulacion ||--o{ TareaIncorporacion : incorporacion
+    ExpedientePostulacion ||--o| Employee : promueve
+```
+
+#### 6.2.6 Autogestión y solicitudes de actualización
+
+```mermaid
+erDiagram
     ProcesoActualizacion ||--o{ SolicitudActualizacion : convoca
     SolicitudActualizacion ||--o{ SeccionAbierta : secciones
     SolicitudActualizacion ||--o{ ProrrogaVentana : prorrogas
     SolicitudActualizacion ||--o{ CambioPropuesto : cambios
     SolicitudActualizacion ||--o{ SoporteDocumental : soportes
+```
+
+#### 6.2.7 Censo de vivienda
+
+```mermaid
+erDiagram
     Employee ||--o{ RespuestasEncuesta : responde
     PreguntasEncuestas ||--o{ OpcionesPregunta : opciones
     PreguntasEncuestas ||--o{ RespuestasEncuesta : pregunta
     OpcionesPregunta ||--o{ RespuestasEncuesta : opcion
+```
 
+#### 6.2.8 Fe de vida
+
+```mermaid
+erDiagram
     ProcesoFeDeVida ||--o{ SolicitudFeDeVida : convoca
     SolicitudFeDeVida ||--o{ DecisionFeDeVida : decisiones
     SolicitudFeDeVida ||--o{ ConstanciaFeDeVida : constancia
     ConstanciaFeDeVida ||--o{ ReenvioConstancia : reenvios
-    ProcesoFeDeVida ||--o{ ProrrogaProcesoFeDeVida : prorrogas
+    ProcesoFeDeVida ||--o{ ProrrogaProceso : prorrogas
+```
 
+#### 6.2.9 Documentos digitales y configuración visual
+
+```mermaid
+erDiagram
     PlantillaDocumento ||--o{ VersionPlantillaDocumento : versiones
     PlantillaDocumento ||--o{ DocumentoGenerado : genera
     VersionPlantillaDocumento ||--o{ DocumentoGenerado : version
     DocumentoGenerado ||--o{ FirmaDocumento : firma
     PlantillaDocumento ||--o{ ValoresDocumento : campos
+```
 
+```mermaid
+erDiagram
     ConfiguracionVisual ||--o{ VersionImagenCintillo : versiones
 ```
 
@@ -607,7 +711,7 @@ flowchart TD
 ### 7.9 Notificaciones y outbox de correo
 
 ```mermaid
-flowchart LR
+flowchart TB
     A["Evento de negocio<br/>(solicitud, decisión, movimiento)"] --> B["Caso de uso crea Notificacion<br/>y/o evento outbox"]
     B --> C[("notificaciones_notificacion<br/>notificaciones_evento_outbox")]
     C --> D["Celery worker<br/>envía por SMTP"]
